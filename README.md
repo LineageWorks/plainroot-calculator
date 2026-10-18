@@ -2,16 +2,24 @@
 
 Plainroot Calculator is a keyboard-friendly desktop calculator built with
 Plainroot Toolkit and [libqalculate](https://github.com/Qalculate/libqalculate).
-It evaluates expressions with libqalculate. Build expressions with the
-on-screen keypad, then press **=** or **Ctrl+Enter** to calculate. The display
-shows the current expression and its result together.
+It evaluates expressions with libqalculate. Type directly into the expression
+field or use the on-screen keypad, then press **Enter**, **=**, or
+**Ctrl+Enter** to calculate. The expression and result stay together in the
+display.
+
+The **Basic** view contains the number and arithmetic keys. **Scientific** adds
+trigonometry, logarithms, powers, constants, factorial, percent, and memory
+controls. Trigonometry starts in degrees; the angle button switches to radians.
+**History** keeps the latest 12 successful calculations and lets you recall an
+expression. Memory can store a result, add to or subtract from it, and insert it
+back into the expression.
 
 The keypad uses a period as its decimal separator in every interface language.
-
-Keyboard input mirrors the keypad: `0`–`9`, `+`, `-`, `*` (or `x`), `/`,
-parentheses, and `.` or `,` enter values and operations. `=` or **Enter**
-calculates, **Backspace** or **Delete** removes the last character, and **C** or
-**Escape** clears. Arabic and Persian digits are accepted too.
+Expressions can also use libqalculate functions and unit conversion syntax, for
+example `sin(30)`, `sqrt(81)`, or `5 km to miles`. **Backspace** and **Delete**
+edit around the caret, and the text field supports selection and clipboard
+shortcuts. **Escape** clears the expression. Arabic and Persian digits are
+accepted too.
 
 The application is localized in English, German, Russian, Arabic, and Hebrew.
 The interface uses Material 3 semantic color roles and follows locale text

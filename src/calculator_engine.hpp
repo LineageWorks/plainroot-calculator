@@ -6,6 +6,8 @@ namespace plainroot::calculator {
 
 class CalculatorEngine final {
  public:
+  enum class AngleUnit { radians, degrees };
+
   ~CalculatorEngine();
   CalculatorEngine() = default;
   CalculatorEngine(const CalculatorEngine&) = delete;
@@ -13,7 +15,8 @@ class CalculatorEngine final {
 
   bool initialize(std::string* error);
   bool evaluate(const std::string& expression, std::string* result,
-                std::string* error);
+                std::string* error,
+                AngleUnit angle_unit = AngleUnit::degrees);
 
  private:
   class State;

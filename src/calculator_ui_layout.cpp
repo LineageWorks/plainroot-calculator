@@ -1,0 +1,399 @@
+#include "calculator_ui.hpp"
+
+#include <plainroot/i18n/i18n.h>
+#include <plainroot/ui/theme.h>
+
+#include <cstring>
+#include <cstdint>
+#include <iterator>
+#include <string_view>
+
+namespace plainroot::calculator {
+namespace {
+
+#define _(message) plainroot_i18n_gettext_v1("plainroot-calculator", message)
+
+std::uint32_t length(const char* text) {
+  return static_cast<std::uint32_t>(std::string_view(text).size());
+}
+
+void set_error(std::string* error, const char* text) {
+  if (error != nullptr) *error = text;
+}
+
+struct KeySpec {
+  const char* face;
+  const char* token;
+  const char* accessible_name;
+  CalculatorUi::KeyAction action;
+  std::uint32_t style;
+};
+
+const char* translate_accessible_name(const char* source) {
+  if (std::strcmp(source, "Clear expression") == 0) return _("Clear expression");
+  if (std::strcmp(source, "Open parenthesis") == 0) return _("Open parenthesis");
+  if (std::strcmp(source, "Close parenthesis") == 0)
+    return _("Close parenthesis");
+  if (std::strcmp(source, "Divide") == 0) return _("Divide");
+  if (std::strcmp(source, "Multiply") == 0) return _("Multiply");
+  if (std::strcmp(source, "Subtract") == 0) return _("Subtract");
+  if (std::strcmp(source, "Add") == 0) return _("Add");
+  if (std::strcmp(source, "Decimal point") == 0) return _("Decimal point");
+  if (std::strcmp(source, "Delete last character") == 0)
+    return _("Delete last character");
+  if (std::strcmp(source, "Calculate") == 0) return _("Calculate");
+  if (std::strcmp(source, "Sine") == 0) return _("Sine");
+  if (std::strcmp(source, "Cosine") == 0) return _("Cosine");
+  if (std::strcmp(source, "Tangent") == 0) return _("Tangent");
+  if (std::strcmp(source, "Inverse sine") == 0) return _("Inverse sine");
+  if (std::strcmp(source, "Inverse cosine") == 0)
+    return _("Inverse cosine");
+  if (std::strcmp(source, "Inverse tangent") == 0)
+    return _("Inverse tangent");
+  if (std::strcmp(source, "Natural logarithm") == 0)
+    return _("Natural logarithm");
+  if (std::strcmp(source, "Common logarithm") == 0)
+    return _("Common logarithm");
+  if (std::strcmp(source, "Square root") == 0) return _("Square root");
+  if (std::strcmp(source, "Square") == 0) return _("Square");
+  if (std::strcmp(source, "Power") == 0) return _("Power");
+  if (std::strcmp(source, "Reciprocal") == 0) return _("Reciprocal");
+  if (std::strcmp(source, "Pi") == 0) return _("Pi");
+  if (std::strcmp(source, "Euler's number") == 0) return _("Euler's number");
+  if (std::strcmp(source, "Factorial") == 0) return _("Factorial");
+  if (std::strcmp(source, "Percent") == 0) return _("Percent");
+  if (std::strcmp(source, "Absolute value") == 0) return _("Absolute value");
+  if (std::strcmp(source, "Exponential") == 0) return _("Exponential");
+  if (std::strcmp(source, "Clear memory") == 0) return _("Clear memory");
+  if (std::strcmp(source, "Recall memory") == 0) return _("Recall memory");
+  if (std::strcmp(source, "Add result to memory") == 0)
+    return _("Add result to memory");
+  if (std::strcmp(source, "Subtract result from memory") == 0)
+    return _("Subtract result from memory");
+  if (std::strcmp(source, "Store result in memory") == 0)
+    return _("Store result in memory");
+  return source;
+}
+
+constexpr KeySpec kBasicKeys[] = {
+    {"C", "", "Clear expression", CalculatorUi::KeyAction::clear,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"(", "(", "Open parenthesis", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {")", ")", "Close parenthesis", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"÷", "/", "Divide", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"7", "7", "7", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"8", "8", "8", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"9", "9", "9", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"×", "*", "Multiply", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"4", "4", "4", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"5", "5", "5", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"6", "6", "6", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"−", "-", "Subtract", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"1", "1", "1", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"2", "2", "2", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"3", "3", "3", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"+", "+", "Add", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"0", "0", "0", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {".", ".", "Decimal point", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"⌫", nullptr, "Delete last character", CalculatorUi::KeyAction::erase,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"=", nullptr, "Calculate", CalculatorUi::KeyAction::evaluate,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED},
+};
+
+constexpr KeySpec kScientificKeys[] = {
+    {"sin", "sin(", "Sine", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"cos", "cos(", "Cosine", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"tan", "tan(", "Tangent", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"asin", "asin(", "Inverse sine", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"acos", "acos(", "Inverse cosine", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"atan", "atan(", "Inverse tangent", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"ln", "ln(", "Natural logarithm", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"log", "log(", "Common logarithm", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"√", "sqrt(", "Square root", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"x²", "^2", "Square", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"xʸ", "^(", "Power", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"1/x", "1/(", "Reciprocal", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"π", "pi", "Pi", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"e", "e", "Euler's number", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"!", "!", "Factorial", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"%", "%", "Percent", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"abs", "abs(", "Absolute value", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+    {"exp", "exp(", "Exponential", CalculatorUi::KeyAction::insert,
+     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+};
+
+constexpr KeySpec kMemoryKeys[] = {
+    {"MC", nullptr, "Clear memory", CalculatorUi::KeyAction::memory_clear,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"MR", nullptr, "Recall memory", CalculatorUi::KeyAction::memory_recall,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"M+", nullptr, "Add result to memory", CalculatorUi::KeyAction::memory_add,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"M−", nullptr, "Subtract result from memory",
+     CalculatorUi::KeyAction::memory_subtract,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+    {"MS", nullptr, "Store result in memory",
+     CalculatorUi::KeyAction::memory_store,
+     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+};
+
+}  // namespace
+
+bool CalculatorUi::append(plainroot_ui_widget* parent,
+                          plainroot_ui_widget* child, std::string* error) {
+  if (parent != nullptr && child != nullptr &&
+      plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK)
+    return true;
+  set_error(error, _("Unable to assemble the calculator interface."));
+  return false;
+}
+
+bool CalculatorUi::build(std::string* error) {
+  const char* title = _("Calculator");
+  plainroot_toolkit_app_bar_options_v1 app_bar_options{};
+  app_bar_options.struct_size = sizeof(app_bar_options);
+  app_bar_options.title_utf8 = title;
+  app_bar_options.title_length = length(title);
+  if (plainroot_toolkit_app_bar_create_v1(context_, &app_bar_options,
+                                          &app_bar_) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    set_error(error, _("Unable to assemble the calculator interface."));
+    return false;
+  }
+
+  auto* root = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
+  auto* padding =
+      plainroot_ui_padding_create_v1(context_, 20.0F, 12.0F, 20.0F, 20.0F, 1.0F);
+  auto* content = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 14.0F, 1.0F);
+  if (!append(root, plainroot_toolkit_app_bar_get_widget_v1(app_bar_), error) ||
+      !append(root, padding, error) || !append(padding, content, error))
+    return false;
+
+  auto* display_card = plainroot_ui_card_create_v1(
+      context_, PLAINROOT_UI_CARD_FILLED, 0.0F);
+  auto* display_content = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  const char* expression_hint = _("Enter calculation");
+  expression_field_ = plainroot_ui_text_field_create_v1(
+      context_, "", 0, expression_hint, length(expression_hint), 4096, 0.0F,
+      expression_changed, this);
+  const char* initial_result = "—";
+  result_display_ = plainroot_ui_label_create_v1(
+      context_, initial_result, length(initial_result),
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  const char* expression_name = _("Calculation expression");
+  const char* result_name = _("Result");
+  if (!append(content, display_card, error) ||
+      !append(display_card, display_content, error) ||
+      expression_field_ == nullptr || result_display_ == nullptr ||
+      plainroot_ui_widget_set_accessible_name_v1(
+          expression_field_, expression_name, length(expression_name)) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_accessible_name_v1(
+          result_display_, result_name, length(result_name)) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_text_direction_v1(
+          expression_field_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_text_direction_v1(
+          result_display_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_label_set_typography_v1(
+          result_display_, PLAINROOT_UI_LABEL_DISPLAY_SMALL) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !append(display_content, expression_field_, error) ||
+      !append(display_content, result_display_, error))
+    return false;
+
+  tabs_ = plainroot_ui_tabs_create_v1(context_, 1.0F);
+  if (tabs_ == nullptr || !append(content, tabs_, error)) return false;
+
+  const auto create_page = [this, error](const char* label) {
+    const auto* translated = _(label);
+    auto* page = plainroot_ui_tab_create_v1(
+        context_, translated, length(translated));
+    auto* scroll = plainroot_ui_scroll_area_create_v1(
+        context_, 0.0F, 0.0F, 1.0F);
+    auto* page_padding = plainroot_ui_padding_create_v1(
+        context_, 4.0F, 12.0F, 4.0F, 8.0F, 1.0F);
+    auto* page_content = plainroot_ui_box_create_v1(
+        context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+    if (page == nullptr || scroll == nullptr || page_padding == nullptr ||
+        page_content == nullptr || !append(page, scroll, error) ||
+        !append(scroll, page_padding, error) ||
+        !append(page_padding, page_content, error) || !append(tabs_, page, error))
+      return static_cast<plainroot_ui_widget*>(nullptr);
+    return page_content;
+  };
+
+  const auto add_keypad = [this, error](plainroot_ui_widget* parent,
+                                        const KeySpec* keys,
+                                        std::size_t key_count,
+                                        std::uint32_t columns) {
+    auto* grid = plainroot_ui_grid_create_v1(
+        context_, columns, 8.0F, 8.0F, 0.0F);
+    if (grid == nullptr ||
+        plainroot_ui_widget_set_text_direction_v1(
+            grid, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
+        !append(parent, grid, error))
+      return false;
+    for (std::size_t index = 0; index < key_count; ++index) {
+      if (key_binding_count_ >= key_bindings_.size()) {
+        set_error(error, _("Unable to assemble the calculator interface."));
+        return false;
+      }
+      auto& binding = key_bindings_[key_binding_count_++];
+      binding = {this, keys[index].token,
+                 translate_accessible_name(keys[index].accessible_name),
+                 keys[index].action};
+      auto* button = plainroot_ui_button_create_v1(
+          context_, keys[index].face, length(keys[index].face), 1.0F,
+          key_activated, &binding);
+      if (button == nullptr ||
+          plainroot_ui_button_set_style_v1(button, keys[index].style) !=
+              PLAINROOT_UI_RESULT_OK ||
+          plainroot_ui_widget_set_accessible_name_v1(
+              button, binding.accessible_name,
+              length(binding.accessible_name)) != PLAINROOT_UI_RESULT_OK ||
+          plainroot_ui_widget_set_text_direction_v1(
+              button, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
+          !append(grid, button, error))
+        return false;
+    }
+    return true;
+  };
+
+  auto* basic_content = create_page("Basic");
+  auto* scientific_content = create_page("Scientific");
+  auto* history_content = create_page("History");
+  if (basic_content == nullptr || scientific_content == nullptr ||
+      history_content == nullptr ||
+      !add_keypad(basic_content, kBasicKeys, std::size(kBasicKeys), 4))
+    return false;
+
+  auto& angle_binding = key_bindings_[key_binding_count_++];
+  angle_binding = {this, nullptr, nullptr, KeyAction::toggle_angle_unit};
+  const char* angle_label = _("Degrees");
+  angle_button_ = plainroot_ui_button_create_v1(
+      context_, angle_label, length(angle_label), 0.0F, key_activated,
+      &angle_binding);
+  if (angle_button_ == nullptr ||
+      plainroot_ui_button_set_style_v1(
+          angle_button_, PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_accessible_name_v1(
+          angle_button_, angle_label, length(angle_label)) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !append(scientific_content, angle_button_, error) ||
+      !add_keypad(scientific_content, kMemoryKeys,
+                  std::size(kMemoryKeys), 5) ||
+      !add_keypad(scientific_content, kScientificKeys,
+                  std::size(kScientificKeys), 6) ||
+      !add_keypad(scientific_content, kBasicKeys,
+                  std::size(kBasicKeys), 4))
+    return false;
+
+  memory_status_ = plainroot_ui_label_create_v1(
+      context_, _("Memory is empty"), length(_("Memory is empty")),
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+  if (memory_status_ == nullptr ||
+      !append(scientific_content, memory_status_, error))
+    return false;
+
+  auto& history_clear_binding = key_bindings_[key_binding_count_++];
+  history_clear_binding = {this, nullptr, nullptr, KeyAction::history_clear};
+  const char* clear_history = _("Clear history");
+  auto* clear_history_button = plainroot_ui_button_create_v1(
+      context_, clear_history, length(clear_history), 0.0F, key_activated,
+      &history_clear_binding);
+  history_empty_label_ = plainroot_ui_label_create_v1(
+      context_, _("No calculations yet."), length(_("No calculations yet.")),
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+  auto* history_list = plainroot_ui_list_create_v1(context_, 0.0F);
+  if (clear_history_button == nullptr || history_empty_label_ == nullptr ||
+      history_list == nullptr ||
+      plainroot_ui_button_set_style_v1(
+          clear_history_button, PLAINROOT_UI_BUTTON_STYLE_TEXT) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !append(history_content, clear_history_button, error) ||
+      !append(history_content, history_empty_label_, error) ||
+      !append(history_content, history_list, error))
+    return false;
+
+  for (std::size_t row = 0; row < history_rows_.size(); ++row) {
+    history_bindings_[row] = {this, row};
+    history_items_[row] = plainroot_ui_list_item_create_v1(context_, 0.0F);
+    history_rows_[row] = plainroot_ui_button_create_v1(
+        context_, "", 0, 1.0F, history_activated, &history_bindings_[row]);
+    if (history_items_[row] == nullptr || history_rows_[row] == nullptr ||
+        plainroot_ui_button_set_style_v1(
+            history_rows_[row], PLAINROOT_UI_BUTTON_STYLE_TEXT) !=
+            PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_widget_set_text_direction_v1(
+            history_rows_[row], PLAINROOT_UI_TEXT_LTR) !=
+            PLAINROOT_UI_RESULT_OK ||
+        !append(history_items_[row], history_rows_[row], error) ||
+        !append(history_list, history_items_[row], error) ||
+        plainroot_ui_widget_set_visible_v1(history_items_[row], 0) !=
+            PLAINROOT_UI_RESULT_OK)
+      return false;
+    const char* recall_name = _("Recall this calculation");
+    if (plainroot_ui_widget_set_accessible_description_v1(
+            history_rows_[row], recall_name, length(recall_name)) !=
+        PLAINROOT_UI_RESULT_OK)
+      return false;
+  }
+
+  const char* help = _(
+      "Type an expression or use the keypad. Enter or = calculates; Escape clears.");
+  status_label_ = plainroot_ui_label_create_v1(
+      context_, help, length(help), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3,
+      0.0F);
+  if (status_label_ == nullptr || !append(content, status_label_, error))
+    return false;
+  if (plainroot_ui_context_set_root_v1(context_, root) !=
+      PLAINROOT_UI_RESULT_OK) {
+    set_error(error, _("Unable to set the calculator interface as window content."));
+    return false;
+  }
+  update_angle_button();
+  update_memory_status();
+  return true;
+}
+
+}  // namespace plainroot::calculator

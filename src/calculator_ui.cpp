@@ -1,11 +1,8 @@
 #include "calculator_ui.hpp"
 
-#include "calculator_engine.hpp"
-
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/ui/theme.h>
 
-#include <cstring>
 #include <cstdint>
 #include <string_view>
 
@@ -22,71 +19,10 @@ void set_error(std::string* error, const char* text) {
   if (error != nullptr) *error = text;
 }
 
-const char* translated_key_name(const char* source) {
-  if (std::strcmp(source, "Clear expression") == 0) return _("Clear expression");
-  if (std::strcmp(source, "Open parenthesis") == 0) return _("Open parenthesis");
-  if (std::strcmp(source, "Close parenthesis") == 0) return _("Close parenthesis");
-  if (std::strcmp(source, "Divide") == 0) return _("Divide");
-  if (std::strcmp(source, "Multiply") == 0) return _("Multiply");
-  if (std::strcmp(source, "Subtract") == 0) return _("Subtract");
-  if (std::strcmp(source, "Add") == 0) return _("Add");
-  if (std::strcmp(source, "Decimal point") == 0) return _("Decimal point");
-  if (std::strcmp(source, "Delete last character") == 0)
-    return _("Delete last character");
-  if (std::strcmp(source, "Calculate") == 0) return _("Calculate");
-  return source;
+bool is_continuation_key(const std::string_view token) {
+  return token == "+" || token == "-" || token == "*" || token == "/" ||
+         token == "^2" || token == "!" || token == "%";
 }
-
-struct KeySpec {
-  const char* face;
-  const char* token;
-  const char* name;
-  CalculatorUi::KeyAction action;
-  std::uint32_t style;
-};
-
-constexpr KeySpec kKeys[] = {
-    {"C", "", "Clear expression", CalculatorUi::KeyAction::clear,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"(", "(", "Open parenthesis", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
-    {")", ")", "Close parenthesis", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
-    {"÷", "/", "Divide", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
-    {"7", "7", "7", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"8", "8", "8", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"9", "9", "9", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"×", "*", "Multiply", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
-    {"4", "4", "4", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"5", "5", "5", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"6", "6", "6", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"−", "-", "Subtract", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
-    {"1", "1", "1", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"2", "2", "2", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"3", "3", "3", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"+", "+", "Add", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
-    {"0", "0", "0", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {".", ".", "Decimal point", CalculatorUi::KeyAction::insert,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"⌫", "", "Delete last character", CalculatorUi::KeyAction::erase,
-     PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
-    {"=", "", "Calculate", CalculatorUi::KeyAction::evaluate,
-     PLAINROOT_UI_BUTTON_STYLE_FILLED},
-};
 
 }  // namespace
 
@@ -106,6 +42,7 @@ bool CalculatorUi::initialize(const std::string& font_path,
     set_error(error, _("Unable to load the default Material theme."));
     return false;
   }
+
   plainroot_ui_context_options_v1 base{};
   base.struct_size = sizeof(base);
   base.text_direction =
@@ -125,6 +62,7 @@ bool CalculatorUi::initialize(const std::string& font_path,
   v4.struct_size = sizeof(v4);
   v4.base = v3;
   v4.theme = &theme.base;
+
   plainroot_toolkit_font_resolver_options_v1 font_options{};
   font_options.struct_size = sizeof(font_options);
   font_options.language = language_tag;
@@ -147,90 +85,11 @@ bool CalculatorUi::initialize(const std::string& font_path,
   return build(error);
 }
 
-bool CalculatorUi::append(plainroot_ui_widget* parent,
-                          plainroot_ui_widget* child, std::string* error) {
-  if (parent != nullptr && child != nullptr &&
-      plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK)
-    return true;
-  set_error(error, _("Unable to assemble the calculator interface."));
-  return false;
-}
-
-bool CalculatorUi::build(std::string* error) {
-  const char* title = _("Calculator");
-  plainroot_toolkit_app_bar_options_v1 app_bar_options{};
-  app_bar_options.struct_size = sizeof(app_bar_options);
-  app_bar_options.title_utf8 = title;
-  app_bar_options.title_length = length(title);
-  if (plainroot_toolkit_app_bar_create_v1(context_, &app_bar_options,
-                                          &app_bar_) !=
-      PLAINROOT_TOOLKIT_RESULT_OK) {
-    set_error(error, _("Unable to assemble the calculator interface."));
-    return false;
-  }
-
-  auto* root = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
-  auto* scroll = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
-  auto* padding =
-      plainroot_ui_padding_create_v1(context_, 24.0F, 20.0F, 24.0F, 24.0F, 1.0F);
-  auto* content = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 18.0F, 1.0F);
-  if (!append(root, plainroot_toolkit_app_bar_get_widget_v1(app_bar_), error) ||
-      !append(root, scroll, error) || !append(scroll, padding, error) ||
-      !append(padding, content, error))
-    return false;
-
-  auto* result_card = plainroot_ui_card_create_v1(
-      context_, PLAINROOT_UI_CARD_FILLED, 0.0F);
-  auto* result_content = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
-  expression_display_ = plainroot_ui_label_create_v1(
-      context_, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
-  result_display_ = plainroot_ui_label_create_v1(
-      context_, "—", 3, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  if (!append(content, result_card, error) ||
-      !append(result_card, result_content, error) ||
-      expression_display_ == nullptr || result_display_ == nullptr ||
-      plainroot_ui_label_set_typography_v1(
-          expression_display_, PLAINROOT_UI_LABEL_LABEL_LARGE) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_label_set_typography_v1(
-          result_display_, PLAINROOT_UI_LABEL_DISPLAY_SMALL) !=
-          PLAINROOT_UI_RESULT_OK ||
-      !append(result_content, expression_display_, error) ||
-      !append(result_content, result_display_, error))
-    return false;
-
-  auto* keypad = plainroot_ui_grid_create_v1(context_, 4, 10.0F, 10.0F, 0.0F);
-  if (!append(content, keypad, error)) return false;
-  for (const auto& spec : kKeys) {
-    auto& binding = key_bindings_[key_binding_count_++];
-    binding = {this, spec.token, translated_key_name(spec.name), spec.action};
-    auto* button = plainroot_ui_button_create_v1(
-        context_, spec.face, length(spec.face), 0.0F, key_activated, &binding);
-    if (button == nullptr ||
-        plainroot_ui_button_set_style_v1(button, spec.style) !=
-            PLAINROOT_UI_RESULT_OK ||
-        plainroot_ui_widget_set_accessible_name_v1(
-            button, binding.accessible_name,
-            length(binding.accessible_name)) != PLAINROOT_UI_RESULT_OK ||
-        !append(keypad, button, error))
-      return false;
-  }
-
-  const char* keyboard_help = _(
-      "Enter or = calculates; Backspace/Delete deletes; C/Escape clears.");
-  status_label_ = plainroot_ui_label_create_v1(
-      context_, keyboard_help, length(keyboard_help),
-      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
-  if (status_label_ == nullptr || !append(content, status_label_, error))
-    return false;
-  if (plainroot_ui_context_set_root_v1(context_, root) != PLAINROOT_UI_RESULT_OK) {
-    set_error(error, _("Unable to set the calculator interface as window content."));
-    return false;
-  }
-  return true;
+bool CalculatorUi::focus_expression() {
+  return expression_field_ != nullptr &&
+         plainroot_ui_widget_accessibility_perform_action_v1(
+             expression_field_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
+             PLAINROOT_UI_RESULT_OK;
 }
 
 void CalculatorUi::key_activated(void* user_data, plainroot_ui_widget*) {
@@ -239,57 +98,257 @@ void CalculatorUi::key_activated(void* user_data, plainroot_ui_widget*) {
     binding->owner->activate(*binding);
 }
 
+void CalculatorUi::expression_changed(void* user_data,
+                                      plainroot_ui_widget*) {
+  auto* self = static_cast<CalculatorUi*>(user_data);
+  if (self != nullptr) self->update_after_field_edit();
+}
+
+void CalculatorUi::history_activated(void* user_data,
+                                     plainroot_ui_widget*) {
+  auto* binding = static_cast<HistoryBinding*>(user_data);
+  if (binding != nullptr && binding->owner != nullptr)
+    binding->owner->activate_history(binding->row);
+}
+
 void CalculatorUi::activate(const KeyBinding& binding) {
-  if (binding.action == KeyAction::evaluate) {
-    calculate();
-    return;
+  switch (binding.action) {
+    case KeyAction::evaluate:
+      calculate();
+      return;
+    case KeyAction::clear:
+      clear_expression();
+      return;
+    case KeyAction::erase:
+      erase_character();
+      return;
+    case KeyAction::toggle_angle_unit:
+      angle_unit_ = angle_unit_ == CalculatorEngine::AngleUnit::degrees
+                        ? CalculatorEngine::AngleUnit::radians
+                        : CalculatorEngine::AngleUnit::degrees;
+      update_angle_button();
+      set_status(angle_unit_ == CalculatorEngine::AngleUnit::degrees
+                     ? _("Angle unit: degrees")
+                     : _("Angle unit: radians"));
+      return;
+    case KeyAction::memory_clear:
+      has_memory_ = false;
+      memory_value_.clear();
+      update_memory_status();
+      set_status(_("Memory cleared."));
+      return;
+    case KeyAction::memory_recall:
+      if (!has_memory_) {
+        set_status(_("Memory is empty."));
+        return;
+      }
+      insert_text(memory_value_.c_str(), memory_value_.size());
+      return;
+    case KeyAction::memory_add:
+      update_expression_from_field();
+      if (!result_shown_) {
+        set_status(_("Calculate a result before storing it in memory."));
+        return;
+      }
+      if (!has_memory_) {
+        memory_value_ = last_result_;
+        has_memory_ = true;
+      } else {
+        std::string result;
+        std::string error;
+        if (!engine_->evaluate(memory_value_ + "+(" + last_result_ + ")",
+                              &result, &error, angle_unit_)) {
+          set_status(_("Unable to update calculator memory."));
+          return;
+        }
+        memory_value_ = std::move(result);
+      }
+      update_memory_status();
+      set_status(_("Memory updated."));
+      return;
+    case KeyAction::memory_subtract:
+      update_expression_from_field();
+      if (!result_shown_) {
+        set_status(_("Calculate a result before storing it in memory."));
+        return;
+      }
+      if (!has_memory_) {
+        memory_value_ = "0-(" + last_result_ + ")";
+        std::string result;
+        std::string error;
+        if (!engine_->evaluate(memory_value_, &result, &error, angle_unit_)) {
+          set_status(_("Unable to update calculator memory."));
+          return;
+        }
+        memory_value_ = std::move(result);
+        has_memory_ = true;
+      } else {
+        std::string result;
+        std::string error;
+        if (!engine_->evaluate(memory_value_ + "-(" + last_result_ + ")",
+                              &result, &error, angle_unit_)) {
+          set_status(_("Unable to update calculator memory."));
+          return;
+        }
+        memory_value_ = std::move(result);
+      }
+      update_memory_status();
+      set_status(_("Memory updated."));
+      return;
+    case KeyAction::memory_store:
+      update_expression_from_field();
+      if (!result_shown_) {
+        set_status(_("Calculate a result before storing it in memory."));
+        return;
+      }
+      memory_value_ = last_result_;
+      has_memory_ = true;
+      update_memory_status();
+      set_status(_("Memory stored."));
+      return;
+    case KeyAction::history_clear:
+      history_.clear();
+      update_history_view();
+      set_status(_("History cleared."));
+      return;
+    case KeyAction::insert:
+      if (binding.token != nullptr)
+        insert_text(binding.token, std::string_view(binding.token).size());
+      return;
   }
-  if (binding.action == KeyAction::clear) {
-    expression_.clear();
-    result_shown_ = false;
-  } else if (binding.action == KeyAction::erase) {
-    if (!expression_.empty()) {
-      std::size_t start = expression_.size() - 1;
-      while (start > 0 &&
-             (static_cast<unsigned char>(expression_[start]) & 0xc0) == 0x80)
-        --start;
-      expression_.erase(start);
-    }
-    result_shown_ = false;
-  } else if (binding.token != nullptr) {
-    const std::string_view token(binding.token);
-    if (result_shown_ && token == ")") return;
-    const bool continues_result = token == "+" || token == "-" ||
-                                  token == "*" ||
-                                  token == "/";
-    if (result_shown_) {
-      expression_ = continues_result ? last_result_ : "";
-    }
-    if (token == "." && expression_.empty()) expression_ = "0";
-    expression_.append(token);
-    result_shown_ = false;
-  }
-  set_expression_display();
-  set_result_display("—", 3);
-  set_status(_("Ready to calculate."));
+}
+
+void CalculatorUi::activate_history(std::size_t row) {
+  if (row >= history_.size()) return;
+  set_expression(history_[row].expression);
+  last_result_ = history_[row].result;
+  result_shown_ = true;
+  set_result_display(last_result_.c_str(),
+                     static_cast<std::uint32_t>(last_result_.size()));
+  set_status(_("Calculation recalled."));
+  (void)focus_expression();
 }
 
 void CalculatorUi::calculate() {
+  update_expression_from_field();
   if (expression_.empty()) {
     set_status(_("Enter an expression first."));
     return;
   }
+
   std::string result;
   std::string error;
-  if (!engine_->evaluate(expression_, &result, &error)) {
+  if (engine_ == nullptr ||
+      !engine_->evaluate(expression_, &result, &error, angle_unit_)) {
     set_result_display("—", 3);
-    set_status(_("Calculation failed."));
+    result_shown_ = false;
+    set_status(error.empty() ? _("Calculation failed.") : error.c_str());
     return;
   }
+
   last_result_ = result;
   result_shown_ = true;
   set_result_display(result.c_str(), static_cast<std::uint32_t>(result.size()));
+  history_.insert(history_.begin(), {expression_, result});
+  if (history_.size() > history_rows_.size()) history_.resize(history_rows_.size());
+  update_history_view();
   set_status(_("Calculation complete."));
+}
+
+void CalculatorUi::insert_text(const char* text, std::size_t text_length) {
+  if (text == nullptr || text_length == 0) return;
+  const std::string_view token(text, text_length);
+  if (result_shown_) {
+    const std::string next = is_continuation_key(token) ? last_result_ : "";
+    set_expression(next);
+    set_result_display("—", 3);
+    result_shown_ = false;
+  }
+  (void)focus_expression();
+  if (plainroot_ui_context_insert_text_v1(
+          context_, text, static_cast<std::uint32_t>(text_length)) ==
+      PLAINROOT_UI_RESULT_OK)
+    update_expression_from_field();
+}
+
+void CalculatorUi::clear_expression() {
+  set_expression("");
+  last_result_.clear();
+  result_shown_ = false;
+  set_result_display("—", 3);
+  set_status(_("Ready to calculate."));
+  (void)focus_expression();
+}
+
+void CalculatorUi::erase_character() {
+  (void)focus_expression();
+  plainroot_ui_event_v1 event{};
+  event.struct_size = sizeof(event);
+  event.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+  event.key = PLAINROOT_UI_KEY_BACKSPACE;
+  (void)plainroot_ui_context_handle_event_v1(context_, &event);
+  update_expression_from_field();
+}
+
+void CalculatorUi::update_expression_from_field() {
+  const char* text = nullptr;
+  std::uint32_t text_length = 0;
+  if (expression_field_ != nullptr &&
+      plainroot_ui_text_field_get_text_v1(
+          expression_field_, &text, &text_length) == PLAINROOT_UI_RESULT_OK)
+    expression_.assign(text, text_length);
+}
+
+void CalculatorUi::update_history_view() {
+  if (history_empty_label_ != nullptr)
+    (void)plainroot_ui_widget_set_visible_v1(
+        history_empty_label_, history_.empty() ? 1 : 0);
+  for (std::size_t row = 0; row < history_rows_.size(); ++row) {
+    const bool visible = row < history_.size();
+    if (history_items_[row] != nullptr)
+      (void)plainroot_ui_widget_set_visible_v1(history_items_[row],
+                                               visible ? 1 : 0);
+    if (!visible || history_rows_[row] == nullptr) continue;
+    const auto& entry = history_[row];
+    const std::string summary = entry.expression + " = " + entry.result;
+    (void)plainroot_ui_widget_set_text_v1(
+        history_rows_[row], summary.c_str(),
+        static_cast<std::uint32_t>(summary.size()));
+    (void)plainroot_ui_widget_set_accessible_name_v1(
+        history_rows_[row], summary.c_str(),
+        static_cast<std::uint32_t>(summary.size()));
+  }
+}
+
+void CalculatorUi::update_angle_button() {
+  if (angle_button_ == nullptr) return;
+  const char* label = angle_unit_ == CalculatorEngine::AngleUnit::degrees
+                          ? _("Degrees")
+                          : _("Radians");
+  const char* description = angle_unit_ == CalculatorEngine::AngleUnit::degrees
+                                ? _("Switch to radians")
+                                : _("Switch to degrees");
+  (void)plainroot_ui_widget_set_text_v1(angle_button_, label, length(label));
+  (void)plainroot_ui_widget_set_accessible_name_v1(
+      angle_button_, label, length(label));
+  (void)plainroot_ui_widget_set_accessible_description_v1(
+      angle_button_, description, length(description));
+}
+
+void CalculatorUi::update_memory_status() {
+  if (memory_status_ == nullptr) return;
+  const std::string text = has_memory_
+                               ? std::string(_("Memory")) + ": " + memory_value_
+                               : _("Memory is empty");
+  (void)plainroot_ui_widget_set_text_v1(
+      memory_status_, text.c_str(), static_cast<std::uint32_t>(text.size()));
+}
+
+void CalculatorUi::update_after_field_edit() {
+  update_expression_from_field();
+  result_shown_ = false;
+  set_result_display("—", 3);
+  set_status(_("Ready to calculate."));
 }
 
 void CalculatorUi::set_status(const char* message) {
@@ -297,11 +356,12 @@ void CalculatorUi::set_status(const char* message) {
     (void)plainroot_ui_widget_set_text_v1(status_label_, message, length(message));
 }
 
-void CalculatorUi::set_expression_display() {
-  if (expression_display_ != nullptr)
+void CalculatorUi::set_expression(const std::string& text) {
+  expression_ = text;
+  if (expression_field_ != nullptr)
     (void)plainroot_ui_widget_set_text_v1(
-        expression_display_, expression_.data(),
-        static_cast<std::uint32_t>(expression_.size()));
+        expression_field_, text.data(), static_cast<std::uint32_t>(text.size()));
+  result_shown_ = false;
 }
 
 void CalculatorUi::set_result_display(const char* text,
@@ -319,39 +379,10 @@ void CalculatorUi::keyboard_shortcut(void* user_data,
   const std::string_view id(action_id);
   if (id.starts_with("calculate-")) {
     self->calculate();
-    return;
-  }
-
-  KeyBinding binding{self, nullptr, action_id, KeyAction::insert};
-  const auto digit_separator = id.rfind('-');
-  if ((id.starts_with("digit-") || id.starts_with("arabic-digit-") ||
-       id.starts_with("persian-digit-")) &&
-      digit_separator != std::string_view::npos &&
-      digit_separator + 2 == id.size() &&
-      id[digit_separator + 1] >= '0' && id[digit_separator + 1] <= '9') {
-    binding.token = action_id + digit_separator + 1;
-  } else if (id.starts_with("decimal-")) {
-    binding.token = ".";
-  } else if (id.starts_with("open-parenthesis")) {
-    binding.token = "(";
-  } else if (id.starts_with("close-parenthesis")) {
-    binding.token = ")";
-  } else if (id.starts_with("divide")) {
-    binding.token = "/";
-  } else if (id.starts_with("multiply-")) {
-    binding.token = "*";
-  } else if (id.starts_with("subtract")) {
-    binding.token = "-";
-  } else if (id.starts_with("add-")) {
-    binding.token = "+";
+    (void)self->focus_expression();
   } else if (id.starts_with("clear-")) {
-    binding.action = KeyAction::clear;
-  } else if (id.starts_with("erase-")) {
-    binding.action = KeyAction::erase;
-  } else {
-    return;
+    self->clear_expression();
   }
-  self->activate(binding);
 }
 
 }  // namespace plainroot::calculator

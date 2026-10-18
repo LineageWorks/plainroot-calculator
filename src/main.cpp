@@ -25,78 +25,29 @@ void usage() { std::puts(_("Usage: plainroot-calculator [--font FONT_PATH]")); }
 bool register_calculator_shortcuts(
     plainroot_toolkit_window* window,
     plainroot::calculator::CalculatorUi* ui) {
-  std::array<plainroot_toolkit_shortcut_v1, 64> shortcuts{};
-  std::array<std::string, 64> action_ids{};
-  std::size_t count = 0;
-  const auto add = [&](const char* action_id, uint32_t key,
-                       uint32_t modifiers, uint32_t flags) {
-    auto& shortcut = shortcuts[count];
-    action_ids[count] = action_id;
+  std::array<plainroot_toolkit_shortcut_v1, 5> shortcuts{};
+  constexpr const char* action_ids[] = {
+      "calculate-equals", "calculate-enter", "calculate-ctrl-enter",
+      "clear-escape", "clear-ctrl-l"};
+  constexpr uint32_t keys[] = {
+      '=', PLAINROOT_TOOLKIT_KEY_ENTER, PLAINROOT_TOOLKIT_KEY_ENTER,
+      PLAINROOT_TOOLKIT_KEY_ESCAPE, 'l'};
+  constexpr uint32_t modifiers[] = {
+      0, 0, PLAINROOT_TOOLKIT_SHORTCUT_CONTROL, 0,
+      PLAINROOT_TOOLKIT_SHORTCUT_CONTROL};
+  for (std::size_t index = 0; index < shortcuts.size(); ++index) {
+    auto& shortcut = shortcuts[index];
     shortcut.struct_size = sizeof(shortcut);
-    shortcut.action_id = action_ids[count].c_str();
-    shortcut.key = key;
-    shortcut.modifiers = modifiers;
-    shortcut.flags = flags;
+    shortcut.action_id = action_ids[index];
+    shortcut.key = keys[index];
+    shortcut.modifiers = modifiers[index];
+    shortcut.flags = index == 0 ? PLAINROOT_TOOLKIT_SHORTCUT_CAPTURE_PRINTABLE : 0;
     shortcut.callback = plainroot::calculator::CalculatorUi::keyboard_shortcut;
     shortcut.user_data = ui;
-    ++count;
-  };
-  const uint32_t captured =
-      PLAINROOT_TOOLKIT_SHORTCUT_CAPTURE_PRINTABLE |
-      PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT;
-  const auto add_printable = [&](const char* id, uint32_t key,
-                                 uint32_t modifiers = 0) {
-    add(id, key, modifiers, captured);
-  };
-
-  for (uint32_t digit = 0; digit < 10; ++digit) {
-    const char ascii_id[] = {'d', 'i', 'g', 'i', 't', '-',
-                             static_cast<char>('0' + digit), '\0'};
-    const char arabic_id[] = {'a', 'r', 'a', 'b', 'i', 'c', '-', 'd', 'i',
-                              'g', 'i', 't', '-',
-                              static_cast<char>('0' + digit), '\0'};
-    const char persian_id[] = {'p', 'e', 'r', 's', 'i', 'a', 'n', '-', 'd',
-                               'i', 'g', 'i', 't', '-',
-                               static_cast<char>('0' + digit), '\0'};
-    add_printable(ascii_id, '0' + digit);
-    add_printable(arabic_id, 0x0660 + digit);
-    add_printable(persian_id, 0x06f0 + digit);
   }
-
-  add_printable("decimal-point", '.');
-  add_printable("decimal-comma", ',');
-  add_printable("add-plain", '+');
-  add_printable("add-shifted", '+', PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
-  add_printable("subtract", '-');
-  add_printable("multiply-plain", '*');
-  add_printable("multiply-shifted", '*', PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
-  add_printable("multiply-x", 'x');
-  add_printable("multiply-symbol", 0x00d7);
-  add_printable("divide", '/');
-  add_printable("divide-symbol", 0x00f7);
-  add_printable("subtract-symbol", 0x2212);
-  add_printable("open-parenthesis", '(');
-  add_printable("open-parenthesis-shifted", '(',
-                PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
-  add_printable("close-parenthesis", ')');
-  add_printable("close-parenthesis-shifted", ')',
-                PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
-  add_printable("calculate-equals", '=');
-  add_printable("calculate-equals-shifted", '=',
-                PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
-  add_printable("clear-lowercase", 'c');
-  add_printable("clear-uppercase", 'c', PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
-  add("clear-escape", PLAINROOT_TOOLKIT_KEY_ESCAPE, 0, 0);
-  add("erase-backspace", PLAINROOT_TOOLKIT_KEY_BACKSPACE, 0,
-      PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT);
-  add("erase-delete", PLAINROOT_TOOLKIT_KEY_DELETE, 0,
-      PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT);
-  add("calculate-enter", PLAINROOT_TOOLKIT_KEY_ENTER, 0, 0);
-  add("calculate-ctrl-enter", PLAINROOT_TOOLKIT_KEY_ENTER,
-      PLAINROOT_TOOLKIT_SHORTCUT_CONTROL, 0);
-
   return plainroot_toolkit_window_set_shortcuts_v1(
-             window, shortcuts.data(), count) == PLAINROOT_TOOLKIT_RESULT_OK;
+             window, shortcuts.data(), shortcuts.size()) ==
+         PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
 }  // namespace
@@ -168,10 +119,10 @@ int main(int argc, char** argv) {
   window_options.struct_size = sizeof(window_options);
   window_options.title = _("Calculator");
   window_options.app_id = "org.plainroot.Calculator";
-  window_options.initial_width = 520;
-  window_options.initial_height = 760;
-  window_options.minimum_width = 360;
-  window_options.minimum_height = 600;
+  window_options.initial_width = 620;
+  window_options.initial_height = 820;
+  window_options.minimum_width = 440;
+  window_options.minimum_height = 620;
   window_options.ui_context = ui.context();
   if (plainroot_ui_context_theme_color_v3(
           ui.context(), PLAINROOT_UI_COLOR_SURFACE_V3,
@@ -192,6 +143,7 @@ int main(int argc, char** argv) {
     plainroot_toolkit_application_destroy(application);
     return 1;
   }
+  (void)ui.focus_expression();
   if (!register_calculator_shortcuts(window, &ui)) {
     std::fprintf(stderr, "plainroot-calculator: %s\n",
                  _("Unable to register calculator keyboard shortcuts."));

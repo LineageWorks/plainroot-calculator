@@ -39,7 +39,8 @@ bool CalculatorEngine::initialize(std::string* error) {
 }
 
 bool CalculatorEngine::evaluate(const std::string& expression,
-                                std::string* result, std::string* error) {
+                                std::string* result, std::string* error,
+                                AngleUnit angle_unit) {
   if (state_ == nullptr || result == nullptr) {
     if (error != nullptr) *error = _("The calculator is not initialized.");
     return false;
@@ -51,8 +52,13 @@ bool CalculatorEngine::evaluate(const std::string& expression,
 
   auto& calculator = state_->calculator;
   calculator.clearMessages();
+  auto evaluation_options = default_user_evaluation_options;
+  evaluation_options.parse_options.angle_unit =
+      angle_unit == AngleUnit::degrees ? ANGLE_UNIT_DEGREES
+                                        : ANGLE_UNIT_RADIANS;
   *result = calculator.calculateAndPrint(
-      calculator.unlocalizeExpression(expression), 3000);
+      calculator.unlocalizeExpression(expression), 3000,
+      evaluation_options);
   for (auto* message = calculator.message(); message != nullptr;
        message = calculator.nextMessage()) {
     if (message->type() == MESSAGE_ERROR) {

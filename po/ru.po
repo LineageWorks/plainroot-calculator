@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 20:52+0300\n"
+"POT-Creation-Date: 2026-10-18 21:11+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Russian\n"
@@ -17,15 +17,15 @@ msgstr ""
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "Использование: plainroot-calculator [--font ПУТЬ_К_ШРИФТУ]"
 
-#: src/main.cpp:169 src/calculator_ui.cpp:160
+#: src/main.cpp:120 src/calculator_ui_layout.cpp:187
 msgid "Calculator"
 msgstr "Калькулятор"
 
-#: src/main.cpp:180
+#: src/main.cpp:131
 msgid "Unable to read the calculator theme."
 msgstr "Не удалось прочитать тему калькулятора."
 
-#: src/main.cpp:197
+#: src/main.cpp:149
 msgid "Unable to register calculator keyboard shortcuts."
 msgstr "Не удалось назначить клавиши калькулятора."
 
@@ -37,111 +37,287 @@ msgstr "Недостаточно памяти для запуска кальку
 msgid "Unable to load calculator definitions."
 msgstr "Не удалось загрузить определения калькулятора."
 
-#: src/calculator_engine.cpp:44
+#: src/calculator_engine.cpp:45
 msgid "The calculator is not initialized."
 msgstr "Калькулятор не инициализирован."
 
-#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:279
+#: src/calculator_engine.cpp:49 src/calculator_ui.cpp:236
 msgid "Enter an expression first."
 msgstr "Сначала введите выражение."
 
-#: src/calculator_engine.cpp:64
+#: src/calculator_engine.cpp:70
 msgid "No result was produced."
 msgstr "Результат не получен."
 
-#: src/calculator_ui.cpp:26
-msgid "Clear expression"
-msgstr "Очистить выражение"
-
-#: src/calculator_ui.cpp:27
-msgid "Open parenthesis"
-msgstr "Открывающая скобка"
-
-#: src/calculator_ui.cpp:28
-msgid "Close parenthesis"
-msgstr "Закрывающая скобка"
-
-#: src/calculator_ui.cpp:29
-msgid "Divide"
-msgstr "Деление"
-
-#: src/calculator_ui.cpp:30
-msgid "Multiply"
-msgstr "Умножение"
-
-#: src/calculator_ui.cpp:31
-msgid "Subtract"
-msgstr "Вычитание"
-
-#: src/calculator_ui.cpp:32
-msgid "Add"
-msgstr "Сложение"
-
-#: src/calculator_ui.cpp:33
-msgid "Decimal point"
-msgstr "Десятичная точка"
-
-#: src/calculator_ui.cpp:35
-msgid "Delete last character"
-msgstr "Удалить последний символ"
-
-#: src/calculator_ui.cpp:36
-msgid "Calculate"
-msgstr "Вычислить"
-
-#: src/calculator_ui.cpp:106
+#: src/calculator_ui.cpp:43
 msgid "Unable to load the default Material theme."
 msgstr "Не удалось загрузить стандартную тему Material."
 
-#: src/calculator_ui.cpp:134
+#: src/calculator_ui.cpp:73
 msgid "Unable to resolve system fonts for the active language."
 msgstr "Не удалось подобрать системные шрифты для выбранного языка."
 
-#: src/calculator_ui.cpp:144
+#: src/calculator_ui.cpp:83
 msgid "Unable to create the calculator interface."
 msgstr "Не удалось создать интерфейс калькулятора."
 
-#: src/calculator_ui.cpp:155 src/calculator_ui.cpp:168
+#: src/calculator_ui.cpp:132
+msgid "Angle unit: degrees"
+msgstr "Единица угла: градусы"
+
+#: src/calculator_ui.cpp:133
+msgid "Angle unit: radians"
+msgstr "Единица угла: радианы"
+
+#: src/calculator_ui.cpp:139
+msgid "Memory cleared."
+msgstr "Память очищена."
+
+#: src/calculator_ui.cpp:143
+msgid "Memory is empty."
+msgstr "Память пуста."
+
+#: src/calculator_ui.cpp:151 src/calculator_ui.cpp:173
+#: src/calculator_ui.cpp:202
+msgid "Calculate a result before storing it in memory."
+msgstr "Сначала вычислите результат, чтобы сохранить его в памяти."
+
+#: src/calculator_ui.cpp:162 src/calculator_ui.cpp:181
+#: src/calculator_ui.cpp:191
+msgid "Unable to update calculator memory."
+msgstr "Не удалось обновить память калькулятора."
+
+#: src/calculator_ui.cpp:168 src/calculator_ui.cpp:197
+msgid "Memory updated."
+msgstr "Память обновлена."
+
+#: src/calculator_ui.cpp:208
+msgid "Memory stored."
+msgstr "Результат сохранён в памяти."
+
+#: src/calculator_ui.cpp:213
+msgid "History cleared."
+msgstr "История очищена."
+
+#: src/calculator_ui.cpp:229
+msgid "Calculation recalled."
+msgstr "Выражение восстановлено."
+
+#: src/calculator_ui.cpp:246 src/calculator_ui.cpp:247
+msgid "Calculation failed."
+msgstr "Не удалось выполнить вычисление."
+
+#: src/calculator_ui.cpp:257
+msgid "Calculation complete."
+msgstr "Вычисление завершено."
+
+#: src/calculator_ui.cpp:281 src/calculator_ui.cpp:353
+msgid "Ready to calculate."
+msgstr "Готов к вычислению."
+
+#: src/calculator_ui.cpp:328 src/calculator_ui_layout.cpp:311
+msgid "Degrees"
+msgstr "Градусы"
+
+#: src/calculator_ui.cpp:329
+msgid "Radians"
+msgstr "Радианы"
+
+#: src/calculator_ui.cpp:331
+msgid "Switch to radians"
+msgstr "Переключить на радианы"
+
+#: src/calculator_ui.cpp:332
+msgid "Switch to degrees"
+msgstr "Переключить на градусы"
+
+#: src/calculator_ui.cpp:343
+msgid "Memory"
+msgstr "Память"
+
+#: src/calculator_ui.cpp:344 src/calculator_ui_layout.cpp:332
+msgid "Memory is empty"
+msgstr "Память пуста"
+
+#: src/calculator_ui_layout.cpp:33
+msgid "Clear expression"
+msgstr "Очистить выражение"
+
+#: src/calculator_ui_layout.cpp:34
+msgid "Open parenthesis"
+msgstr "Открывающая скобка"
+
+#: src/calculator_ui_layout.cpp:36
+msgid "Close parenthesis"
+msgstr "Закрывающая скобка"
+
+#: src/calculator_ui_layout.cpp:37
+msgid "Divide"
+msgstr "Деление"
+
+#: src/calculator_ui_layout.cpp:38
+msgid "Multiply"
+msgstr "Умножение"
+
+#: src/calculator_ui_layout.cpp:39
+msgid "Subtract"
+msgstr "Вычитание"
+
+#: src/calculator_ui_layout.cpp:40
+msgid "Add"
+msgstr "Сложение"
+
+#: src/calculator_ui_layout.cpp:41
+msgid "Decimal point"
+msgstr "Десятичная точка"
+
+#: src/calculator_ui_layout.cpp:43
+msgid "Delete last character"
+msgstr "Удалить последний символ"
+
+#: src/calculator_ui_layout.cpp:44
+msgid "Calculate"
+msgstr "Вычислить"
+
+#: src/calculator_ui_layout.cpp:45
+msgid "Sine"
+msgstr "Синус"
+
+#: src/calculator_ui_layout.cpp:46
+msgid "Cosine"
+msgstr "Косинус"
+
+#: src/calculator_ui_layout.cpp:47
+msgid "Tangent"
+msgstr "Тангенс"
+
+#: src/calculator_ui_layout.cpp:48
+msgid "Inverse sine"
+msgstr "Арксинус"
+
+#: src/calculator_ui_layout.cpp:50
+msgid "Inverse cosine"
+msgstr "Арккосинус"
+
+#: src/calculator_ui_layout.cpp:52
+msgid "Inverse tangent"
+msgstr "Арктангенс"
+
+#: src/calculator_ui_layout.cpp:54
+msgid "Natural logarithm"
+msgstr "Натуральный логарифм"
+
+#: src/calculator_ui_layout.cpp:56
+msgid "Common logarithm"
+msgstr "Десятичный логарифм"
+
+#: src/calculator_ui_layout.cpp:57
+msgid "Square root"
+msgstr "Квадратный корень"
+
+#: src/calculator_ui_layout.cpp:58
+msgid "Square"
+msgstr "Квадрат"
+
+#: src/calculator_ui_layout.cpp:59
+msgid "Power"
+msgstr "Степень"
+
+#: src/calculator_ui_layout.cpp:60
+msgid "Reciprocal"
+msgstr "Обратная величина"
+
+#: src/calculator_ui_layout.cpp:61
+msgid "Pi"
+msgstr "Пи"
+
+#: src/calculator_ui_layout.cpp:62
+msgid "Euler's number"
+msgstr "Число Эйлера"
+
+#: src/calculator_ui_layout.cpp:63
+msgid "Factorial"
+msgstr "Факториал"
+
+#: src/calculator_ui_layout.cpp:64
+msgid "Percent"
+msgstr "Процент"
+
+#: src/calculator_ui_layout.cpp:65
+msgid "Absolute value"
+msgstr "Модуль"
+
+#: src/calculator_ui_layout.cpp:66
+msgid "Exponential"
+msgstr "Экспонента"
+
+#: src/calculator_ui_layout.cpp:67
+msgid "Clear memory"
+msgstr "Очистить память"
+
+#: src/calculator_ui_layout.cpp:68
+msgid "Recall memory"
+msgstr "Вставить из памяти"
+
+#: src/calculator_ui_layout.cpp:70
+msgid "Add result to memory"
+msgstr "Добавить результат в память"
+
+#: src/calculator_ui_layout.cpp:72
+msgid "Subtract result from memory"
+msgstr "Вычесть результат из памяти"
+
+#: src/calculator_ui_layout.cpp:74
+msgid "Store result in memory"
+msgstr "Сохранить результат в памяти"
+
+#: src/calculator_ui_layout.cpp:182 src/calculator_ui_layout.cpp:195
+#: src/calculator_ui_layout.cpp:277
 msgid "Unable to assemble the calculator interface."
 msgstr "Не удалось собрать интерфейс калькулятора."
 
-#: src/calculator_ui.cpp:223
-msgid "Enter or = calculates; Backspace/Delete deletes; C/Escape clears."
-msgstr "Enter или = вычисляет; Backspace/Delete удаляет; C/Escape очищает."
+#: src/calculator_ui_layout.cpp:213
+msgid "Enter calculation"
+msgstr "Введите выражение"
 
-#: src/calculator_ui.cpp:230
+#: src/calculator_ui_layout.cpp:221
+msgid "Calculation expression"
+msgstr "Вычисляемое выражение"
+
+#: src/calculator_ui_layout.cpp:222
+msgid "Result"
+msgstr "Результат"
+
+#: src/calculator_ui_layout.cpp:340
+msgid "Clear history"
+msgstr "Очистить историю"
+
+#: src/calculator_ui_layout.cpp:345
+msgid "No calculations yet."
+msgstr "Пока нет вычислений."
+
+#: src/calculator_ui_layout.cpp:375
+msgid "Recall this calculation"
+msgstr "Восстановить это выражение"
+
+#: src/calculator_ui_layout.cpp:383
+msgid ""
+"Type an expression or use the keypad. Enter or = calculates; Escape clears."
+msgstr "Введите выражение или используйте клавиатуру. Enter или = вычисляет; Escape очищает."
+
+#: src/calculator_ui_layout.cpp:391
 msgid "Unable to set the calculator interface as window content."
 msgstr ""
 "Не удалось установить интерфейс калькулятора в качестве содержимого окна."
 
-#: src/calculator_ui.cpp:274
-msgid "Ready to calculate."
-msgstr "Готов к вычислению."
-
-#: src/calculator_ui.cpp:286
-msgid "Calculation failed."
-msgstr "Не удалось выполнить вычисление."
-
-#: src/calculator_ui.cpp:292
-msgid "Calculation complete."
-msgstr "Вычисление завершено."
-
-#~ msgid "Calculate the current expression"
-#~ msgstr "Вычислить текущее выражение"
-
-#~ msgid "Enter an expression with the keypad, then calculate."
-#~ msgstr ""
-#~ "Введите выражение с помощью клавиатуры калькулятора, затем выполните "
-#~ "вычисление."
+#~ msgid "Enter or = calculates; Backspace/Delete deletes; C/Escape clears."
+#~ msgstr "Enter или = вычисляет; Backspace/Delete удаляет; C/Escape очищает."
 
 #~ msgid "Expression"
 #~ msgstr "Выражение"
 
 #~ msgid "Type an expression, such as 5 km to miles"
 #~ msgstr "Введите выражение, например 5 km to miles"
-
-#~ msgid "Result"
-#~ msgstr "Результат"
 
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr "Не удалось вычислить выражение. Проверьте его синтаксис."

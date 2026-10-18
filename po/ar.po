@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 20:52+0300\n"
+"POT-Creation-Date: 2026-10-18 21:11+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Arabic\n"
@@ -17,15 +17,15 @@ msgstr ""
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "الاستخدام: plainroot-calculator [--font مسار_الخط]"
 
-#: src/main.cpp:169 src/calculator_ui.cpp:160
+#: src/main.cpp:120 src/calculator_ui_layout.cpp:187
 msgid "Calculator"
 msgstr "آلة حاسبة"
 
-#: src/main.cpp:180
+#: src/main.cpp:131
 msgid "Unable to read the calculator theme."
 msgstr "تعذّرت قراءة سمة الآلة الحاسبة."
 
-#: src/main.cpp:197
+#: src/main.cpp:149
 msgid "Unable to register calculator keyboard shortcuts."
 msgstr "تعذّر إعداد اختصارات لوحة مفاتيح الآلة الحاسبة."
 
@@ -37,108 +37,286 @@ msgstr "لا توجد ذاكرة كافية لتهيئة الآلة الحاسب
 msgid "Unable to load calculator definitions."
 msgstr "تعذّر تحميل تعريفات الآلة الحاسبة."
 
-#: src/calculator_engine.cpp:44
+#: src/calculator_engine.cpp:45
 msgid "The calculator is not initialized."
 msgstr "لم تتم تهيئة الآلة الحاسبة."
 
-#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:279
+#: src/calculator_engine.cpp:49 src/calculator_ui.cpp:236
 msgid "Enter an expression first."
 msgstr "أدخل تعبيرًا أولًا."
 
-#: src/calculator_engine.cpp:64
+#: src/calculator_engine.cpp:70
 msgid "No result was produced."
 msgstr "لم يتم إنتاج نتيجة."
 
-#: src/calculator_ui.cpp:26
-msgid "Clear expression"
-msgstr "امسح التعبير"
-
-#: src/calculator_ui.cpp:27
-msgid "Open parenthesis"
-msgstr "قوس مفتوح"
-
-#: src/calculator_ui.cpp:28
-msgid "Close parenthesis"
-msgstr "قوس مغلق"
-
-#: src/calculator_ui.cpp:29
-msgid "Divide"
-msgstr "قسمة"
-
-#: src/calculator_ui.cpp:30
-msgid "Multiply"
-msgstr "ضرب"
-
-#: src/calculator_ui.cpp:31
-msgid "Subtract"
-msgstr "طرح"
-
-#: src/calculator_ui.cpp:32
-msgid "Add"
-msgstr "جمع"
-
-#: src/calculator_ui.cpp:33
-msgid "Decimal point"
-msgstr "فاصلة عشرية"
-
-#: src/calculator_ui.cpp:35
-msgid "Delete last character"
-msgstr "احذف الحرف الأخير"
-
-#: src/calculator_ui.cpp:36
-msgid "Calculate"
-msgstr "احسب"
-
-#: src/calculator_ui.cpp:106
+#: src/calculator_ui.cpp:43
 msgid "Unable to load the default Material theme."
 msgstr "تعذّر تحميل سمة Material الافتراضية."
 
-#: src/calculator_ui.cpp:134
+#: src/calculator_ui.cpp:73
 msgid "Unable to resolve system fonts for the active language."
 msgstr "تعذّر العثور على خطوط النظام المناسبة للغة الحالية."
 
-#: src/calculator_ui.cpp:144
+#: src/calculator_ui.cpp:83
 msgid "Unable to create the calculator interface."
 msgstr "تعذّر إنشاء واجهة الآلة الحاسبة."
 
-#: src/calculator_ui.cpp:155 src/calculator_ui.cpp:168
-msgid "Unable to assemble the calculator interface."
-msgstr "تعذّر تركيب واجهة الآلة الحاسبة."
+#: src/calculator_ui.cpp:132
+msgid "Angle unit: degrees"
+msgstr "وحدة الزاوية: درجات"
 
-#: src/calculator_ui.cpp:223
-msgid "Enter or = calculates; Backspace/Delete deletes; C/Escape clears."
-msgstr "Enter أو = للحساب؛ Backspace/Delete للحذف؛ C/Escape للمسح."
+#: src/calculator_ui.cpp:133
+msgid "Angle unit: radians"
+msgstr "وحدة الزاوية: راديان"
 
-#: src/calculator_ui.cpp:230
-msgid "Unable to set the calculator interface as window content."
-msgstr "تعذّر تعيين واجهة الآلة الحاسبة محتوىً للنافذة."
+#: src/calculator_ui.cpp:139
+msgid "Memory cleared."
+msgstr "تم مسح الذاكرة."
 
-#: src/calculator_ui.cpp:274
-msgid "Ready to calculate."
-msgstr "جاهز للحساب."
+#: src/calculator_ui.cpp:143
+msgid "Memory is empty."
+msgstr "الذاكرة فارغة."
 
-#: src/calculator_ui.cpp:286
+#: src/calculator_ui.cpp:151 src/calculator_ui.cpp:173
+#: src/calculator_ui.cpp:202
+msgid "Calculate a result before storing it in memory."
+msgstr "احسب نتيجة أولاً لحفظها في الذاكرة."
+
+#: src/calculator_ui.cpp:162 src/calculator_ui.cpp:181
+#: src/calculator_ui.cpp:191
+msgid "Unable to update calculator memory."
+msgstr "تعذر تحديث ذاكرة الحاسبة."
+
+#: src/calculator_ui.cpp:168 src/calculator_ui.cpp:197
+msgid "Memory updated."
+msgstr "تم تحديث الذاكرة."
+
+#: src/calculator_ui.cpp:208
+msgid "Memory stored."
+msgstr "تم حفظ النتيجة في الذاكرة."
+
+#: src/calculator_ui.cpp:213
+msgid "History cleared."
+msgstr "تم مسح السجل."
+
+#: src/calculator_ui.cpp:229
+msgid "Calculation recalled."
+msgstr "تم استرجاع العملية الحسابية."
+
+#: src/calculator_ui.cpp:246 src/calculator_ui.cpp:247
 msgid "Calculation failed."
 msgstr "فشلت عملية الحساب."
 
-#: src/calculator_ui.cpp:292
+#: src/calculator_ui.cpp:257
 msgid "Calculation complete."
 msgstr "اكتمل الحساب."
 
-#~ msgid "Calculate the current expression"
-#~ msgstr "احسب التعبير الحالي"
+#: src/calculator_ui.cpp:281 src/calculator_ui.cpp:353
+msgid "Ready to calculate."
+msgstr "جاهز للحساب."
 
-#~ msgid "Enter an expression with the keypad, then calculate."
-#~ msgstr "أدخل تعبيرًا باستخدام لوحة الأرقام، ثم احسبه."
+#: src/calculator_ui.cpp:328 src/calculator_ui_layout.cpp:311
+msgid "Degrees"
+msgstr "درجات"
+
+#: src/calculator_ui.cpp:329
+msgid "Radians"
+msgstr "راديان"
+
+#: src/calculator_ui.cpp:331
+msgid "Switch to radians"
+msgstr "التبديل إلى الراديان"
+
+#: src/calculator_ui.cpp:332
+msgid "Switch to degrees"
+msgstr "التبديل إلى الدرجات"
+
+#: src/calculator_ui.cpp:343
+msgid "Memory"
+msgstr "الذاكرة"
+
+#: src/calculator_ui.cpp:344 src/calculator_ui_layout.cpp:332
+msgid "Memory is empty"
+msgstr "الذاكرة فارغة"
+
+#: src/calculator_ui_layout.cpp:33
+msgid "Clear expression"
+msgstr "امسح التعبير"
+
+#: src/calculator_ui_layout.cpp:34
+msgid "Open parenthesis"
+msgstr "قوس مفتوح"
+
+#: src/calculator_ui_layout.cpp:36
+msgid "Close parenthesis"
+msgstr "قوس مغلق"
+
+#: src/calculator_ui_layout.cpp:37
+msgid "Divide"
+msgstr "قسمة"
+
+#: src/calculator_ui_layout.cpp:38
+msgid "Multiply"
+msgstr "ضرب"
+
+#: src/calculator_ui_layout.cpp:39
+msgid "Subtract"
+msgstr "طرح"
+
+#: src/calculator_ui_layout.cpp:40
+msgid "Add"
+msgstr "جمع"
+
+#: src/calculator_ui_layout.cpp:41
+msgid "Decimal point"
+msgstr "فاصلة عشرية"
+
+#: src/calculator_ui_layout.cpp:43
+msgid "Delete last character"
+msgstr "احذف الحرف الأخير"
+
+#: src/calculator_ui_layout.cpp:44
+msgid "Calculate"
+msgstr "احسب"
+
+#: src/calculator_ui_layout.cpp:45
+msgid "Sine"
+msgstr "الجيب"
+
+#: src/calculator_ui_layout.cpp:46
+msgid "Cosine"
+msgstr "جيب التمام"
+
+#: src/calculator_ui_layout.cpp:47
+msgid "Tangent"
+msgstr "الظل"
+
+#: src/calculator_ui_layout.cpp:48
+msgid "Inverse sine"
+msgstr "قوس الجيب"
+
+#: src/calculator_ui_layout.cpp:50
+msgid "Inverse cosine"
+msgstr "قوس جيب التمام"
+
+#: src/calculator_ui_layout.cpp:52
+msgid "Inverse tangent"
+msgstr "قوس الظل"
+
+#: src/calculator_ui_layout.cpp:54
+msgid "Natural logarithm"
+msgstr "اللوغاريتم الطبيعي"
+
+#: src/calculator_ui_layout.cpp:56
+msgid "Common logarithm"
+msgstr "اللوغاريتم العشري"
+
+#: src/calculator_ui_layout.cpp:57
+msgid "Square root"
+msgstr "الجذر التربيعي"
+
+#: src/calculator_ui_layout.cpp:58
+msgid "Square"
+msgstr "التربيع"
+
+#: src/calculator_ui_layout.cpp:59
+msgid "Power"
+msgstr "الأس"
+
+#: src/calculator_ui_layout.cpp:60
+msgid "Reciprocal"
+msgstr "المقلوب"
+
+#: src/calculator_ui_layout.cpp:61
+msgid "Pi"
+msgstr "باي"
+
+#: src/calculator_ui_layout.cpp:62
+msgid "Euler's number"
+msgstr "عدد أويلر"
+
+#: src/calculator_ui_layout.cpp:63
+msgid "Factorial"
+msgstr "المضروب"
+
+#: src/calculator_ui_layout.cpp:64
+msgid "Percent"
+msgstr "النسبة المئوية"
+
+#: src/calculator_ui_layout.cpp:65
+msgid "Absolute value"
+msgstr "القيمة المطلقة"
+
+#: src/calculator_ui_layout.cpp:66
+msgid "Exponential"
+msgstr "الدالة الأسية"
+
+#: src/calculator_ui_layout.cpp:67
+msgid "Clear memory"
+msgstr "مسح الذاكرة"
+
+#: src/calculator_ui_layout.cpp:68
+msgid "Recall memory"
+msgstr "استدعاء الذاكرة"
+
+#: src/calculator_ui_layout.cpp:70
+msgid "Add result to memory"
+msgstr "إضافة النتيجة إلى الذاكرة"
+
+#: src/calculator_ui_layout.cpp:72
+msgid "Subtract result from memory"
+msgstr "طرح النتيجة من الذاكرة"
+
+#: src/calculator_ui_layout.cpp:74
+msgid "Store result in memory"
+msgstr "حفظ النتيجة في الذاكرة"
+
+#: src/calculator_ui_layout.cpp:182 src/calculator_ui_layout.cpp:195
+#: src/calculator_ui_layout.cpp:277
+msgid "Unable to assemble the calculator interface."
+msgstr "تعذّر تركيب واجهة الآلة الحاسبة."
+
+#: src/calculator_ui_layout.cpp:213
+msgid "Enter calculation"
+msgstr "أدخل عملية حسابية"
+
+#: src/calculator_ui_layout.cpp:221
+msgid "Calculation expression"
+msgstr "التعبير الحسابي"
+
+#: src/calculator_ui_layout.cpp:222
+msgid "Result"
+msgstr "النتيجة"
+
+#: src/calculator_ui_layout.cpp:340
+msgid "Clear history"
+msgstr "مسح السجل"
+
+#: src/calculator_ui_layout.cpp:345
+msgid "No calculations yet."
+msgstr "لا توجد حسابات بعد."
+
+#: src/calculator_ui_layout.cpp:375
+msgid "Recall this calculation"
+msgstr "استرجاع هذه العملية الحسابية"
+
+#: src/calculator_ui_layout.cpp:383
+msgid ""
+"Type an expression or use the keypad. Enter or = calculates; Escape clears."
+msgstr "أدخل تعبيراً أو استخدم لوحة الأزرار. يحسب Enter أو =؛ ويمسح Escape."
+
+#: src/calculator_ui_layout.cpp:391
+msgid "Unable to set the calculator interface as window content."
+msgstr "تعذّر تعيين واجهة الآلة الحاسبة محتوىً للنافذة."
+
+#~ msgid "Enter or = calculates; Backspace/Delete deletes; C/Escape clears."
+#~ msgstr "Enter أو = للحساب؛ Backspace/Delete للحذف؛ C/Escape للمسح."
 
 #~ msgid "Expression"
 #~ msgstr "التعبير"
 
 #~ msgid "Type an expression, such as 5 km to miles"
 #~ msgstr "اكتب تعبيرًا، مثل 5 km to miles"
-
-#~ msgid "Result"
-#~ msgstr "النتيجة"
 
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr "تعذّر حساب هذا التعبير. تحقّق من صياغته."
