@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 21:32+0300\n"
+"POT-Creation-Date: 2026-10-18 21:35+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -112,7 +112,7 @@ msgstr ""
 msgid "Ready to calculate."
 msgstr ""
 
-#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:336
+#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:334
 msgid "Degrees"
 msgstr ""
 
@@ -128,11 +128,11 @@ msgstr ""
 msgid "Switch to degrees"
 msgstr ""
 
-#: src/calculator_ui.cpp:297 src/calculator_ui_layout.cpp:353
+#: src/calculator_ui.cpp:297
 msgid "Memory"
 msgstr ""
 
-#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:364
+#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:352
 msgid "Memory is empty"
 msgstr ""
 
@@ -281,12 +281,12 @@ msgstr ""
 msgid "Result"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:374
+#: src/calculator_ui_layout.cpp:369
 msgid ""
 "Use the keypad or keyboard. Enter or = calculates; Backspace deletes; Escape "
 "clears."
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:382
+#: src/calculator_ui_layout.cpp:377
 msgid "Unable to set the calculator interface as window content."
 msgstr ""

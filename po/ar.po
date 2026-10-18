@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 21:32+0300\n"
+"POT-Creation-Date: 2026-10-18 21:35+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Arabic\n"
@@ -108,7 +108,7 @@ msgstr "اكتمل الحساب."
 msgid "Ready to calculate."
 msgstr "جاهز للحساب."
 
-#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:336
+#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:334
 msgid "Degrees"
 msgstr "درجات"
 
@@ -124,11 +124,11 @@ msgstr "التبديل إلى الراديان"
 msgid "Switch to degrees"
 msgstr "التبديل إلى الدرجات"
 
-#: src/calculator_ui.cpp:297 src/calculator_ui_layout.cpp:353
+#: src/calculator_ui.cpp:297
 msgid "Memory"
 msgstr "الذاكرة"
 
-#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:364
+#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:352
 msgid "Memory is empty"
 msgstr "الذاكرة فارغة"
 
@@ -277,7 +277,7 @@ msgstr "التعبير الحسابي"
 msgid "Result"
 msgstr "النتيجة"
 
-#: src/calculator_ui_layout.cpp:374
+#: src/calculator_ui_layout.cpp:369
 msgid ""
 "Use the keypad or keyboard. Enter or = calculates; Backspace deletes; Escape "
 "clears."
@@ -285,7 +285,7 @@ msgstr ""
 "استخدم لوحة الأرقام أو لوحة المفاتيح. يحسب Enter أو =؛ يحذف Backspace؛ ويمسح "
 "Escape."
 
-#: src/calculator_ui_layout.cpp:382
+#: src/calculator_ui_layout.cpp:377
 msgid "Unable to set the calculator interface as window content."
 msgstr "تعذّر تعيين واجهة الآلة الحاسبة محتوىً للنافذة."
 

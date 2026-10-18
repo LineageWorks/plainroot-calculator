@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 21:32+0300\n"
+"POT-Creation-Date: 2026-10-18 21:35+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: German\n"
@@ -107,7 +107,7 @@ msgstr "Berechnung abgeschlossen."
 msgid "Ready to calculate."
 msgstr "Bereit zum Berechnen."
 
-#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:336
+#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:334
 msgid "Degrees"
 msgstr "Grad"
 
@@ -123,11 +123,11 @@ msgstr "Zu Radiant wechseln"
 msgid "Switch to degrees"
 msgstr "Zu Grad wechseln"
 
-#: src/calculator_ui.cpp:297 src/calculator_ui_layout.cpp:353
+#: src/calculator_ui.cpp:297
 msgid "Memory"
 msgstr "Speicher"
 
-#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:364
+#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:352
 msgid "Memory is empty"
 msgstr "Der Speicher ist leer"
 
@@ -276,7 +276,7 @@ msgstr "Berechnungsausdruck"
 msgid "Result"
 msgstr "Ergebnis"
 
-#: src/calculator_ui_layout.cpp:374
+#: src/calculator_ui_layout.cpp:369
 msgid ""
 "Use the keypad or keyboard. Enter or = calculates; Backspace deletes; Escape "
 "clears."
@@ -284,7 +284,7 @@ msgstr ""
 "Nutze das Tastenfeld oder die Tastatur. Enter oder = berechnet; Backspace "
 "löscht; Escape leert."
 
-#: src/calculator_ui_layout.cpp:382
+#: src/calculator_ui_layout.cpp:377
 msgid "Unable to set the calculator interface as window content."
 msgstr "Die Rechneroberfläche kann nicht als Fensterinhalt festgelegt werden."
 
