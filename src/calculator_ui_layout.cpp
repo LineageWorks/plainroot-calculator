@@ -18,8 +18,7 @@ constexpr float kSectionSpacing = 12.0F;
 constexpr float kScientificKeyWidth = 72.0F;
 constexpr float kScientificKeypadWidth =
     4.0F * kScientificKeyWidth + 3.0F * kKeypadColumnSpacing;
-constexpr float kMemoryKeyWidth =
-    (kScientificKeypadWidth - 4.0F * kKeypadColumnSpacing) / 5.0F;
+constexpr float kMemoryKeyWidth = 56.0F;
 
 #define _(message) plainroot_i18n_gettext_v1("plainroot-calculator", message)
 
@@ -297,7 +296,7 @@ bool CalculatorUi::build(std::string* error) {
   };
 
   // Keep both keypads in one row so their buttons share the same baseline.
-  // Memory controls occupy the row above the scientific keypad only.
+  // Memory controls sit in a narrow column beside the scientific keypad.
   auto* controls_card = plainroot_ui_card_create_v1(
       context_, PLAINROOT_UI_CARD_FILLED, 1.0F);
   auto* controls_alignment = plainroot_ui_alignment_create_v1(
@@ -311,8 +310,12 @@ bool CalculatorUi::build(std::string* error) {
   auto* controls_row = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 16.0F, 0.0F);
   auto* advanced_controls = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 0.0F);
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
+  auto* advanced_group = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, kSectionSpacing, 0.0F);
   auto* advanced_keypad = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
+  auto* memory_keypad = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
   auto* divider = plainroot_ui_divider_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL,
@@ -324,13 +327,19 @@ bool CalculatorUi::build(std::string* error) {
   if (controls_card == nullptr || controls_alignment == nullptr ||
       controls_column == nullptr || controls_top_row == nullptr ||
       controls_top_spacer == nullptr || controls_row == nullptr ||
-      advanced_controls == nullptr || advanced_keypad == nullptr ||
+      advanced_controls == nullptr || advanced_group == nullptr ||
+      advanced_keypad == nullptr || memory_keypad == nullptr ||
       divider == nullptr || basic_content == nullptr ||
       angle_memory_row == nullptr ||
+      plainroot_ui_widget_set_minimum_size_v1(
+          advanced_controls, kScientificKeypadWidth, 0.0F) !=
+          PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           controls_top_row, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           controls_row, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_text_direction_v1(
+          advanced_group, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           angle_memory_row, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
@@ -342,9 +351,13 @@ bool CalculatorUi::build(std::string* error) {
       !append(controls_top_row, advanced_controls, error) ||
       !append(controls_top_row, controls_top_spacer, error) ||
       !append(controls_column, controls_row, error) ||
-      !append(controls_row, advanced_keypad, error) ||
+      !append(controls_row, advanced_group, error) ||
       !append(controls_row, divider, error) ||
       !append(controls_row, basic_content, error))
+    return false;
+
+  if (!append(advanced_group, advanced_keypad, error) ||
+      !append(advanced_group, memory_keypad, error))
     return false;
 
   auto& angle_binding = key_bindings_[key_binding_count_++];
@@ -376,7 +389,7 @@ bool CalculatorUi::build(std::string* error) {
           memory_status_, text_direction_) != PLAINROOT_UI_RESULT_OK ||
       !append(angle_memory_row, memory_status_, error) ||
       !append(advanced_controls, angle_memory_row, error) ||
-      !add_keypad(advanced_controls, kMemoryKeys, std::size(kMemoryKeys), 5,
+      !add_keypad(memory_keypad, kMemoryKeys, std::size(kMemoryKeys), 1,
                   kMemoryKeyWidth) ||
       !add_keypad(advanced_keypad, kScientificKeys,
                   std::size(kScientificKeys), 4, kScientificKeyWidth) ||
