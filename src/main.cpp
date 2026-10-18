@@ -7,9 +7,12 @@
 #include <plainroot/ui/theme.h>
 
 #include <array>
+#include <cstdint>
 #include <cstdio>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -25,26 +28,55 @@ void usage() { std::puts(_("Usage: plainroot-calculator [--font FONT_PATH]")); }
 bool register_calculator_shortcuts(
     plainroot_toolkit_window* window,
     plainroot::calculator::CalculatorUi* ui) {
-  std::array<plainroot_toolkit_shortcut_v1, 5> shortcuts{};
-  constexpr const char* action_ids[] = {
-      "calculate-equals", "calculate-enter", "calculate-ctrl-enter",
-      "clear-escape", "clear-ctrl-l"};
-  constexpr uint32_t keys[] = {
-      '=', PLAINROOT_TOOLKIT_KEY_ENTER, PLAINROOT_TOOLKIT_KEY_ENTER,
-      PLAINROOT_TOOLKIT_KEY_ESCAPE, 'l'};
-  constexpr uint32_t modifiers[] = {
-      0, 0, PLAINROOT_TOOLKIT_SHORTCUT_CONTROL, 0,
-      PLAINROOT_TOOLKIT_SHORTCUT_CONTROL};
-  for (std::size_t index = 0; index < shortcuts.size(); ++index) {
-    auto& shortcut = shortcuts[index];
+  std::vector<std::string> action_ids;
+  std::vector<plainroot_toolkit_shortcut_v1> shortcuts;
+  action_ids.reserve(96);
+  shortcuts.reserve(96);
+
+  const auto add = [&](std::string action_id, std::uint32_t key,
+                       std::uint32_t modifiers, std::uint32_t flags) {
+    action_ids.push_back(std::move(action_id));
+    plainroot_toolkit_shortcut_v1 shortcut{};
     shortcut.struct_size = sizeof(shortcut);
-    shortcut.action_id = action_ids[index];
-    shortcut.key = keys[index];
-    shortcut.modifiers = modifiers[index];
-    shortcut.flags = index == 0 ? PLAINROOT_TOOLKIT_SHORTCUT_CAPTURE_PRINTABLE : 0;
+    shortcut.action_id = action_ids.back().c_str();
+    shortcut.key = key;
+    shortcut.modifiers = modifiers;
+    shortcut.flags = flags;
     shortcut.callback = plainroot::calculator::CalculatorUi::keyboard_shortcut;
     shortcut.user_data = ui;
+    shortcuts.push_back(shortcut);
+  };
+  const auto add_printable = [&](std::uint32_t codepoint,
+                                 std::uint32_t modifiers) {
+    add("insert-" + std::to_string(codepoint) + "-" +
+            std::to_string(modifiers),
+        codepoint, modifiers, PLAINROOT_TOOLKIT_SHORTCUT_CAPTURE_PRINTABLE);
+  };
+
+  add("calculate-equals", '=', 0,
+      PLAINROOT_TOOLKIT_SHORTCUT_CAPTURE_PRINTABLE);
+  add("calculate-enter", PLAINROOT_TOOLKIT_KEY_ENTER, 0, 0);
+  add("calculate-ctrl-enter", PLAINROOT_TOOLKIT_KEY_ENTER,
+      PLAINROOT_TOOLKIT_SHORTCUT_CONTROL, 0);
+  add("clear-escape", PLAINROOT_TOOLKIT_KEY_ESCAPE, 0, 0);
+  add("clear-ctrl-l", 'l', PLAINROOT_TOOLKIT_SHORTCUT_CONTROL, 0);
+  add("erase-backspace", PLAINROOT_TOOLKIT_KEY_BACKSPACE, 0, 0);
+  add("erase-delete", PLAINROOT_TOOLKIT_KEY_DELETE, 0, 0);
+
+  for (std::uint32_t digit = '0'; digit <= '9'; ++digit)
+    add_printable(digit, 0);
+  for (std::uint32_t digit = 0x0660; digit <= 0x0669; ++digit)
+    add_printable(digit, 0);
+  for (std::uint32_t digit = 0x06f0; digit <= 0x06f9; ++digit)
+    add_printable(digit, 0);
+
+  constexpr std::uint32_t basic_symbols[] = {
+      '.', '+', '-', '*', '/', '(', ')', '^', '!', '%'};
+  for (const auto symbol : basic_symbols) {
+    add_printable(symbol, 0);
+    add_printable(symbol, PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
   }
+
   return plainroot_toolkit_window_set_shortcuts_v1(
              window, shortcuts.data(), shortcuts.size()) ==
          PLAINROOT_TOOLKIT_RESULT_OK;
@@ -143,7 +175,6 @@ int main(int argc, char** argv) {
     plainroot_toolkit_application_destroy(application);
     return 1;
   }
-  (void)ui.focus_expression();
   if (!register_calculator_shortcuts(window, &ui)) {
     std::fprintf(stderr, "plainroot-calculator: %s\n",
                  _("Unable to register calculator keyboard shortcuts."));

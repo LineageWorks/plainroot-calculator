@@ -2,24 +2,20 @@
 
 Plainroot Calculator is a keyboard-friendly desktop calculator built with
 Plainroot Toolkit and [libqalculate](https://github.com/Qalculate/libqalculate).
-It evaluates expressions with libqalculate. Type directly into the expression
-field or use the on-screen keypad, then press **Enter**, **=**, or
-**Ctrl+Enter** to calculate. The expression and result stay together in the
-display.
+It evaluates calculations with libqalculate. Use the on-screen keypad or the
+matching keyboard keys, then press **Enter**, **=**, or **Ctrl+Enter** to
+calculate. The expression and result stay together in the display.
 
 The calculator keeps its controls together in one view. The number and basic
 arithmetic keypad stays on the right, while advanced functions, angle units,
-memory, and the latest 12 calculations stay in the scrollable panel on the left.
-Trigonometry starts in degrees; the angle button switches to radians. Select a
-history entry to recall its expression. Memory can store a result, add to or
-subtract from it, and insert it back into the expression.
+and memory stay in the scrollable panel on the left. Trigonometry starts in
+degrees; the angle button switches to radians. Memory can store a result, add
+to or subtract from it, and insert it back into the calculation.
 
 The keypad uses a period as its decimal separator in every interface language.
-Expressions can also use libqalculate functions and unit conversion syntax, for
-example `sin(30)`, `sqrt(81)`, or `5 km to miles`. **Backspace** and **Delete**
-edit around the caret, and the text field supports selection and clipboard
-shortcuts. **Escape** clears the expression. Arabic and Persian digits are
-accepted too.
+The scientific controls include libqalculate functions and constants.
+**Backspace** and **Delete** remove the last entered character; **Escape** clears
+the calculation. Arabic and Persian digits are accepted from the keyboard.
 
 The application is localized in English, German, Russian, Arabic, and Hebrew.
 The interface uses Material 3 semantic color roles and follows locale text

@@ -210,10 +210,10 @@ bool CalculatorUi::build(std::string* error) {
       context_, PLAINROOT_UI_CARD_FILLED, 0.0F);
   auto* display_content = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
-  const char* expression_hint = _("Enter calculation");
-  expression_field_ = plainroot_ui_text_field_create_v1(
-      context_, "", 0, expression_hint, length(expression_hint), 4096, 0.0F,
-      expression_changed, this);
+  const char* initial_expression = "—";
+  expression_display_ = plainroot_ui_label_create_v1(
+      context_, initial_expression, length(initial_expression),
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   const char* initial_result = "—";
   result_display_ = plainroot_ui_label_create_v1(
       context_, initial_result, length(initial_result),
@@ -222,21 +222,24 @@ bool CalculatorUi::build(std::string* error) {
   const char* result_name = _("Result");
   if (!append(content, display_card, error) ||
       !append(display_card, display_content, error) ||
-      expression_field_ == nullptr || result_display_ == nullptr ||
+      expression_display_ == nullptr || result_display_ == nullptr ||
       plainroot_ui_widget_set_accessible_name_v1(
-          expression_field_, expression_name, length(expression_name)) !=
+          expression_display_, expression_name, length(expression_name)) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_name_v1(
           result_display_, result_name, length(result_name)) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
-          expression_field_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
+          expression_display_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           result_display_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_label_set_typography_v1(
+          expression_display_, PLAINROOT_UI_LABEL_BODY_MEDIUM) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_label_set_typography_v1(
           result_display_, PLAINROOT_UI_LABEL_DISPLAY_SMALL) !=
           PLAINROOT_UI_RESULT_OK ||
-      !append(display_content, expression_field_, error) ||
+      !append(display_content, expression_display_, error) ||
       !append(display_content, result_display_, error))
     return false;
 
@@ -351,55 +354,6 @@ bool CalculatorUi::build(std::string* error) {
                   std::size(kScientificKeys), 4))
     return false;
 
-  const char* history_heading = _("History");
-  auto* history_title = plainroot_ui_label_create_v1(
-      context_, history_heading, length(history_heading),
-      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto& history_clear_binding = key_bindings_[key_binding_count_++];
-  history_clear_binding = {this, nullptr, nullptr, KeyAction::history_clear};
-  const char* clear_history = _("Clear history");
-  auto* clear_history_button = plainroot_ui_button_create_v1(
-      context_, clear_history, length(clear_history), 0.0F, key_activated,
-      &history_clear_binding);
-  history_empty_label_ = plainroot_ui_label_create_v1(
-      context_, _("No calculations yet."), length(_("No calculations yet.")),
-      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
-  auto* history_list = plainroot_ui_list_create_v1(context_, 0.0F);
-  if (history_title == nullptr || clear_history_button == nullptr ||
-      history_empty_label_ == nullptr || history_list == nullptr ||
-      plainroot_ui_button_set_style_v1(
-          clear_history_button, PLAINROOT_UI_BUTTON_STYLE_TEXT) !=
-          PLAINROOT_UI_RESULT_OK ||
-      !append(advanced_content, history_title, error) ||
-      !append(advanced_content, clear_history_button, error) ||
-      !append(advanced_content, history_empty_label_, error) ||
-      !append(advanced_content, history_list, error))
-    return false;
-
-  for (std::size_t row = 0; row < history_rows_.size(); ++row) {
-    history_bindings_[row] = {this, row};
-    history_items_[row] = plainroot_ui_list_item_create_v1(context_, 0.0F);
-    history_rows_[row] = plainroot_ui_button_create_v1(
-        context_, "", 0, 1.0F, history_activated, &history_bindings_[row]);
-    if (history_items_[row] == nullptr || history_rows_[row] == nullptr ||
-        plainroot_ui_button_set_style_v1(
-            history_rows_[row], PLAINROOT_UI_BUTTON_STYLE_TEXT) !=
-            PLAINROOT_UI_RESULT_OK ||
-        plainroot_ui_widget_set_text_direction_v1(
-            history_rows_[row], PLAINROOT_UI_TEXT_LTR) !=
-            PLAINROOT_UI_RESULT_OK ||
-        !append(history_items_[row], history_rows_[row], error) ||
-        !append(history_list, history_items_[row], error) ||
-        plainroot_ui_widget_set_visible_v1(history_items_[row], 0) !=
-            PLAINROOT_UI_RESULT_OK)
-      return false;
-    const char* recall_name = _("Recall this calculation");
-    if (plainroot_ui_widget_set_accessible_description_v1(
-            history_rows_[row], recall_name, length(recall_name)) !=
-        PLAINROOT_UI_RESULT_OK)
-      return false;
-  }
-
   const char* basic_heading = _("Basic keypad");
   auto* basic_title = plainroot_ui_label_create_v1(
       context_, basic_heading, length(basic_heading),
@@ -416,7 +370,7 @@ bool CalculatorUi::build(std::string* error) {
     return false;
 
   const char* help = _(
-      "Type an expression or use the keypad. Enter or = calculates; Escape clears.");
+      "Use the keypad or keyboard. Enter or = calculates; Backspace deletes; Escape clears.");
   status_label_ = plainroot_ui_label_create_v1(
       context_, help, length(help), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3,
       0.0F);
