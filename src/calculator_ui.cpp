@@ -12,8 +12,6 @@ namespace {
 
 #define _(message) plainroot_i18n_gettext_v1("plainroot-calculator", message)
 
-constexpr std::size_t kHistoryLimit = 12;
-
 std::uint32_t length(const char* text) {
   return static_cast<std::uint32_t>(std::string_view(text).size());
 }
@@ -316,24 +314,28 @@ void CalculatorUi::update_view_toggle() {
 }
 
 void CalculatorUi::update_history_view() {
-  if (history_table_ == nullptr || history_empty_label_ == nullptr) return;
-
-  std::vector<plainroot_ui_table_cell_v1> cells;
-  cells.reserve(history_.size() * 2);
-  for (const auto& entry : history_) {
-    cells.push_back({sizeof(plainroot_ui_table_cell_v1), entry.expression.data(),
-                     static_cast<std::uint32_t>(entry.expression.size())});
-    cells.push_back({sizeof(plainroot_ui_table_cell_v1), entry.result.data(),
-                     static_cast<std::uint32_t>(entry.result.size())});
-  }
-  if (plainroot_ui_table_set_rows_v1(
-          history_table_, cells.empty() ? nullptr : cells.data(),
-          static_cast<std::uint32_t>(history_.size()), 2) !=
-      PLAINROOT_UI_RESULT_OK)
+  if (history_list_ == nullptr || history_header_ == nullptr ||
+      history_empty_label_ == nullptr)
     return;
 
+  for (std::size_t index = 0; index < history_rows_.size(); ++index) {
+    const bool has_row = index < history_.size();
+    (void)plainroot_ui_widget_set_visible_v1(
+        history_rows_[index], static_cast<std::uint8_t>(has_row));
+    if (!has_row) continue;
+
+    const auto& entry = history_[index];
+    (void)plainroot_ui_widget_set_text_v1(
+        history_expressions_[index], entry.expression.c_str(),
+        static_cast<std::uint32_t>(entry.expression.size()));
+    (void)plainroot_ui_widget_set_text_v1(
+        history_results_[index], entry.result.c_str(),
+        static_cast<std::uint32_t>(entry.result.size()));
+  }
+
   const auto has_history = static_cast<std::uint8_t>(!history_.empty());
-  (void)plainroot_ui_widget_set_visible_v1(history_table_, has_history);
+  (void)plainroot_ui_widget_set_visible_v1(history_header_, has_history);
+  (void)plainroot_ui_widget_set_visible_v1(history_list_, has_history);
   (void)plainroot_ui_widget_set_visible_v1(
       history_empty_label_, static_cast<std::uint8_t>(!has_history));
 }

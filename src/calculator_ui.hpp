@@ -50,6 +50,8 @@ class CalculatorUi final {
                                 const char* action_id);
 
  private:
+  static constexpr std::size_t kHistoryLimit = 12;
+
   struct HistoryEntry {
     std::string expression;
     std::string result;
@@ -59,6 +61,8 @@ class CalculatorUi final {
 
   void activate(const KeyBinding& binding);
   bool build(std::string* error);
+  plainroot_ui_widget* build_history_view(float preferred_width,
+                                          std::string* error);
   bool append(plainroot_ui_widget* parent, plainroot_ui_widget* child,
               std::string* error);
   void calculate();
@@ -85,11 +89,14 @@ class CalculatorUi final {
   plainroot_ui_widget* view_toggle_button_ = nullptr;
   plainroot_ui_widget* angle_button_ = nullptr;
   plainroot_ui_widget* memory_status_ = nullptr;
-  plainroot_ui_widget* history_scroll_area_ = nullptr;
-  plainroot_ui_widget* history_table_ = nullptr;
+  plainroot_ui_widget* history_header_ = nullptr;
+  plainroot_ui_widget* history_list_ = nullptr;
   plainroot_ui_widget* history_empty_label_ = nullptr;
   std::uint32_t text_direction_ = PLAINROOT_UI_TEXT_LTR;
   std::array<KeyBinding, 96> key_bindings_{};
+  std::array<plainroot_ui_widget*, kHistoryLimit> history_rows_{};
+  std::array<plainroot_ui_widget*, kHistoryLimit> history_expressions_{};
+  std::array<plainroot_ui_widget*, kHistoryLimit> history_results_{};
   std::size_t key_binding_count_ = 0;
   std::vector<HistoryEntry> history_;
   std::string expression_;

@@ -26,6 +26,7 @@ executable(
     'src/main.cpp',
     'src/calculator_engine.cpp',
     'src/calculator_ui.cpp',
+    'src/calculator_history_view.cpp',
     'src/calculator_ui_layout.cpp',
   ],
   include_directories: include_directories('src'),

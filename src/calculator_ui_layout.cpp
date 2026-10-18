@@ -311,12 +311,7 @@ bool CalculatorUi::build(std::string* error) {
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, kControlsRowSpacing, 0.0F);
   auto* actions_view = plainroot_ui_alignment_create_v1(
       context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_STRETCH, 1.0F);
-  auto* history_view = plainroot_ui_alignment_create_v1(
-      context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_STRETCH, 1.0F);
-  history_scroll_area_ = plainroot_ui_scroll_area_create_v1(
-      context_, kCalculatorActionsWidth, 0.0F, 1.0F);
-  auto* history_content = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 1.0F);
+  auto* history_view = build_history_view(kCalculatorActionsWidth, error);
   view_switcher_ = plainroot_ui_view_switcher_create_v1(context_, 1.0F);
   auto* basic_group = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, kSectionSpacing, 0.0F);
@@ -331,30 +326,22 @@ bool CalculatorUi::build(std::string* error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
   auto* angle_memory_row = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, kSectionSpacing, 0.0F);
-  const char* expression_header = _("Expression");
-  const char* result_header = _("Result");
-  const char* history_name = _("History");
-  const plainroot_ui_table_column_v1 history_columns[] = {
-      {sizeof(plainroot_ui_table_column_v1), expression_header,
-       length(expression_header), 2.0F},
-      {sizeof(plainroot_ui_table_column_v1), result_header,
-       length(result_header), 1.0F},
-  };
-  history_table_ = plainroot_ui_table_create_v1(
-      context_, history_columns, 2, history_name, length(history_name), 1.0F);
-  const char* no_history = _("No calculations yet.");
-  history_empty_label_ = plainroot_ui_label_create_v1(
-      context_, no_history, length(no_history),
-      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (controls_card == nullptr || controls_alignment == nullptr ||
       controls_column == nullptr || controls_row == nullptr ||
       actions_view == nullptr || history_view == nullptr ||
-      history_scroll_area_ == nullptr || history_content == nullptr ||
       view_switcher_ == nullptr || basic_group == nullptr ||
       advanced_keypad == nullptr || memory_keypad == nullptr ||
       divider == nullptr || basic_content == nullptr ||
-      angle_memory_row == nullptr || history_table_ == nullptr ||
-      history_empty_label_ == nullptr ||
+      angle_memory_row == nullptr ||
+      plainroot_ui_widget_set_minimum_size_v1(
+          controls_column, kCalculatorActionsWidth, 0.0F) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_minimum_size_v1(
+          angle_memory_row, kCalculatorActionsWidth, 0.0F) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_minimum_size_v1(
+          view_switcher_, kCalculatorActionsWidth, 0.0F) !=
+          PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           controls_row, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
@@ -371,10 +358,6 @@ bool CalculatorUi::build(std::string* error) {
       !append(view_switcher_, actions_view, error) ||
       !append(view_switcher_, history_view, error) ||
       !append(actions_view, controls_row, error) ||
-      !append(history_view, history_scroll_area_, error) ||
-      !append(history_scroll_area_, history_content, error) ||
-      !append(history_content, history_empty_label_, error) ||
-      !append(history_content, history_table_, error) ||
       !append(controls_row, advanced_keypad, error) ||
       !append(controls_row, divider, error) ||
       !append(controls_row, basic_group, error))
