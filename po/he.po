@@ -1,0 +1,112 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: plainroot-calculator 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-18 20:00+0300\n"
+"PO-Revision-Date: 2026-10-18 20:00+0300\n"
+"Last-Translator: PlainrootDE contributors\n"
+"Language-Team: Hebrew\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Usage: plainroot-calculator [--font FONT_PATH]"
+msgstr "שימוש: plainroot-calculator [--font נתיב_לגופן]"
+
+msgid "Calculate the current expression"
+msgstr "חשב את הביטוי הנוכחי"
+
+msgid "Calculator"
+msgstr "מחשבון"
+
+msgid "Unable to read the calculator theme."
+msgstr "לא ניתן לקרוא את ערכת העיצוב של המחשבון."
+
+msgid "Unable to register the calculation shortcut."
+msgstr "לא ניתן להגדיר קיצור מקשים לחישוב."
+
+msgid "Not enough memory to initialize the calculator."
+msgstr "אין מספיק זיכרון להפעלת המחשבון."
+
+msgid "Unable to load calculator definitions."
+msgstr "לא ניתן לטעון את הגדרות המחשבון."
+
+msgid "The calculator is not initialized."
+msgstr "המחשבון לא אותחל."
+
+msgid "Enter an expression first."
+msgstr "יש להזין ביטוי תחילה."
+
+msgid "No result was produced."
+msgstr "לא התקבלה תוצאה."
+
+msgid "Clear expression"
+msgstr "נקה ביטוי"
+
+msgid "Open parenthesis"
+msgstr "סוגריים פותחים"
+
+msgid "Close parenthesis"
+msgstr "סוגריים סוגרים"
+
+msgid "Divide"
+msgstr "חלק"
+
+msgid "Multiply"
+msgstr "כפול"
+
+msgid "Subtract"
+msgstr "חסר"
+
+msgid "Add"
+msgstr "חבר"
+
+msgid "Decimal point"
+msgstr "נקודה עשרונית"
+
+msgid "Delete last character"
+msgstr "מחק את התו האחרון"
+
+msgid "Calculate"
+msgstr "חשב"
+
+msgid "Expression"
+msgstr "ביטוי"
+
+msgid "Type an expression, such as 5 km to miles"
+msgstr "הזן ביטוי, למשל 5 km to miles"
+
+msgid "Result"
+msgstr "תוצאה"
+
+msgid "Type an expression, then press Ctrl+Enter or select Calculate."
+msgstr "הזן ביטוי, ואז הקש Ctrl+Enter או בחר „חשב”."
+
+msgid "Ready to calculate."
+msgstr "מוכן לחישוב."
+
+msgid "Could not calculate this expression. Check its syntax."
+msgstr "לא ניתן לחשב את הביטוי. בדוק את התחביר."
+
+msgid "Calculation failed."
+msgstr "החישוב נכשל."
+
+msgid "Calculation complete."
+msgstr "החישוב הושלם."
+
+msgid "Unable to load the default Material theme."
+msgstr "לא ניתן לטעון את ערכת Material המוגדרת כברירת מחדל."
+
+msgid "Unable to resolve system fonts for the active language."
+msgstr "לא ניתן למצוא גופני מערכת המתאימים לשפה הפעילה."
+
+msgid "Unable to create the calculator interface."
+msgstr "לא ניתן ליצור את ממשק המחשבון."
+
+msgid "Unable to assemble the calculator interface."
+msgstr "לא ניתן להרכיב את ממשק המחשבון."
+
+msgid "Unable to set the calculator interface as window content."
+msgstr "לא ניתן להגדיר את ממשק המחשבון כתוכן החלון."

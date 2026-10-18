@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Name[de]=Rechner
+Name[ru]=Калькулятор
+Name[ar]=آلة حاسبة
+Name[he]=מחשבון
+Comment=Calculate expressions and convert units
+Comment[de]=Ausdrücke berechnen und Einheiten umrechnen
+Comment[ru]=Вычисление выражений и преобразование единиц
+Comment[ar]=احسب التعابير وحوّل الوحدات
+Comment[he]=חישוב ביטויים והמרת יחידות
+Exec=plainroot-calculator
+Icon=org.plainroot.Calculator
+Terminal=false
+Categories=Utility;Calculator;
+StartupNotify=true

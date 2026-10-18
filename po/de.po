@@ -1,0 +1,112 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: plainroot-calculator 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-18 20:00+0300\n"
+"PO-Revision-Date: 2026-10-18 20:00+0300\n"
+"Last-Translator: PlainrootDE contributors\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Usage: plainroot-calculator [--font FONT_PATH]"
+msgstr "Aufruf: plainroot-calculator [--font SCHRIFT_PFAD]"
+
+msgid "Calculate the current expression"
+msgstr "Aktuellen Ausdruck berechnen"
+
+msgid "Calculator"
+msgstr "Rechner"
+
+msgid "Unable to read the calculator theme."
+msgstr "Das Rechnerdesign kann nicht gelesen werden."
+
+msgid "Unable to register the calculation shortcut."
+msgstr "Die Tastenkombination zum Berechnen kann nicht eingerichtet werden."
+
+msgid "Not enough memory to initialize the calculator."
+msgstr "Nicht genügend Arbeitsspeicher zum Starten des Rechners."
+
+msgid "Unable to load calculator definitions."
+msgstr "Die Rechnerdefinitionen können nicht geladen werden."
+
+msgid "The calculator is not initialized."
+msgstr "Der Rechner wurde nicht initialisiert."
+
+msgid "Enter an expression first."
+msgstr "Gib zuerst einen Ausdruck ein."
+
+msgid "No result was produced."
+msgstr "Es wurde kein Ergebnis berechnet."
+
+msgid "Clear expression"
+msgstr "Ausdruck löschen"
+
+msgid "Open parenthesis"
+msgstr "Klammer öffnen"
+
+msgid "Close parenthesis"
+msgstr "Klammer schließen"
+
+msgid "Divide"
+msgstr "Dividieren"
+
+msgid "Multiply"
+msgstr "Multiplizieren"
+
+msgid "Subtract"
+msgstr "Subtrahieren"
+
+msgid "Add"
+msgstr "Addieren"
+
+msgid "Decimal point"
+msgstr "Dezimalpunkt"
+
+msgid "Delete last character"
+msgstr "Letztes Zeichen löschen"
+
+msgid "Calculate"
+msgstr "Berechnen"
+
+msgid "Expression"
+msgstr "Ausdruck"
+
+msgid "Type an expression, such as 5 km to miles"
+msgstr "Gib einen Ausdruck ein, zum Beispiel 5 km to miles"
+
+msgid "Result"
+msgstr "Ergebnis"
+
+msgid "Type an expression, then press Ctrl+Enter or select Calculate."
+msgstr "Gib einen Ausdruck ein und drücke dann Strg+Eingabetaste oder wähle Berechnen."
+
+msgid "Ready to calculate."
+msgstr "Bereit zum Berechnen."
+
+msgid "Could not calculate this expression. Check its syntax."
+msgstr "Dieser Ausdruck konnte nicht berechnet werden. Prüfe die Schreibweise."
+
+msgid "Calculation failed."
+msgstr "Die Berechnung ist fehlgeschlagen."
+
+msgid "Calculation complete."
+msgstr "Berechnung abgeschlossen."
+
+msgid "Unable to load the default Material theme."
+msgstr "Das Material-Standarddesign kann nicht geladen werden."
+
+msgid "Unable to resolve system fonts for the active language."
+msgstr "Systemschriften für die aktive Sprache können nicht ermittelt werden."
+
+msgid "Unable to create the calculator interface."
+msgstr "Die Rechneroberfläche kann nicht erstellt werden."
+
+msgid "Unable to assemble the calculator interface."
+msgstr "Die Rechneroberfläche kann nicht zusammengesetzt werden."
+
+msgid "Unable to set the calculator interface as window content."
+msgstr "Die Rechneroberfläche kann nicht als Fensterinhalt festgelegt werden."

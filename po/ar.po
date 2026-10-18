@@ -1,0 +1,112 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: plainroot-calculator 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-18 20:00+0300\n"
+"PO-Revision-Date: 2026-10-18 20:00+0300\n"
+"Last-Translator: PlainrootDE contributors\n"
+"Language-Team: Arabic\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+msgid "Usage: plainroot-calculator [--font FONT_PATH]"
+msgstr "الاستخدام: plainroot-calculator [--font مسار_الخط]"
+
+msgid "Calculate the current expression"
+msgstr "احسب التعبير الحالي"
+
+msgid "Calculator"
+msgstr "آلة حاسبة"
+
+msgid "Unable to read the calculator theme."
+msgstr "تعذّرت قراءة سمة الآلة الحاسبة."
+
+msgid "Unable to register the calculation shortcut."
+msgstr "تعذّر إعداد اختصار لوحة المفاتيح للحساب."
+
+msgid "Not enough memory to initialize the calculator."
+msgstr "لا توجد ذاكرة كافية لتهيئة الآلة الحاسبة."
+
+msgid "Unable to load calculator definitions."
+msgstr "تعذّر تحميل تعريفات الآلة الحاسبة."
+
+msgid "The calculator is not initialized."
+msgstr "لم تتم تهيئة الآلة الحاسبة."
+
+msgid "Enter an expression first."
+msgstr "أدخل تعبيرًا أولًا."
+
+msgid "No result was produced."
+msgstr "لم يتم إنتاج نتيجة."
+
+msgid "Clear expression"
+msgstr "امسح التعبير"
+
+msgid "Open parenthesis"
+msgstr "قوس مفتوح"
+
+msgid "Close parenthesis"
+msgstr "قوس مغلق"
+
+msgid "Divide"
+msgstr "قسمة"
+
+msgid "Multiply"
+msgstr "ضرب"
+
+msgid "Subtract"
+msgstr "طرح"
+
+msgid "Add"
+msgstr "جمع"
+
+msgid "Decimal point"
+msgstr "فاصلة عشرية"
+
+msgid "Delete last character"
+msgstr "احذف الحرف الأخير"
+
+msgid "Calculate"
+msgstr "احسب"
+
+msgid "Expression"
+msgstr "التعبير"
+
+msgid "Type an expression, such as 5 km to miles"
+msgstr "اكتب تعبيرًا، مثل 5 km to miles"
+
+msgid "Result"
+msgstr "النتيجة"
+
+msgid "Type an expression, then press Ctrl+Enter or select Calculate."
+msgstr "اكتب تعبيرًا، ثم اضغط Ctrl+Enter أو اختر «احسب»."
+
+msgid "Ready to calculate."
+msgstr "جاهز للحساب."
+
+msgid "Could not calculate this expression. Check its syntax."
+msgstr "تعذّر حساب هذا التعبير. تحقّق من صياغته."
+
+msgid "Calculation failed."
+msgstr "فشلت عملية الحساب."
+
+msgid "Calculation complete."
+msgstr "اكتمل الحساب."
+
+msgid "Unable to load the default Material theme."
+msgstr "تعذّر تحميل سمة Material الافتراضية."
+
+msgid "Unable to resolve system fonts for the active language."
+msgstr "تعذّر العثور على خطوط النظام المناسبة للغة الحالية."
+
+msgid "Unable to create the calculator interface."
+msgstr "تعذّر إنشاء واجهة الآلة الحاسبة."
+
+msgid "Unable to assemble the calculator interface."
+msgstr "تعذّر تركيب واجهة الآلة الحاسبة."
+
+msgid "Unable to set the calculator interface as window content."
+msgstr "تعذّر تعيين واجهة الآلة الحاسبة محتوىً للنافذة."

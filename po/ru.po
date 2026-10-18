@@ -1,0 +1,112 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: plainroot-calculator 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-18 20:00+0300\n"
+"PO-Revision-Date: 2026-10-18 20:00+0300\n"
+"Last-Translator: PlainrootDE contributors\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Usage: plainroot-calculator [--font FONT_PATH]"
+msgstr "Использование: plainroot-calculator [--font ПУТЬ_К_ШРИФТУ]"
+
+msgid "Calculate the current expression"
+msgstr "Вычислить текущее выражение"
+
+msgid "Calculator"
+msgstr "Калькулятор"
+
+msgid "Unable to read the calculator theme."
+msgstr "Не удалось прочитать тему калькулятора."
+
+msgid "Unable to register the calculation shortcut."
+msgstr "Не удалось назначить сочетание клавиш для вычисления."
+
+msgid "Not enough memory to initialize the calculator."
+msgstr "Недостаточно памяти для запуска калькулятора."
+
+msgid "Unable to load calculator definitions."
+msgstr "Не удалось загрузить определения калькулятора."
+
+msgid "The calculator is not initialized."
+msgstr "Калькулятор не инициализирован."
+
+msgid "Enter an expression first."
+msgstr "Сначала введите выражение."
+
+msgid "No result was produced."
+msgstr "Результат не получен."
+
+msgid "Clear expression"
+msgstr "Очистить выражение"
+
+msgid "Open parenthesis"
+msgstr "Открывающая скобка"
+
+msgid "Close parenthesis"
+msgstr "Закрывающая скобка"
+
+msgid "Divide"
+msgstr "Деление"
+
+msgid "Multiply"
+msgstr "Умножение"
+
+msgid "Subtract"
+msgstr "Вычитание"
+
+msgid "Add"
+msgstr "Сложение"
+
+msgid "Decimal point"
+msgstr "Десятичная точка"
+
+msgid "Delete last character"
+msgstr "Удалить последний символ"
+
+msgid "Calculate"
+msgstr "Вычислить"
+
+msgid "Expression"
+msgstr "Выражение"
+
+msgid "Type an expression, such as 5 km to miles"
+msgstr "Введите выражение, например 5 km to miles"
+
+msgid "Result"
+msgstr "Результат"
+
+msgid "Type an expression, then press Ctrl+Enter or select Calculate."
+msgstr "Введите выражение, затем нажмите Ctrl+Enter или выберите «Вычислить»."
+
+msgid "Ready to calculate."
+msgstr "Готов к вычислению."
+
+msgid "Could not calculate this expression. Check its syntax."
+msgstr "Не удалось вычислить выражение. Проверьте его синтаксис."
+
+msgid "Calculation failed."
+msgstr "Не удалось выполнить вычисление."
+
+msgid "Calculation complete."
+msgstr "Вычисление завершено."
+
+msgid "Unable to load the default Material theme."
+msgstr "Не удалось загрузить стандартную тему Material."
+
+msgid "Unable to resolve system fonts for the active language."
+msgstr "Не удалось подобрать системные шрифты для выбранного языка."
+
+msgid "Unable to create the calculator interface."
+msgstr "Не удалось создать интерфейс калькулятора."
+
+msgid "Unable to assemble the calculator interface."
+msgstr "Не удалось собрать интерфейс калькулятора."
+
+msgid "Unable to set the calculator interface as window content."
+msgstr "Не удалось установить интерфейс калькулятора в качестве содержимого окна."
