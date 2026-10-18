@@ -146,13 +146,6 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "plainroot-calculator: %s\n", error_buffer.data());
     return 1;
   }
-  if (plainroot_toolkit_application_follow_active_theme_v1(
-          application, ui.context(), error_buffer.data(), error_buffer.size()) !=
-      PLAINROOT_TOOLKIT_RESULT_OK) {
-    (void)plainroot::core::logging::write(
-        PLAINROOT_LOG_LEVEL_WARN, "appearance", error_buffer.data());
-  }
-
   plainroot_toolkit_window_options_v1 window_options{};
   window_options.struct_size = sizeof(window_options);
   window_options.title = _("Calculator");
