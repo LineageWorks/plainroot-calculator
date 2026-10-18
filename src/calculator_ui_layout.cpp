@@ -18,11 +18,11 @@ constexpr float kSectionSpacing = 12.0F;
 constexpr float kScientificKeyWidth = 72.0F;
 constexpr float kMemoryKeyWidth = 56.0F;
 constexpr float kControlsRowSpacing = 16.0F;
-constexpr float kScientificKeypadWidth =
-    4.0F * kScientificKeyWidth + 3.0F * kKeypadColumnSpacing;
-constexpr float kCalculatorActionsWidth =
-    2.0F * kScientificKeypadWidth + kMemoryKeyWidth + kSectionSpacing +
-    2.0F * kControlsRowSpacing + 1.0F;
+// The action row's measured natural width includes widget style metrics beyond
+// the explicit key and gap sizes. Keep both switcher pages and the toolbar at
+// that same width so toggling views cannot shift the controls.
+constexpr float kCalculatorPageWidth = 756.0F;
+constexpr float kViewToggleButtonWidth = 144.0F;
 
 #define _(message) plainroot_i18n_gettext_v1("plainroot-calculator", message)
 
@@ -311,7 +311,7 @@ bool CalculatorUi::build(std::string* error) {
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, kControlsRowSpacing, 0.0F);
   auto* actions_view = plainroot_ui_alignment_create_v1(
       context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_STRETCH, 1.0F);
-  auto* history_view = build_history_view(kCalculatorActionsWidth, error);
+  auto* history_view = build_history_view(kCalculatorPageWidth, error);
   view_switcher_ = plainroot_ui_view_switcher_create_v1(context_, 1.0F);
   auto* basic_group = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, kSectionSpacing, 0.0F);
@@ -334,13 +334,13 @@ bool CalculatorUi::build(std::string* error) {
       divider == nullptr || basic_content == nullptr ||
       angle_memory_row == nullptr ||
       plainroot_ui_widget_set_minimum_size_v1(
-          controls_column, kCalculatorActionsWidth, 0.0F) !=
+          controls_column, kCalculatorPageWidth, 0.0F) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_minimum_size_v1(
-          angle_memory_row, kCalculatorActionsWidth, 0.0F) !=
+          angle_memory_row, kCalculatorPageWidth, 0.0F) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_minimum_size_v1(
-          view_switcher_, kCalculatorActionsWidth, 0.0F) !=
+          view_switcher_, kCalculatorPageWidth, 0.0F) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           controls_row, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
@@ -378,7 +378,7 @@ bool CalculatorUi::build(std::string* error) {
           view_toggle_button_, PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_minimum_size_v1(
-          view_toggle_button_, 120.0F, kButtonHeight) !=
+          view_toggle_button_, kViewToggleButtonWidth, kButtonHeight) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           view_toggle_button_, PLAINROOT_UI_TEXT_LTR) !=
