@@ -278,10 +278,13 @@ void CalculatorUi::update_angle_button() {
   const char* label = angle_unit_ == CalculatorEngine::AngleUnit::degrees
                           ? _("Degrees")
                           : _("Radians");
+  const char* face = angle_unit_ == CalculatorEngine::AngleUnit::degrees
+                         ? "°"
+                         : "rad";
   const char* description = angle_unit_ == CalculatorEngine::AngleUnit::degrees
                                 ? _("Switch to radians")
                                 : _("Switch to degrees");
-  (void)plainroot_ui_widget_set_text_v1(angle_button_, label, length(label));
+  (void)plainroot_ui_widget_set_text_v1(angle_button_, face, length(face));
   (void)plainroot_ui_widget_set_accessible_name_v1(
       angle_button_, label, length(label));
   (void)plainroot_ui_widget_set_accessible_description_v1(

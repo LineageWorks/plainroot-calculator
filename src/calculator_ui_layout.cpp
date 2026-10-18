@@ -1,6 +1,7 @@
 #include "calculator_ui.hpp"
 
 #include <plainroot/i18n/i18n.h>
+#include <plainroot/ui/content.h>
 #include <plainroot/ui/theme.h>
 
 #include <cstring>
@@ -247,12 +248,17 @@ bool CalculatorUi::build(std::string* error) {
                                         const KeySpec* keys,
                                         std::size_t key_count,
                                         std::uint32_t columns) {
+    constexpr float key_width = 72.0F;
+    constexpr float key_height = 40.0F;
+    auto* centered = plainroot_ui_alignment_create_v1(
+        context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_STRETCH,
+        0.0F);
     auto* grid = plainroot_ui_grid_create_v1(
-        context_, columns, 8.0F, 8.0F, 0.0F);
-    if (grid == nullptr ||
+        context_, columns, 6.0F, 6.0F, 0.0F);
+    if (centered == nullptr || grid == nullptr ||
         plainroot_ui_widget_set_text_direction_v1(
             grid, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
-        !append(parent, grid, error))
+        !append(parent, centered, error) || !append(centered, grid, error))
       return false;
     for (std::size_t index = 0; index < key_count; ++index) {
       if (key_binding_count_ >= key_bindings_.size()) {
@@ -264,11 +270,13 @@ bool CalculatorUi::build(std::string* error) {
                  translate_accessible_name(keys[index].accessible_name),
                  keys[index].action};
       auto* button = plainroot_ui_button_create_v1(
-          context_, keys[index].face, length(keys[index].face), 1.0F,
+          context_, keys[index].face, length(keys[index].face), 0.0F,
           key_activated, &binding);
       if (button == nullptr ||
           plainroot_ui_button_set_style_v1(button, keys[index].style) !=
               PLAINROOT_UI_RESULT_OK ||
+          plainroot_ui_widget_set_minimum_size_v1(
+              button, key_width, key_height) != PLAINROOT_UI_RESULT_OK ||
           plainroot_ui_widget_set_accessible_name_v1(
               button, binding.accessible_name,
               length(binding.accessible_name)) != PLAINROOT_UI_RESULT_OK ||
@@ -280,65 +288,74 @@ bool CalculatorUi::build(std::string* error) {
     return true;
   };
 
-  // Fix the physical column order even for RTL locales. Each column restores
-  // the active language direction for its own headings and supporting text.
-  auto* columns = plainroot_ui_split_pane_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 0.52F, 330.0F, 360.0F, 12.0F,
-      1.0F);
-  auto* advanced_card = plainroot_ui_card_create_v1(
+  // Keep the scientific and basic keypads together in one card. The row's
+  // physical order remains left-to-right in RTL locales, while text-bearing
+  // controls inside each side use the active language direction.
+  auto* controls_card = plainroot_ui_card_create_v1(
       context_, PLAINROOT_UI_CARD_FILLED, 1.0F);
-  auto* basic_card = plainroot_ui_card_create_v1(
-      context_, PLAINROOT_UI_CARD_FILLED, 1.0F);
-  if (columns == nullptr || advanced_card == nullptr || basic_card == nullptr ||
-      plainroot_ui_widget_set_text_direction_v1(
-          columns, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_text_direction_v1(
-          advanced_card, text_direction_) != PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_text_direction_v1(
-          basic_card, text_direction_) != PLAINROOT_UI_RESULT_OK ||
-      !append(content, columns, error) || !append(columns, advanced_card, error) ||
-      !append(columns, basic_card, error))
-    return false;
-
-  const char* advanced_heading = _("Advanced functions");
-  auto* advanced_title = plainroot_ui_label_create_v1(
-      context_, advanced_heading, length(advanced_heading),
-      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto* controls_alignment = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_STRETCH, 1.0F);
+  auto* controls_row = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 16.0F, 0.0F);
   auto* advanced_scroll = plainroot_ui_scroll_area_create_v1(
-      context_, 0.0F, 0.0F, 1.0F);
-  auto* advanced_padding = plainroot_ui_padding_create_v1(
-      context_, 12.0F, 8.0F, 12.0F, 12.0F, 1.0F);
+      context_, 306.0F, 0.0F, 0.0F);
   auto* advanced_content = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  if (advanced_title == nullptr || advanced_scroll == nullptr ||
-      advanced_padding == nullptr || advanced_content == nullptr ||
-      !append(advanced_card, advanced_title, error) ||
-      !append(advanced_card, advanced_scroll, error) ||
-      !append(advanced_scroll, advanced_padding, error) ||
-      !append(advanced_padding, advanced_content, error))
+  auto* divider = plainroot_ui_divider_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL,
+      PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, 0.0F);
+  auto* basic_content = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  if (controls_card == nullptr || controls_alignment == nullptr ||
+      controls_row == nullptr || advanced_scroll == nullptr ||
+      advanced_content == nullptr || divider == nullptr ||
+      basic_content == nullptr ||
+      plainroot_ui_widget_set_text_direction_v1(
+          controls_row, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_text_direction_v1(
+          advanced_content, text_direction_) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_text_direction_v1(
+          basic_content, text_direction_) != PLAINROOT_UI_RESULT_OK ||
+      !append(content, controls_card, error) ||
+      !append(controls_card, controls_alignment, error) ||
+      !append(controls_alignment, controls_row, error) ||
+      !append(controls_row, advanced_scroll, error) ||
+      !append(advanced_scroll, advanced_content, error) ||
+      !append(controls_row, divider, error) ||
+      !append(controls_row, basic_content, error))
+    return false;
+
+  auto* angle_alignment = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_START, 0.0F);
+  if (angle_alignment == nullptr ||
+      !append(advanced_content, angle_alignment, error))
     return false;
 
   auto& angle_binding = key_bindings_[key_binding_count_++];
   angle_binding = {this, nullptr, nullptr, KeyAction::toggle_angle_unit};
   const char* angle_label = _("Degrees");
+  const char* angle_face = "°";
   angle_button_ = plainroot_ui_button_create_v1(
-      context_, angle_label, length(angle_label), 0.0F, key_activated,
+      context_, angle_face, length(angle_face), 0.0F, key_activated,
       &angle_binding);
   if (angle_button_ == nullptr ||
       plainroot_ui_button_set_style_v1(
           angle_button_, PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL) !=
           PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_minimum_size_v1(
+          angle_button_, 72.0F, 40.0F) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_name_v1(
           angle_button_, angle_label, length(angle_label)) !=
           PLAINROOT_UI_RESULT_OK ||
-      !append(advanced_content, angle_button_, error))
+      !append(angle_alignment, angle_button_, error))
     return false;
 
   const char* memory_heading = _("Memory");
   auto* memory_title = plainroot_ui_label_create_v1(
       context_, memory_heading, length(memory_heading),
       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  if (memory_title == nullptr || !append(advanced_content, memory_title, error) ||
+  if (memory_title == nullptr ||
+      !append(advanced_content, memory_title, error) ||
       !add_keypad(advanced_content, kMemoryKeys,
                   std::size(kMemoryKeys), 3))
     return false;
@@ -347,25 +364,9 @@ bool CalculatorUi::build(std::string* error) {
       context_, _("Memory is empty"), length(_("Memory is empty")),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (memory_status_ == nullptr ||
-      !append(advanced_content, memory_status_, error))
-    return false;
-
-  if (!add_keypad(advanced_content, kScientificKeys,
-                  std::size(kScientificKeys), 4))
-    return false;
-
-  const char* basic_heading = _("Basic keypad");
-  auto* basic_title = plainroot_ui_label_create_v1(
-      context_, basic_heading, length(basic_heading),
-      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* basic_padding = plainroot_ui_padding_create_v1(
-      context_, 12.0F, 8.0F, 12.0F, 12.0F, 1.0F);
-  auto* basic_content = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  if (basic_title == nullptr || basic_padding == nullptr ||
-      basic_content == nullptr || !append(basic_card, basic_title, error) ||
-      !append(basic_card, basic_padding, error) ||
-      !append(basic_padding, basic_content, error) ||
+      !append(advanced_content, memory_status_, error) ||
+      !add_keypad(advanced_content, kScientificKeys,
+                  std::size(kScientificKeys), 4) ||
       !add_keypad(basic_content, kBasicKeys, std::size(kBasicKeys), 4))
     return false;
 

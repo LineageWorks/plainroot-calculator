@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
+# This file is distributed under the same license as the plainroot-calculator package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: plainroot-calculator\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 21:25+0300\n"
+"POT-Creation-Date: 2026-10-18 21:32+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,11 +17,11 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/main.cpp:25
+#: src/main.cpp:26
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr ""
 
-#: src/main.cpp:152 src/calculator_ui_layout.cpp:187
+#: src/main.cpp:152 src/calculator_ui_layout.cpp:188
 msgid "Calculator"
 msgstr ""
 
@@ -112,7 +112,7 @@ msgstr ""
 msgid "Ready to calculate."
 msgstr ""
 
-#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:323
+#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:336
 msgid "Degrees"
 msgstr ""
 
@@ -120,181 +120,173 @@ msgstr ""
 msgid "Radians"
 msgstr ""
 
-#: src/calculator_ui.cpp:282
+#: src/calculator_ui.cpp:285
 msgid "Switch to radians"
 msgstr ""
 
-#: src/calculator_ui.cpp:283
+#: src/calculator_ui.cpp:286
 msgid "Switch to degrees"
 msgstr ""
 
-#: src/calculator_ui.cpp:294 src/calculator_ui_layout.cpp:337
+#: src/calculator_ui.cpp:297 src/calculator_ui_layout.cpp:353
 msgid "Memory"
 msgstr ""
 
-#: src/calculator_ui.cpp:295 src/calculator_ui_layout.cpp:347
+#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:364
 msgid "Memory is empty"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:33
+#: src/calculator_ui_layout.cpp:34
 msgid "Clear expression"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:34
+#: src/calculator_ui_layout.cpp:35
 msgid "Open parenthesis"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:36
+#: src/calculator_ui_layout.cpp:37
 msgid "Close parenthesis"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:37
+#: src/calculator_ui_layout.cpp:38
 msgid "Divide"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:38
+#: src/calculator_ui_layout.cpp:39
 msgid "Multiply"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:39
+#: src/calculator_ui_layout.cpp:40
 msgid "Subtract"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:40
+#: src/calculator_ui_layout.cpp:41
 msgid "Add"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:41
+#: src/calculator_ui_layout.cpp:42
 msgid "Decimal point"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:43
+#: src/calculator_ui_layout.cpp:44
 msgid "Delete last character"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:44
+#: src/calculator_ui_layout.cpp:45
 msgid "Calculate"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:45
+#: src/calculator_ui_layout.cpp:46
 msgid "Sine"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:46
+#: src/calculator_ui_layout.cpp:47
 msgid "Cosine"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:47
+#: src/calculator_ui_layout.cpp:48
 msgid "Tangent"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:48
+#: src/calculator_ui_layout.cpp:49
 msgid "Inverse sine"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:50
+#: src/calculator_ui_layout.cpp:51
 msgid "Inverse cosine"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:52
+#: src/calculator_ui_layout.cpp:53
 msgid "Inverse tangent"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:54
+#: src/calculator_ui_layout.cpp:55
 msgid "Natural logarithm"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:56
+#: src/calculator_ui_layout.cpp:57
 msgid "Common logarithm"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:57
+#: src/calculator_ui_layout.cpp:58
 msgid "Square root"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:58
+#: src/calculator_ui_layout.cpp:59
 msgid "Square"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:59
+#: src/calculator_ui_layout.cpp:60
 msgid "Power"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:60
+#: src/calculator_ui_layout.cpp:61
 msgid "Reciprocal"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:61
+#: src/calculator_ui_layout.cpp:62
 msgid "Pi"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:62
+#: src/calculator_ui_layout.cpp:63
 msgid "Euler's number"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:63
+#: src/calculator_ui_layout.cpp:64
 msgid "Factorial"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:64
+#: src/calculator_ui_layout.cpp:65
 msgid "Percent"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:65
+#: src/calculator_ui_layout.cpp:66
 msgid "Absolute value"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:66
+#: src/calculator_ui_layout.cpp:67
 msgid "Exponential"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:67
+#: src/calculator_ui_layout.cpp:68
 msgid "Clear memory"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:68
+#: src/calculator_ui_layout.cpp:69
 msgid "Recall memory"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:70
+#: src/calculator_ui_layout.cpp:71
 msgid "Add result to memory"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:72
+#: src/calculator_ui_layout.cpp:73
 msgid "Subtract result from memory"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:74
+#: src/calculator_ui_layout.cpp:75
 msgid "Store result in memory"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:182 src/calculator_ui_layout.cpp:195
-#: src/calculator_ui_layout.cpp:259
+#: src/calculator_ui_layout.cpp:183 src/calculator_ui_layout.cpp:196
+#: src/calculator_ui_layout.cpp:265
 msgid "Unable to assemble the calculator interface."
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:221
+#: src/calculator_ui_layout.cpp:222
 msgid "Calculation expression"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:222
+#: src/calculator_ui_layout.cpp:223
 msgid "Result"
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:303
-msgid "Advanced functions"
-msgstr ""
-
-#: src/calculator_ui_layout.cpp:357
-msgid "Basic keypad"
-msgstr ""
-
-#: src/calculator_ui_layout.cpp:373
+#: src/calculator_ui_layout.cpp:374
 msgid ""
 "Use the keypad or keyboard. Enter or = calculates; Backspace deletes; Escape "
 "clears."
 msgstr ""
 
-#: src/calculator_ui_layout.cpp:381
+#: src/calculator_ui_layout.cpp:382
 msgid "Unable to set the calculator interface as window content."
 msgstr ""

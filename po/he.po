@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 21:25+0300\n"
+"POT-Creation-Date: 2026-10-18 21:32+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Hebrew\n"
@@ -12,11 +12,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/main.cpp:25
+#: src/main.cpp:26
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "שימוש: plainroot-calculator [--font נתיב_לגופן]"
 
-#: src/main.cpp:152 src/calculator_ui_layout.cpp:187
+#: src/main.cpp:152 src/calculator_ui_layout.cpp:188
 msgid "Calculator"
 msgstr "מחשבון"
 
@@ -107,7 +107,7 @@ msgstr "החישוב הושלם."
 msgid "Ready to calculate."
 msgstr "מוכן לחישוב."
 
-#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:323
+#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:336
 msgid "Degrees"
 msgstr "מעלות"
 
@@ -115,184 +115,183 @@ msgstr "מעלות"
 msgid "Radians"
 msgstr "רדיאנים"
 
-#: src/calculator_ui.cpp:282
+#: src/calculator_ui.cpp:285
 msgid "Switch to radians"
 msgstr "מעבר לרדיאנים"
 
-#: src/calculator_ui.cpp:283
+#: src/calculator_ui.cpp:286
 msgid "Switch to degrees"
 msgstr "מעבר למעלות"
 
-#: src/calculator_ui.cpp:294 src/calculator_ui_layout.cpp:337
+#: src/calculator_ui.cpp:297 src/calculator_ui_layout.cpp:353
 msgid "Memory"
 msgstr "זיכרון"
 
-#: src/calculator_ui.cpp:295 src/calculator_ui_layout.cpp:347
+#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:364
 msgid "Memory is empty"
 msgstr "הזיכרון ריק"
 
-#: src/calculator_ui_layout.cpp:33
+#: src/calculator_ui_layout.cpp:34
 msgid "Clear expression"
 msgstr "נקה ביטוי"
 
-#: src/calculator_ui_layout.cpp:34
+#: src/calculator_ui_layout.cpp:35
 msgid "Open parenthesis"
 msgstr "סוגריים פותחים"
 
-#: src/calculator_ui_layout.cpp:36
+#: src/calculator_ui_layout.cpp:37
 msgid "Close parenthesis"
 msgstr "סוגריים סוגרים"
 
-#: src/calculator_ui_layout.cpp:37
+#: src/calculator_ui_layout.cpp:38
 msgid "Divide"
 msgstr "חלק"
 
-#: src/calculator_ui_layout.cpp:38
+#: src/calculator_ui_layout.cpp:39
 msgid "Multiply"
 msgstr "כפול"
 
-#: src/calculator_ui_layout.cpp:39
+#: src/calculator_ui_layout.cpp:40
 msgid "Subtract"
 msgstr "חסר"
 
-#: src/calculator_ui_layout.cpp:40
+#: src/calculator_ui_layout.cpp:41
 msgid "Add"
 msgstr "חבר"
 
-#: src/calculator_ui_layout.cpp:41
+#: src/calculator_ui_layout.cpp:42
 msgid "Decimal point"
 msgstr "נקודה עשרונית"
 
-#: src/calculator_ui_layout.cpp:43
+#: src/calculator_ui_layout.cpp:44
 msgid "Delete last character"
 msgstr "מחק את התו האחרון"
 
-#: src/calculator_ui_layout.cpp:44
+#: src/calculator_ui_layout.cpp:45
 msgid "Calculate"
 msgstr "חשב"
 
-#: src/calculator_ui_layout.cpp:45
+#: src/calculator_ui_layout.cpp:46
 msgid "Sine"
 msgstr "סינוס"
 
-#: src/calculator_ui_layout.cpp:46
+#: src/calculator_ui_layout.cpp:47
 msgid "Cosine"
 msgstr "קוסינוס"
 
-#: src/calculator_ui_layout.cpp:47
+#: src/calculator_ui_layout.cpp:48
 msgid "Tangent"
 msgstr "טנגנס"
 
-#: src/calculator_ui_layout.cpp:48
+#: src/calculator_ui_layout.cpp:49
 msgid "Inverse sine"
 msgstr "ארקסינוס"
 
-#: src/calculator_ui_layout.cpp:50
+#: src/calculator_ui_layout.cpp:51
 msgid "Inverse cosine"
 msgstr "ארקקוסינוס"
 
-#: src/calculator_ui_layout.cpp:52
+#: src/calculator_ui_layout.cpp:53
 msgid "Inverse tangent"
 msgstr "ארקטנגנס"
 
-#: src/calculator_ui_layout.cpp:54
+#: src/calculator_ui_layout.cpp:55
 msgid "Natural logarithm"
 msgstr "לוגריתם טבעי"
 
-#: src/calculator_ui_layout.cpp:56
+#: src/calculator_ui_layout.cpp:57
 msgid "Common logarithm"
 msgstr "לוגריתם עשרוני"
 
-#: src/calculator_ui_layout.cpp:57
+#: src/calculator_ui_layout.cpp:58
 msgid "Square root"
 msgstr "שורש ריבועי"
 
-#: src/calculator_ui_layout.cpp:58
+#: src/calculator_ui_layout.cpp:59
 msgid "Square"
 msgstr "ריבוע"
 
-#: src/calculator_ui_layout.cpp:59
+#: src/calculator_ui_layout.cpp:60
 msgid "Power"
 msgstr "חזקה"
 
-#: src/calculator_ui_layout.cpp:60
+#: src/calculator_ui_layout.cpp:61
 msgid "Reciprocal"
 msgstr "הופכי"
 
-#: src/calculator_ui_layout.cpp:61
+#: src/calculator_ui_layout.cpp:62
 msgid "Pi"
 msgstr "פאי"
 
-#: src/calculator_ui_layout.cpp:62
+#: src/calculator_ui_layout.cpp:63
 msgid "Euler's number"
 msgstr "מספר אוילר"
 
-#: src/calculator_ui_layout.cpp:63
+#: src/calculator_ui_layout.cpp:64
 msgid "Factorial"
 msgstr "עצרת"
 
-#: src/calculator_ui_layout.cpp:64
+#: src/calculator_ui_layout.cpp:65
 msgid "Percent"
 msgstr "אחוז"
 
-#: src/calculator_ui_layout.cpp:65
+#: src/calculator_ui_layout.cpp:66
 msgid "Absolute value"
 msgstr "ערך מוחלט"
 
-#: src/calculator_ui_layout.cpp:66
+#: src/calculator_ui_layout.cpp:67
 msgid "Exponential"
 msgstr "פונקציה מעריכית"
 
-#: src/calculator_ui_layout.cpp:67
+#: src/calculator_ui_layout.cpp:68
 msgid "Clear memory"
 msgstr "ניקוי הזיכרון"
 
-#: src/calculator_ui_layout.cpp:68
+#: src/calculator_ui_layout.cpp:69
 msgid "Recall memory"
 msgstr "שליפה מהזיכרון"
 
-#: src/calculator_ui_layout.cpp:70
+#: src/calculator_ui_layout.cpp:71
 msgid "Add result to memory"
 msgstr "הוספת התוצאה לזיכרון"
 
-#: src/calculator_ui_layout.cpp:72
+#: src/calculator_ui_layout.cpp:73
 msgid "Subtract result from memory"
 msgstr "החסרת התוצאה מהזיכרון"
 
-#: src/calculator_ui_layout.cpp:74
+#: src/calculator_ui_layout.cpp:75
 msgid "Store result in memory"
 msgstr "שמירת התוצאה בזיכרון"
 
-#: src/calculator_ui_layout.cpp:182 src/calculator_ui_layout.cpp:195
-#: src/calculator_ui_layout.cpp:259
+#: src/calculator_ui_layout.cpp:183 src/calculator_ui_layout.cpp:196
+#: src/calculator_ui_layout.cpp:265
 msgid "Unable to assemble the calculator interface."
 msgstr "לא ניתן להרכיב את ממשק המחשבון."
 
-#: src/calculator_ui_layout.cpp:221
+#: src/calculator_ui_layout.cpp:222
 msgid "Calculation expression"
 msgstr "ביטוי לחישוב"
 
-#: src/calculator_ui_layout.cpp:222
+#: src/calculator_ui_layout.cpp:223
 msgid "Result"
 msgstr "תוצאה"
 
-#: src/calculator_ui_layout.cpp:303
-msgid "Advanced functions"
-msgstr "פונקציות מתקדמות"
-
-#: src/calculator_ui_layout.cpp:357
-msgid "Basic keypad"
-msgstr "לוח המקשים הבסיסי"
-
-#: src/calculator_ui_layout.cpp:373
+#: src/calculator_ui_layout.cpp:374
 msgid ""
 "Use the keypad or keyboard. Enter or = calculates; Backspace deletes; Escape "
 "clears."
-msgstr "השתמש בלוח המקשים או במקלדת. Enter או = מחשבים; Backspace מוחק; Escape מנקה."
+msgstr ""
+"השתמש בלוח המקשים או במקלדת. Enter או = מחשבים; Backspace מוחק; Escape מנקה."
 
-#: src/calculator_ui_layout.cpp:381
+#: src/calculator_ui_layout.cpp:382
 msgid "Unable to set the calculator interface as window content."
 msgstr "לא ניתן להגדיר את ממשק המחשבון כתוכן החלון."
+
+#~ msgid "Advanced functions"
+#~ msgstr "פונקציות מתקדמות"
+
+#~ msgid "Basic keypad"
+#~ msgstr "לוח המקשים הבסיסי"
 
 #~ msgid "History cleared."
 #~ msgstr "ההיסטוריה נוקתה."
