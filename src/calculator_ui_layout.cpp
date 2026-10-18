@@ -17,6 +17,12 @@ constexpr float kKeypadColumnSpacing = 6.0F;
 constexpr float kSectionSpacing = 12.0F;
 constexpr float kScientificKeyWidth = 72.0F;
 constexpr float kMemoryKeyWidth = 56.0F;
+constexpr float kControlsRowSpacing = 16.0F;
+constexpr float kScientificKeypadWidth =
+    4.0F * kScientificKeyWidth + 3.0F * kKeypadColumnSpacing;
+constexpr float kCalculatorActionsWidth =
+    2.0F * kScientificKeypadWidth + kMemoryKeyWidth + kSectionSpacing +
+    2.0F * kControlsRowSpacing + 1.0F;
 
 #define _(message) plainroot_i18n_gettext_v1("plainroot-calculator", message)
 
@@ -302,10 +308,14 @@ bool CalculatorUi::build(std::string* error) {
   auto* controls_column = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 0.0F);
   auto* controls_row = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 16.0F, 0.0F);
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, kControlsRowSpacing, 0.0F);
   auto* actions_view = plainroot_ui_alignment_create_v1(
       context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_STRETCH, 1.0F);
-  auto* history_view = plainroot_ui_box_create_v1(
+  auto* history_view = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_STRETCH, 1.0F);
+  history_scroll_area_ = plainroot_ui_scroll_area_create_v1(
+      context_, kCalculatorActionsWidth, 0.0F, 1.0F);
+  auto* history_content = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 1.0F);
   view_switcher_ = plainroot_ui_view_switcher_create_v1(context_, 1.0F);
   auto* basic_group = plainroot_ui_box_create_v1(
@@ -339,6 +349,7 @@ bool CalculatorUi::build(std::string* error) {
   if (controls_card == nullptr || controls_alignment == nullptr ||
       controls_column == nullptr || controls_row == nullptr ||
       actions_view == nullptr || history_view == nullptr ||
+      history_scroll_area_ == nullptr || history_content == nullptr ||
       view_switcher_ == nullptr || basic_group == nullptr ||
       advanced_keypad == nullptr || memory_keypad == nullptr ||
       divider == nullptr || basic_content == nullptr ||
@@ -360,8 +371,10 @@ bool CalculatorUi::build(std::string* error) {
       !append(view_switcher_, actions_view, error) ||
       !append(view_switcher_, history_view, error) ||
       !append(actions_view, controls_row, error) ||
-      !append(history_view, history_empty_label_, error) ||
-      !append(history_view, history_table_, error) ||
+      !append(history_view, history_scroll_area_, error) ||
+      !append(history_scroll_area_, history_content, error) ||
+      !append(history_content, history_empty_label_, error) ||
+      !append(history_content, history_table_, error) ||
       !append(controls_row, advanced_keypad, error) ||
       !append(controls_row, divider, error) ||
       !append(controls_row, basic_group, error))

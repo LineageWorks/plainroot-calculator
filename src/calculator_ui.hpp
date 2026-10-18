@@ -85,6 +85,7 @@ class CalculatorUi final {
   plainroot_ui_widget* view_toggle_button_ = nullptr;
   plainroot_ui_widget* angle_button_ = nullptr;
   plainroot_ui_widget* memory_status_ = nullptr;
+  plainroot_ui_widget* history_scroll_area_ = nullptr;
   plainroot_ui_widget* history_table_ = nullptr;
   plainroot_ui_widget* history_empty_label_ = nullptr;
   std::uint32_t text_direction_ = PLAINROOT_UI_TEXT_LTR;
