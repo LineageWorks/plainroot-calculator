@@ -304,29 +304,28 @@ bool CalculatorUi::build(std::string* error) {
       PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, 0.0F);
   auto* basic_content = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* angle_memory_row = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
   if (controls_card == nullptr || controls_alignment == nullptr ||
-      controls_row == nullptr || advanced_content == nullptr ||
+      controls_row == nullptr ||
+      advanced_content == nullptr ||
       divider == nullptr || basic_content == nullptr ||
+      angle_memory_row == nullptr ||
       plainroot_ui_widget_set_text_direction_v1(
           controls_row, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_text_direction_v1(
+          angle_memory_row, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           advanced_content, text_direction_) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           basic_content, text_direction_) != PLAINROOT_UI_RESULT_OK ||
       !append(content, controls_card, error) ||
+      !append(controls_card, angle_memory_row, error) ||
       !append(controls_card, controls_alignment, error) ||
       !append(controls_alignment, controls_row, error) ||
       !append(controls_row, advanced_content, error) ||
       !append(controls_row, divider, error) ||
       !append(controls_row, basic_content, error))
-    return false;
-
-  auto* angle_memory_row = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
-  if (angle_memory_row == nullptr ||
-      plainroot_ui_widget_set_text_direction_v1(
-          angle_memory_row, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
-      !append(advanced_content, angle_memory_row, error))
     return false;
 
   auto& angle_binding = key_bindings_[key_binding_count_++];
@@ -357,7 +356,7 @@ bool CalculatorUi::build(std::string* error) {
       plainroot_ui_widget_set_text_direction_v1(
           memory_status_, text_direction_) != PLAINROOT_UI_RESULT_OK ||
       !append(angle_memory_row, memory_status_, error) ||
-      !add_keypad(advanced_content, kMemoryKeys, std::size(kMemoryKeys), 5,
+      !add_keypad(angle_memory_row, kMemoryKeys, std::size(kMemoryKeys), 5,
                   52.0F) ||
       !add_keypad(advanced_content, kScientificKeys,
                   std::size(kScientificKeys), 4, 72.0F) ||

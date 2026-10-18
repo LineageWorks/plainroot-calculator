@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 21:35+0300\n"
+"POT-Creation-Date: 2026-10-18 21:37+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Russian\n"
@@ -108,7 +108,7 @@ msgstr "Вычисление завершено."
 msgid "Ready to calculate."
 msgstr "Готов к вычислению."
 
-#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:334
+#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:333
 msgid "Degrees"
 msgstr "Градусы"
 
@@ -128,7 +128,7 @@ msgstr "Переключить на градусы"
 msgid "Memory"
 msgstr "Память"
 
-#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:352
+#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:351
 msgid "Memory is empty"
 msgstr "Память пуста"
 
@@ -277,7 +277,7 @@ msgstr "Вычисляемое выражение"
 msgid "Result"
 msgstr "Результат"
 
-#: src/calculator_ui_layout.cpp:369
+#: src/calculator_ui_layout.cpp:368
 msgid ""
 "Use the keypad or keyboard. Enter or = calculates; Backspace deletes; Escape "
 "clears."
@@ -285,7 +285,7 @@ msgstr ""
 "Используйте клавиатуру или экранные кнопки. Enter или = выполняет "
 "вычисление; Backspace удаляет символ; Escape очищает."
 
-#: src/calculator_ui_layout.cpp:377
+#: src/calculator_ui_layout.cpp:376
 msgid "Unable to set the calculator interface as window content."
 msgstr ""
 "Не удалось установить интерфейс калькулятора в качестве содержимого окна."

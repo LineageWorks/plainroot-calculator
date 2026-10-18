@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 21:35+0300\n"
+"POT-Creation-Date: 2026-10-18 21:37+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Hebrew\n"
@@ -107,7 +107,7 @@ msgstr "החישוב הושלם."
 msgid "Ready to calculate."
 msgstr "מוכן לחישוב."
 
-#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:334
+#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:333
 msgid "Degrees"
 msgstr "מעלות"
 
@@ -127,7 +127,7 @@ msgstr "מעבר למעלות"
 msgid "Memory"
 msgstr "זיכרון"
 
-#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:352
+#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:351
 msgid "Memory is empty"
 msgstr "הזיכרון ריק"
 
@@ -276,14 +276,14 @@ msgstr "ביטוי לחישוב"
 msgid "Result"
 msgstr "תוצאה"
 
-#: src/calculator_ui_layout.cpp:369
+#: src/calculator_ui_layout.cpp:368
 msgid ""
 "Use the keypad or keyboard. Enter or = calculates; Backspace deletes; Escape "
 "clears."
 msgstr ""
 "השתמש בלוח המקשים או במקלדת. Enter או = מחשבים; Backspace מוחק; Escape מנקה."
 
-#: src/calculator_ui_layout.cpp:377
+#: src/calculator_ui_layout.cpp:376
 msgid "Unable to set the calculator interface as window content."
 msgstr "לא ניתן להגדיר את ממשק המחשבון כתוכן החלון."
 
