@@ -12,6 +12,8 @@
 namespace plainroot::calculator {
 namespace {
 
+constexpr float kMemoryKeyWidth = 56.4F;
+
 #define _(message) plainroot_i18n_gettext_v1("plainroot-calculator", message)
 
 std::uint32_t length(const char* text) {
@@ -320,7 +322,6 @@ bool CalculatorUi::build(std::string* error) {
       plainroot_ui_widget_set_text_direction_v1(
           basic_content, text_direction_) != PLAINROOT_UI_RESULT_OK ||
       !append(content, controls_card, error) ||
-      !append(controls_card, angle_memory_row, error) ||
       !append(controls_card, controls_alignment, error) ||
       !append(controls_alignment, controls_row, error) ||
       !append(controls_row, advanced_content, error) ||
@@ -356,8 +357,9 @@ bool CalculatorUi::build(std::string* error) {
       plainroot_ui_widget_set_text_direction_v1(
           memory_status_, text_direction_) != PLAINROOT_UI_RESULT_OK ||
       !append(angle_memory_row, memory_status_, error) ||
-      !add_keypad(angle_memory_row, kMemoryKeys, std::size(kMemoryKeys), 5,
-                  52.0F) ||
+      !append(advanced_content, angle_memory_row, error) ||
+      !add_keypad(advanced_content, kMemoryKeys, std::size(kMemoryKeys), 5,
+                  kMemoryKeyWidth) ||
       !add_keypad(advanced_content, kScientificKeys,
                   std::size(kScientificKeys), 4, 72.0F) ||
       !add_keypad(basic_content, kBasicKeys, std::size(kBasicKeys), 4,
