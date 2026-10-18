@@ -126,6 +126,9 @@ void CalculatorUi::activate(const KeyBinding& binding) {
     case KeyAction::erase:
       erase_character();
       return;
+    case KeyAction::toggle_history_view:
+      toggle_history_view();
+      return;
     case KeyAction::toggle_angle_unit:
       angle_unit_ = angle_unit_ == CalculatorEngine::AngleUnit::degrees
                         ? CalculatorEngine::AngleUnit::radians
@@ -235,6 +238,7 @@ void CalculatorUi::calculate() {
   set_result_display(result.c_str(), static_cast<std::uint32_t>(result.size()));
   history_.insert(history_.begin(), {expression_, result});
   if (history_.size() > kHistoryLimit) history_.resize(kHistoryLimit);
+  update_history_view();
   set_status(_("Calculation complete."));
 }
 
@@ -289,6 +293,62 @@ void CalculatorUi::update_angle_button() {
       angle_button_, label, length(label));
   (void)plainroot_ui_widget_set_accessible_description_v1(
       angle_button_, description, length(description));
+}
+
+void CalculatorUi::update_view_toggle() {
+  if (view_switcher_ == nullptr || view_toggle_button_ == nullptr) return;
+  std::uint32_t active_view = 0;
+  if (plainroot_ui_view_switcher_get_active_v1(view_switcher_, &active_view) !=
+      PLAINROOT_UI_RESULT_OK)
+    return;
+
+  const bool showing_history = active_view == 1;
+  const char* label = showing_history ? _("Calculator") : _("History");
+  const char* description = showing_history
+                                ? _("Switch to the calculator view")
+                                : _("Switch to the history view");
+  (void)plainroot_ui_widget_set_text_v1(view_toggle_button_, label,
+                                        length(label));
+  (void)plainroot_ui_widget_set_accessible_name_v1(
+      view_toggle_button_, label, length(label));
+  (void)plainroot_ui_widget_set_accessible_description_v1(
+      view_toggle_button_, description, length(description));
+}
+
+void CalculatorUi::update_history_view() {
+  if (history_table_ == nullptr || history_empty_label_ == nullptr) return;
+
+  std::vector<plainroot_ui_table_cell_v1> cells;
+  cells.reserve(history_.size() * 2);
+  for (const auto& entry : history_) {
+    cells.push_back({sizeof(plainroot_ui_table_cell_v1), entry.expression.data(),
+                     static_cast<std::uint32_t>(entry.expression.size())});
+    cells.push_back({sizeof(plainroot_ui_table_cell_v1), entry.result.data(),
+                     static_cast<std::uint32_t>(entry.result.size())});
+  }
+  if (plainroot_ui_table_set_rows_v1(
+          history_table_, cells.empty() ? nullptr : cells.data(),
+          static_cast<std::uint32_t>(history_.size()), 2) !=
+      PLAINROOT_UI_RESULT_OK)
+    return;
+
+  const auto has_history = static_cast<std::uint8_t>(!history_.empty());
+  (void)plainroot_ui_widget_set_visible_v1(history_table_, has_history);
+  (void)plainroot_ui_widget_set_visible_v1(
+      history_empty_label_, static_cast<std::uint8_t>(!has_history));
+}
+
+void CalculatorUi::toggle_history_view() {
+  if (view_switcher_ == nullptr) return;
+  std::uint32_t active_view = 0;
+  if (plainroot_ui_view_switcher_get_active_v1(view_switcher_, &active_view) !=
+      PLAINROOT_UI_RESULT_OK)
+    return;
+
+  const auto next_view = active_view == 0 ? 1U : 0U;
+  if (plainroot_ui_view_switcher_set_active_v1(view_switcher_, next_view) ==
+      PLAINROOT_UI_RESULT_OK)
+    update_view_toggle();
 }
 
 void CalculatorUi::update_memory_status() {

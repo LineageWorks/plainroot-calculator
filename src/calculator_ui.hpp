@@ -19,6 +19,7 @@ class CalculatorUi final {
     clear,
     erase,
     evaluate,
+    toggle_history_view,
     toggle_angle_unit,
     memory_clear,
     memory_recall,
@@ -65,6 +66,9 @@ class CalculatorUi final {
   void clear_expression();
   void erase_character();
   void update_expression_display();
+  void update_view_toggle();
+  void update_history_view();
+  void toggle_history_view();
   void update_angle_button();
   void update_memory_status();
   void set_status(const char* message);
@@ -77,8 +81,12 @@ class CalculatorUi final {
   plainroot_ui_widget* expression_display_ = nullptr;
   plainroot_ui_widget* result_display_ = nullptr;
   plainroot_ui_widget* status_label_ = nullptr;
+  plainroot_ui_widget* view_switcher_ = nullptr;
+  plainroot_ui_widget* view_toggle_button_ = nullptr;
   plainroot_ui_widget* angle_button_ = nullptr;
   plainroot_ui_widget* memory_status_ = nullptr;
+  plainroot_ui_widget* history_table_ = nullptr;
+  plainroot_ui_widget* history_empty_label_ = nullptr;
   std::uint32_t text_direction_ = PLAINROOT_UI_TEXT_LTR;
   std::array<KeyBinding, 96> key_bindings_{};
   std::size_t key_binding_count_ = 0;

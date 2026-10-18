@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 21:37+0300\n"
+"POT-Creation-Date: 2026-10-18 21:59+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: German\n"
@@ -16,7 +16,7 @@ msgstr ""
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "Aufruf: plainroot-calculator [--font SCHRIFT_PFAD]"
 
-#: src/main.cpp:152 src/calculator_ui_layout.cpp:188
+#: src/main.cpp:152 src/calculator_ui.cpp:306 src/calculator_ui_layout.cpp:194
 msgid "Calculator"
 msgstr "Rechner"
 
@@ -40,7 +40,7 @@ msgstr "Die Rechnerdefinitionen können nicht geladen werden."
 msgid "The calculator is not initialized."
 msgstr "Der Rechner wurde nicht initialisiert."
 
-#: src/calculator_engine.cpp:49 src/calculator_ui.cpp:219
+#: src/calculator_engine.cpp:49 src/calculator_ui.cpp:222
 msgid "Enter an expression first."
 msgstr "Gib zuerst einen Ausdruck ein."
 
@@ -60,223 +60,244 @@ msgstr "Systemschriften für die aktive Sprache können nicht ermittelt werden."
 msgid "Unable to create the calculator interface."
 msgstr "Die Rechneroberfläche kann nicht erstellt werden."
 
-#: src/calculator_ui.cpp:135
+#: src/calculator_ui.cpp:138
 msgid "Angle unit: degrees"
 msgstr "Winkeleinheit: Grad"
 
-#: src/calculator_ui.cpp:136
+#: src/calculator_ui.cpp:139
 msgid "Angle unit: radians"
 msgstr "Winkeleinheit: Radiant"
 
-#: src/calculator_ui.cpp:142
+#: src/calculator_ui.cpp:145
 msgid "Memory cleared."
 msgstr "Speicher gelöscht."
 
-#: src/calculator_ui.cpp:146
+#: src/calculator_ui.cpp:149
 msgid "Memory is empty."
 msgstr "Der Speicher ist leer."
 
-#: src/calculator_ui.cpp:153 src/calculator_ui.cpp:174
-#: src/calculator_ui.cpp:202
+#: src/calculator_ui.cpp:156 src/calculator_ui.cpp:177
+#: src/calculator_ui.cpp:205
 msgid "Calculate a result before storing it in memory."
 msgstr "Berechne zuerst ein Ergebnis, um es im Speicher abzulegen."
 
-#: src/calculator_ui.cpp:164 src/calculator_ui.cpp:182
-#: src/calculator_ui.cpp:192
+#: src/calculator_ui.cpp:167 src/calculator_ui.cpp:185
+#: src/calculator_ui.cpp:195
 msgid "Unable to update calculator memory."
 msgstr "Der Rechnerspeicher kann nicht aktualisiert werden."
 
-#: src/calculator_ui.cpp:170 src/calculator_ui.cpp:198
+#: src/calculator_ui.cpp:173 src/calculator_ui.cpp:201
 msgid "Memory updated."
 msgstr "Speicher aktualisiert."
 
-#: src/calculator_ui.cpp:208
+#: src/calculator_ui.cpp:211
 msgid "Memory stored."
 msgstr "Ergebnis im Speicher abgelegt."
 
-#: src/calculator_ui.cpp:229
+#: src/calculator_ui.cpp:232
 msgid "Calculation failed."
 msgstr "Die Berechnung ist fehlgeschlagen."
 
-#: src/calculator_ui.cpp:238
+#: src/calculator_ui.cpp:242
 msgid "Calculation complete."
 msgstr "Berechnung abgeschlossen."
 
-#: src/calculator_ui.cpp:252 src/calculator_ui.cpp:260
-#: src/calculator_ui.cpp:273
+#: src/calculator_ui.cpp:256 src/calculator_ui.cpp:264
+#: src/calculator_ui.cpp:277
 msgid "Ready to calculate."
 msgstr "Bereit zum Berechnen."
 
-#: src/calculator_ui.cpp:279 src/calculator_ui_layout.cpp:333
+#: src/calculator_ui.cpp:283 src/calculator_ui_layout.cpp:395
 msgid "Degrees"
 msgstr "Grad"
 
-#: src/calculator_ui.cpp:280
+#: src/calculator_ui.cpp:284
 msgid "Radians"
 msgstr "Radiant"
 
-#: src/calculator_ui.cpp:285
+#: src/calculator_ui.cpp:289
 msgid "Switch to radians"
 msgstr "Zu Radiant wechseln"
 
-#: src/calculator_ui.cpp:286
+#: src/calculator_ui.cpp:290
 msgid "Switch to degrees"
 msgstr "Zu Grad wechseln"
 
-#: src/calculator_ui.cpp:297
+#: src/calculator_ui.cpp:306 src/calculator_ui_layout.cpp:326
+#: src/calculator_ui_layout.cpp:376
+msgid "History"
+msgstr "Verlauf"
+
+#: src/calculator_ui.cpp:308
+msgid "Switch to the calculator view"
+msgstr "Zur Rechneransicht wechseln"
+
+#: src/calculator_ui.cpp:309
+msgid "Switch to the history view"
+msgstr "Zur Verlaufsansicht wechseln"
+
+#: src/calculator_ui.cpp:357
 msgid "Memory"
 msgstr "Speicher"
 
-#: src/calculator_ui.cpp:298 src/calculator_ui_layout.cpp:351
+#: src/calculator_ui.cpp:358 src/calculator_ui_layout.cpp:413
 msgid "Memory is empty"
 msgstr "Der Speicher ist leer"
 
-#: src/calculator_ui_layout.cpp:34
+#: src/calculator_ui_layout.cpp:40
 msgid "Clear expression"
 msgstr "Ausdruck löschen"
 
-#: src/calculator_ui_layout.cpp:35
+#: src/calculator_ui_layout.cpp:41
 msgid "Open parenthesis"
 msgstr "Klammer öffnen"
 
-#: src/calculator_ui_layout.cpp:37
+#: src/calculator_ui_layout.cpp:43
 msgid "Close parenthesis"
 msgstr "Klammer schließen"
 
-#: src/calculator_ui_layout.cpp:38
+#: src/calculator_ui_layout.cpp:44
 msgid "Divide"
 msgstr "Dividieren"
 
-#: src/calculator_ui_layout.cpp:39
+#: src/calculator_ui_layout.cpp:45
 msgid "Multiply"
 msgstr "Multiplizieren"
 
-#: src/calculator_ui_layout.cpp:40
+#: src/calculator_ui_layout.cpp:46
 msgid "Subtract"
 msgstr "Subtrahieren"
 
-#: src/calculator_ui_layout.cpp:41
+#: src/calculator_ui_layout.cpp:47
 msgid "Add"
 msgstr "Addieren"
 
-#: src/calculator_ui_layout.cpp:42
+#: src/calculator_ui_layout.cpp:48
 msgid "Decimal point"
 msgstr "Dezimalpunkt"
 
-#: src/calculator_ui_layout.cpp:44
+#: src/calculator_ui_layout.cpp:50
 msgid "Delete last character"
 msgstr "Letztes Zeichen löschen"
 
-#: src/calculator_ui_layout.cpp:45
+#: src/calculator_ui_layout.cpp:51
 msgid "Calculate"
 msgstr "Berechnen"
 
-#: src/calculator_ui_layout.cpp:46
+#: src/calculator_ui_layout.cpp:52
 msgid "Sine"
 msgstr "Sinus"
 
-#: src/calculator_ui_layout.cpp:47
+#: src/calculator_ui_layout.cpp:53
 msgid "Cosine"
 msgstr "Kosinus"
 
-#: src/calculator_ui_layout.cpp:48
+#: src/calculator_ui_layout.cpp:54
 msgid "Tangent"
 msgstr "Tangens"
 
-#: src/calculator_ui_layout.cpp:49
+#: src/calculator_ui_layout.cpp:55
 msgid "Inverse sine"
 msgstr "Arkussinus"
 
-#: src/calculator_ui_layout.cpp:51
+#: src/calculator_ui_layout.cpp:57
 msgid "Inverse cosine"
 msgstr "Arkuskosinus"
 
-#: src/calculator_ui_layout.cpp:53
+#: src/calculator_ui_layout.cpp:59
 msgid "Inverse tangent"
 msgstr "Arkustangens"
 
-#: src/calculator_ui_layout.cpp:55
+#: src/calculator_ui_layout.cpp:61
 msgid "Natural logarithm"
 msgstr "Natürlicher Logarithmus"
 
-#: src/calculator_ui_layout.cpp:57
+#: src/calculator_ui_layout.cpp:63
 msgid "Common logarithm"
 msgstr "Zehnerlogarithmus"
 
-#: src/calculator_ui_layout.cpp:58
+#: src/calculator_ui_layout.cpp:64
 msgid "Square root"
 msgstr "Quadratwurzel"
 
-#: src/calculator_ui_layout.cpp:59
+#: src/calculator_ui_layout.cpp:65
 msgid "Square"
 msgstr "Quadrat"
 
-#: src/calculator_ui_layout.cpp:60
+#: src/calculator_ui_layout.cpp:66
 msgid "Power"
 msgstr "Potenz"
 
-#: src/calculator_ui_layout.cpp:61
+#: src/calculator_ui_layout.cpp:67
 msgid "Reciprocal"
 msgstr "Kehrwert"
 
-#: src/calculator_ui_layout.cpp:62
+#: src/calculator_ui_layout.cpp:68
 msgid "Pi"
 msgstr "Pi"
 
-#: src/calculator_ui_layout.cpp:63
+#: src/calculator_ui_layout.cpp:69
 msgid "Euler's number"
 msgstr "Eulersche Zahl"
 
-#: src/calculator_ui_layout.cpp:64
+#: src/calculator_ui_layout.cpp:70
 msgid "Factorial"
 msgstr "Fakultät"
 
-#: src/calculator_ui_layout.cpp:65
+#: src/calculator_ui_layout.cpp:71
 msgid "Percent"
 msgstr "Prozent"
 
-#: src/calculator_ui_layout.cpp:66
+#: src/calculator_ui_layout.cpp:72
 msgid "Absolute value"
 msgstr "Absolutbetrag"
 
-#: src/calculator_ui_layout.cpp:67
+#: src/calculator_ui_layout.cpp:73
 msgid "Exponential"
 msgstr "Exponentialfunktion"
 
-#: src/calculator_ui_layout.cpp:68
+#: src/calculator_ui_layout.cpp:74
 msgid "Clear memory"
 msgstr "Speicher löschen"
 
-#: src/calculator_ui_layout.cpp:69
+#: src/calculator_ui_layout.cpp:75
 msgid "Recall memory"
 msgstr "Speicher abrufen"
 
-#: src/calculator_ui_layout.cpp:71
+#: src/calculator_ui_layout.cpp:77
 msgid "Add result to memory"
 msgstr "Ergebnis zum Speicher addieren"
 
-#: src/calculator_ui_layout.cpp:73
+#: src/calculator_ui_layout.cpp:79
 msgid "Subtract result from memory"
 msgstr "Ergebnis vom Speicher subtrahieren"
 
-#: src/calculator_ui_layout.cpp:75
+#: src/calculator_ui_layout.cpp:81
 msgid "Store result in memory"
 msgstr "Ergebnis im Speicher ablegen"
 
-#: src/calculator_ui_layout.cpp:183 src/calculator_ui_layout.cpp:196
-#: src/calculator_ui_layout.cpp:265
+#: src/calculator_ui_layout.cpp:189 src/calculator_ui_layout.cpp:202
+#: src/calculator_ui_layout.cpp:270
 msgid "Unable to assemble the calculator interface."
 msgstr "Die Rechneroberfläche kann nicht zusammengesetzt werden."
 
-#: src/calculator_ui_layout.cpp:222
+#: src/calculator_ui_layout.cpp:228
 msgid "Calculation expression"
 msgstr "Berechnungsausdruck"
 
-#: src/calculator_ui_layout.cpp:223
+#: src/calculator_ui_layout.cpp:229 src/calculator_ui_layout.cpp:325
 msgid "Result"
 msgstr "Ergebnis"
 
-#: src/calculator_ui_layout.cpp:368
+#: src/calculator_ui_layout.cpp:324
+msgid "Expression"
+msgstr "Ausdruck"
+
+#: src/calculator_ui_layout.cpp:335
+msgid "No calculations yet."
+msgstr "Noch keine Berechnungen."
+
+#: src/calculator_ui_layout.cpp:430
 msgid ""
 "Use the keypad or keyboard. Enter or = calculates; Backspace deletes; Escape "
 "clears."
@@ -284,7 +305,7 @@ msgstr ""
 "Nutze das Tastenfeld oder die Tastatur. Enter oder = berechnet; Backspace "
 "löscht; Escape leert."
 
-#: src/calculator_ui_layout.cpp:376
+#: src/calculator_ui_layout.cpp:438
 msgid "Unable to set the calculator interface as window content."
 msgstr "Die Rechneroberfläche kann nicht als Fensterinhalt festgelegt werden."
 
@@ -303,14 +324,8 @@ msgstr "Die Rechneroberfläche kann nicht als Fensterinhalt festgelegt werden."
 #~ msgid "Enter calculation"
 #~ msgstr "Berechnung eingeben"
 
-#~ msgid "History"
-#~ msgstr "Verlauf"
-
 #~ msgid "Clear history"
 #~ msgstr "Verlauf löschen"
-
-#~ msgid "No calculations yet."
-#~ msgstr "Noch keine Berechnungen."
 
 #~ msgid "Recall this calculation"
 #~ msgstr "Diese Berechnung aufrufen"
@@ -321,9 +336,6 @@ msgstr "Die Rechneroberfläche kann nicht als Fensterinhalt festgelegt werden."
 #~ msgstr ""
 #~ "Gib einen Ausdruck ein oder nutze das Tastenfeld. Enter oder = berechnet; "
 #~ "Escape leert."
-
-#~ msgid "Expression"
-#~ msgstr "Ausdruck"
 
 #~ msgid "Type an expression, such as 5 km to miles"
 #~ msgstr "Gib einen Ausdruck ein, zum Beispiel 5 km to miles"
