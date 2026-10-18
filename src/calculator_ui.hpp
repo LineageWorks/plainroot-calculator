@@ -30,7 +30,7 @@ class CalculatorUi final {
                   CalculatorEngine* engine, std::string* error);
   plainroot_ui_context* context() const { return context_; }
 
-  static void evaluate_shortcut(void* user_data,
+  static void keyboard_shortcut(void* user_data,
                                 plainroot_toolkit_application* application,
                                 plainroot_toolkit_window* window,
                                 const char* action_id);

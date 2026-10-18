@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 20:44+0300\n"
+"POT-Creation-Date: 2026-10-18 20:52+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Arabic\n"
@@ -17,21 +17,17 @@ msgstr ""
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "الاستخدام: plainroot-calculator [--font مسار_الخط]"
 
-#: src/main.cpp:35
-msgid "Calculate the current expression"
-msgstr "احسب التعبير الحالي"
-
-#: src/main.cpp:112 src/calculator_ui.cpp:160
+#: src/main.cpp:169 src/calculator_ui.cpp:160
 msgid "Calculator"
 msgstr "آلة حاسبة"
 
-#: src/main.cpp:123
+#: src/main.cpp:180
 msgid "Unable to read the calculator theme."
 msgstr "تعذّرت قراءة سمة الآلة الحاسبة."
 
-#: src/main.cpp:140
-msgid "Unable to register the calculation shortcut."
-msgstr "تعذّر إعداد اختصار لوحة المفاتيح للحساب."
+#: src/main.cpp:197
+msgid "Unable to register calculator keyboard shortcuts."
+msgstr "تعذّر إعداد اختصارات لوحة مفاتيح الآلة الحاسبة."
 
 #: src/calculator_engine.cpp:25
 msgid "Not enough memory to initialize the calculator."
@@ -45,7 +41,7 @@ msgstr "تعذّر تحميل تعريفات الآلة الحاسبة."
 msgid "The calculator is not initialized."
 msgstr "لم تتم تهيئة الآلة الحاسبة."
 
-#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:277
+#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:279
 msgid "Enter an expression first."
 msgstr "أدخل تعبيرًا أولًا."
 
@@ -109,25 +105,31 @@ msgstr "تعذّر إنشاء واجهة الآلة الحاسبة."
 msgid "Unable to assemble the calculator interface."
 msgstr "تعذّر تركيب واجهة الآلة الحاسبة."
 
-#: src/calculator_ui.cpp:223 src/calculator_ui.cpp:224
-msgid "Enter an expression with the keypad, then calculate."
-msgstr "أدخل تعبيرًا باستخدام لوحة الأرقام، ثم احسبه."
+#: src/calculator_ui.cpp:223
+msgid "Enter or = calculates; Backspace/Delete deletes; C/Escape clears."
+msgstr "Enter أو = للحساب؛ Backspace/Delete للحذف؛ C/Escape للمسح."
 
-#: src/calculator_ui.cpp:229
+#: src/calculator_ui.cpp:230
 msgid "Unable to set the calculator interface as window content."
 msgstr "تعذّر تعيين واجهة الآلة الحاسبة محتوىً للنافذة."
 
-#: src/calculator_ui.cpp:272
+#: src/calculator_ui.cpp:274
 msgid "Ready to calculate."
 msgstr "جاهز للحساب."
 
-#: src/calculator_ui.cpp:284
+#: src/calculator_ui.cpp:286
 msgid "Calculation failed."
 msgstr "فشلت عملية الحساب."
 
-#: src/calculator_ui.cpp:290
+#: src/calculator_ui.cpp:292
 msgid "Calculation complete."
 msgstr "اكتمل الحساب."
+
+#~ msgid "Calculate the current expression"
+#~ msgstr "احسب التعبير الحالي"
+
+#~ msgid "Enter an expression with the keypad, then calculate."
+#~ msgstr "أدخل تعبيرًا باستخدام لوحة الأرقام، ثم احسبه."
 
 #~ msgid "Expression"
 #~ msgstr "التعبير"

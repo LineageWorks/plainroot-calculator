@@ -219,9 +219,10 @@ bool CalculatorUi::build(std::string* error) {
       return false;
   }
 
+  const char* keyboard_help = _(
+      "Enter or = calculates; Backspace/Delete deletes; C/Escape clears.");
   status_label_ = plainroot_ui_label_create_v1(
-      context_, _("Enter an expression with the keypad, then calculate."),
-      length(_("Enter an expression with the keypad, then calculate.")),
+      context_, keyboard_help, length(keyboard_help),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (status_label_ == nullptr || !append(content, status_label_, error))
     return false;
@@ -309,11 +310,48 @@ void CalculatorUi::set_result_display(const char* text,
     (void)plainroot_ui_widget_set_text_v1(result_display_, text, text_length);
 }
 
-void CalculatorUi::evaluate_shortcut(void* user_data,
-                                     plainroot_toolkit_application*,
-                                     plainroot_toolkit_window*, const char*) {
+void CalculatorUi::keyboard_shortcut(void* user_data,
+                                    plainroot_toolkit_application*,
+                                    plainroot_toolkit_window*,
+                                    const char* action_id) {
   auto* self = static_cast<CalculatorUi*>(user_data);
-  if (self != nullptr) self->calculate();
+  if (self == nullptr || action_id == nullptr) return;
+  const std::string_view id(action_id);
+  if (id.starts_with("calculate-")) {
+    self->calculate();
+    return;
+  }
+
+  KeyBinding binding{self, nullptr, action_id, KeyAction::insert};
+  const auto digit_separator = id.rfind('-');
+  if ((id.starts_with("digit-") || id.starts_with("arabic-digit-") ||
+       id.starts_with("persian-digit-")) &&
+      digit_separator != std::string_view::npos &&
+      digit_separator + 2 == id.size() &&
+      id[digit_separator + 1] >= '0' && id[digit_separator + 1] <= '9') {
+    binding.token = action_id + digit_separator + 1;
+  } else if (id.starts_with("decimal-")) {
+    binding.token = ".";
+  } else if (id.starts_with("open-parenthesis")) {
+    binding.token = "(";
+  } else if (id.starts_with("close-parenthesis")) {
+    binding.token = ")";
+  } else if (id.starts_with("divide")) {
+    binding.token = "/";
+  } else if (id.starts_with("multiply-")) {
+    binding.token = "*";
+  } else if (id.starts_with("subtract")) {
+    binding.token = "-";
+  } else if (id.starts_with("add-")) {
+    binding.token = "+";
+  } else if (id.starts_with("clear-")) {
+    binding.action = KeyAction::clear;
+  } else if (id.starts_with("erase-")) {
+    binding.action = KeyAction::erase;
+  } else {
+    return;
+  }
+  self->activate(binding);
 }
 
 }  // namespace plainroot::calculator

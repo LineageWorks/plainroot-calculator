@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 20:44+0300\n"
+"POT-Creation-Date: 2026-10-18 20:52+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Russian\n"
@@ -17,21 +17,17 @@ msgstr ""
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "Использование: plainroot-calculator [--font ПУТЬ_К_ШРИФТУ]"
 
-#: src/main.cpp:35
-msgid "Calculate the current expression"
-msgstr "Вычислить текущее выражение"
-
-#: src/main.cpp:112 src/calculator_ui.cpp:160
+#: src/main.cpp:169 src/calculator_ui.cpp:160
 msgid "Calculator"
 msgstr "Калькулятор"
 
-#: src/main.cpp:123
+#: src/main.cpp:180
 msgid "Unable to read the calculator theme."
 msgstr "Не удалось прочитать тему калькулятора."
 
-#: src/main.cpp:140
-msgid "Unable to register the calculation shortcut."
-msgstr "Не удалось назначить сочетание клавиш для вычисления."
+#: src/main.cpp:197
+msgid "Unable to register calculator keyboard shortcuts."
+msgstr "Не удалось назначить клавиши калькулятора."
 
 #: src/calculator_engine.cpp:25
 msgid "Not enough memory to initialize the calculator."
@@ -45,7 +41,7 @@ msgstr "Не удалось загрузить определения кальк
 msgid "The calculator is not initialized."
 msgstr "Калькулятор не инициализирован."
 
-#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:277
+#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:279
 msgid "Enter an expression first."
 msgstr "Сначала введите выражение."
 
@@ -109,26 +105,34 @@ msgstr "Не удалось создать интерфейс калькулят
 msgid "Unable to assemble the calculator interface."
 msgstr "Не удалось собрать интерфейс калькулятора."
 
-#: src/calculator_ui.cpp:223 src/calculator_ui.cpp:224
-msgid "Enter an expression with the keypad, then calculate."
-msgstr "Введите выражение с помощью клавиатуры калькулятора, затем выполните вычисление."
+#: src/calculator_ui.cpp:223
+msgid "Enter or = calculates; Backspace/Delete deletes; C/Escape clears."
+msgstr "Enter или = вычисляет; Backspace/Delete удаляет; C/Escape очищает."
 
-#: src/calculator_ui.cpp:229
+#: src/calculator_ui.cpp:230
 msgid "Unable to set the calculator interface as window content."
 msgstr ""
 "Не удалось установить интерфейс калькулятора в качестве содержимого окна."
 
-#: src/calculator_ui.cpp:272
+#: src/calculator_ui.cpp:274
 msgid "Ready to calculate."
 msgstr "Готов к вычислению."
 
-#: src/calculator_ui.cpp:284
+#: src/calculator_ui.cpp:286
 msgid "Calculation failed."
 msgstr "Не удалось выполнить вычисление."
 
-#: src/calculator_ui.cpp:290
+#: src/calculator_ui.cpp:292
 msgid "Calculation complete."
 msgstr "Вычисление завершено."
+
+#~ msgid "Calculate the current expression"
+#~ msgstr "Вычислить текущее выражение"
+
+#~ msgid "Enter an expression with the keypad, then calculate."
+#~ msgstr ""
+#~ "Введите выражение с помощью клавиатуры калькулятора, затем выполните "
+#~ "вычисление."
 
 #~ msgid "Expression"
 #~ msgstr "Выражение"

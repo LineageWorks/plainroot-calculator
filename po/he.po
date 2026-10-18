@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 20:44+0300\n"
+"POT-Creation-Date: 2026-10-18 20:52+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Hebrew\n"
@@ -16,21 +16,17 @@ msgstr ""
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "שימוש: plainroot-calculator [--font נתיב_לגופן]"
 
-#: src/main.cpp:35
-msgid "Calculate the current expression"
-msgstr "חשב את הביטוי הנוכחי"
-
-#: src/main.cpp:112 src/calculator_ui.cpp:160
+#: src/main.cpp:169 src/calculator_ui.cpp:160
 msgid "Calculator"
 msgstr "מחשבון"
 
-#: src/main.cpp:123
+#: src/main.cpp:180
 msgid "Unable to read the calculator theme."
 msgstr "לא ניתן לקרוא את ערכת העיצוב של המחשבון."
 
-#: src/main.cpp:140
-msgid "Unable to register the calculation shortcut."
-msgstr "לא ניתן להגדיר קיצור מקשים לחישוב."
+#: src/main.cpp:197
+msgid "Unable to register calculator keyboard shortcuts."
+msgstr "לא ניתן להגדיר קיצורי מקשים למחשבון."
 
 #: src/calculator_engine.cpp:25
 msgid "Not enough memory to initialize the calculator."
@@ -44,7 +40,7 @@ msgstr "לא ניתן לטעון את הגדרות המחשבון."
 msgid "The calculator is not initialized."
 msgstr "המחשבון לא אותחל."
 
-#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:277
+#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:279
 msgid "Enter an expression first."
 msgstr "יש להזין ביטוי תחילה."
 
@@ -108,25 +104,31 @@ msgstr "לא ניתן ליצור את ממשק המחשבון."
 msgid "Unable to assemble the calculator interface."
 msgstr "לא ניתן להרכיב את ממשק המחשבון."
 
-#: src/calculator_ui.cpp:223 src/calculator_ui.cpp:224
-msgid "Enter an expression with the keypad, then calculate."
-msgstr "הזן ביטוי באמצעות לוח המקשים ולאחר מכן חשב אותו."
+#: src/calculator_ui.cpp:223
+msgid "Enter or = calculates; Backspace/Delete deletes; C/Escape clears."
+msgstr "Enter או = לחישוב; Backspace/Delete למחיקה; C/Escape לניקוי."
 
-#: src/calculator_ui.cpp:229
+#: src/calculator_ui.cpp:230
 msgid "Unable to set the calculator interface as window content."
 msgstr "לא ניתן להגדיר את ממשק המחשבון כתוכן החלון."
 
-#: src/calculator_ui.cpp:272
+#: src/calculator_ui.cpp:274
 msgid "Ready to calculate."
 msgstr "מוכן לחישוב."
 
-#: src/calculator_ui.cpp:284
+#: src/calculator_ui.cpp:286
 msgid "Calculation failed."
 msgstr "החישוב נכשל."
 
-#: src/calculator_ui.cpp:290
+#: src/calculator_ui.cpp:292
 msgid "Calculation complete."
 msgstr "החישוב הושלם."
+
+#~ msgid "Calculate the current expression"
+#~ msgstr "חשב את הביטוי הנוכחי"
+
+#~ msgid "Enter an expression with the keypad, then calculate."
+#~ msgstr "הזן ביטוי באמצעות לוח המקשים ולאחר מכן חשב אותו."
 
 #~ msgid "Expression"
 #~ msgstr "ביטוי"

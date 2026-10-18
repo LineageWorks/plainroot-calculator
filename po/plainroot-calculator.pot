@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 20:45+0300\n"
+"POT-Creation-Date: 2026-10-18 20:52+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -21,20 +21,16 @@ msgstr ""
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr ""
 
-#: src/main.cpp:35
-msgid "Calculate the current expression"
-msgstr ""
-
-#: src/main.cpp:112 src/calculator_ui.cpp:160
+#: src/main.cpp:169 src/calculator_ui.cpp:160
 msgid "Calculator"
 msgstr ""
 
-#: src/main.cpp:123
+#: src/main.cpp:180
 msgid "Unable to read the calculator theme."
 msgstr ""
 
-#: src/main.cpp:140
-msgid "Unable to register the calculation shortcut."
+#: src/main.cpp:197
+msgid "Unable to register calculator keyboard shortcuts."
 msgstr ""
 
 #: src/calculator_engine.cpp:25
@@ -49,7 +45,7 @@ msgstr ""
 msgid "The calculator is not initialized."
 msgstr ""
 
-#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:278
+#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:279
 msgid "Enter an expression first."
 msgstr ""
 
@@ -113,22 +109,22 @@ msgstr ""
 msgid "Unable to assemble the calculator interface."
 msgstr ""
 
-#: src/calculator_ui.cpp:223 src/calculator_ui.cpp:224
-msgid "Enter an expression with the keypad, then calculate."
+#: src/calculator_ui.cpp:223
+msgid "Enter or = calculates; Backspace/Delete deletes; C/Escape clears."
 msgstr ""
 
-#: src/calculator_ui.cpp:229
+#: src/calculator_ui.cpp:230
 msgid "Unable to set the calculator interface as window content."
 msgstr ""
 
-#: src/calculator_ui.cpp:273
+#: src/calculator_ui.cpp:274
 msgid "Ready to calculate."
 msgstr ""
 
-#: src/calculator_ui.cpp:285
+#: src/calculator_ui.cpp:286
 msgid "Calculation failed."
 msgstr ""
 
-#: src/calculator_ui.cpp:291
+#: src/calculator_ui.cpp:292
 msgid "Calculation complete."
 msgstr ""

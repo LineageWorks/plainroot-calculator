@@ -8,6 +8,11 @@ shows the current expression and its result together.
 
 The keypad uses a period as its decimal separator in every interface language.
 
+Keyboard input mirrors the keypad: `0`–`9`, `+`, `-`, `*` (or `x`), `/`,
+parentheses, and `.` or `,` enter values and operations. `=` or **Enter**
+calculates, **Backspace** or **Delete** removes the last character, and **C** or
+**Escape** clears. Arabic and Persian digits are accepted too.
+
 The application is localized in English, German, Russian, Arabic, and Hebrew.
 The interface uses Material 3 semantic color roles and follows locale text
 direction.

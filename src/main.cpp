@@ -22,24 +22,81 @@ class LoggingLifetime final {
 
 void usage() { std::puts(_("Usage: plainroot-calculator [--font FONT_PATH]")); }
 
-bool register_calculate_shortcut(plainroot_toolkit_application* application,
-                                 plainroot::calculator::CalculatorUi* ui) {
-  uint32_t key = 0;
-  uint32_t modifiers = 0;
-  if (plainroot_toolkit_shortcut_parse_v1("Ctrl+Enter", &key, &modifiers) !=
-      PLAINROOT_TOOLKIT_RESULT_OK)
-    return false;
-  plainroot_toolkit_shortcut_v1 shortcut{};
-  shortcut.struct_size = sizeof(shortcut);
-  shortcut.action_id = "calculate-expression";
-  shortcut.description = _("Calculate the current expression");
-  shortcut.key = key;
-  shortcut.modifiers = modifiers;
-  shortcut.callback = plainroot::calculator::CalculatorUi::evaluate_shortcut;
-  shortcut.user_data = ui;
-  return plainroot_toolkit_application_set_shortcuts_v1(application, &shortcut,
-                                                         1) ==
-         PLAINROOT_TOOLKIT_RESULT_OK;
+bool register_calculator_shortcuts(
+    plainroot_toolkit_window* window,
+    plainroot::calculator::CalculatorUi* ui) {
+  std::array<plainroot_toolkit_shortcut_v1, 64> shortcuts{};
+  std::array<std::string, 64> action_ids{};
+  std::size_t count = 0;
+  const auto add = [&](const char* action_id, uint32_t key,
+                       uint32_t modifiers, uint32_t flags) {
+    auto& shortcut = shortcuts[count];
+    action_ids[count] = action_id;
+    shortcut.struct_size = sizeof(shortcut);
+    shortcut.action_id = action_ids[count].c_str();
+    shortcut.key = key;
+    shortcut.modifiers = modifiers;
+    shortcut.flags = flags;
+    shortcut.callback = plainroot::calculator::CalculatorUi::keyboard_shortcut;
+    shortcut.user_data = ui;
+    ++count;
+  };
+  const uint32_t captured =
+      PLAINROOT_TOOLKIT_SHORTCUT_CAPTURE_PRINTABLE |
+      PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT;
+  const auto add_printable = [&](const char* id, uint32_t key,
+                                 uint32_t modifiers = 0) {
+    add(id, key, modifiers, captured);
+  };
+
+  for (uint32_t digit = 0; digit < 10; ++digit) {
+    const char ascii_id[] = {'d', 'i', 'g', 'i', 't', '-',
+                             static_cast<char>('0' + digit), '\0'};
+    const char arabic_id[] = {'a', 'r', 'a', 'b', 'i', 'c', '-', 'd', 'i',
+                              'g', 'i', 't', '-',
+                              static_cast<char>('0' + digit), '\0'};
+    const char persian_id[] = {'p', 'e', 'r', 's', 'i', 'a', 'n', '-', 'd',
+                               'i', 'g', 'i', 't', '-',
+                               static_cast<char>('0' + digit), '\0'};
+    add_printable(ascii_id, '0' + digit);
+    add_printable(arabic_id, 0x0660 + digit);
+    add_printable(persian_id, 0x06f0 + digit);
+  }
+
+  add_printable("decimal-point", '.');
+  add_printable("decimal-comma", ',');
+  add_printable("add-plain", '+');
+  add_printable("add-shifted", '+', PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
+  add_printable("subtract", '-');
+  add_printable("multiply-plain", '*');
+  add_printable("multiply-shifted", '*', PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
+  add_printable("multiply-x", 'x');
+  add_printable("multiply-symbol", 0x00d7);
+  add_printable("divide", '/');
+  add_printable("divide-symbol", 0x00f7);
+  add_printable("subtract-symbol", 0x2212);
+  add_printable("open-parenthesis", '(');
+  add_printable("open-parenthesis-shifted", '(',
+                PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
+  add_printable("close-parenthesis", ')');
+  add_printable("close-parenthesis-shifted", ')',
+                PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
+  add_printable("calculate-equals", '=');
+  add_printable("calculate-equals-shifted", '=',
+                PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
+  add_printable("clear-lowercase", 'c');
+  add_printable("clear-uppercase", 'c', PLAINROOT_TOOLKIT_SHORTCUT_SHIFT);
+  add("clear-escape", PLAINROOT_TOOLKIT_KEY_ESCAPE, 0, 0);
+  add("erase-backspace", PLAINROOT_TOOLKIT_KEY_BACKSPACE, 0,
+      PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT);
+  add("erase-delete", PLAINROOT_TOOLKIT_KEY_DELETE, 0,
+      PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT);
+  add("calculate-enter", PLAINROOT_TOOLKIT_KEY_ENTER, 0, 0);
+  add("calculate-ctrl-enter", PLAINROOT_TOOLKIT_KEY_ENTER,
+      PLAINROOT_TOOLKIT_SHORTCUT_CONTROL, 0);
+
+  return plainroot_toolkit_window_set_shortcuts_v1(
+             window, shortcuts.data(), count) == PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
 }  // namespace
@@ -135,9 +192,9 @@ int main(int argc, char** argv) {
     plainroot_toolkit_application_destroy(application);
     return 1;
   }
-  if (!register_calculate_shortcut(application, &ui)) {
+  if (!register_calculator_shortcuts(window, &ui)) {
     std::fprintf(stderr, "plainroot-calculator: %s\n",
-                 _("Unable to register the calculation shortcut."));
+                 _("Unable to register calculator keyboard shortcuts."));
     (void)plainroot_toolkit_window_destroy(window);
     plainroot_toolkit_application_destroy(application);
     return 1;
