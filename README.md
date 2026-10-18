@@ -7,12 +7,12 @@ field or use the on-screen keypad, then press **Enter**, **=**, or
 **Ctrl+Enter** to calculate. The expression and result stay together in the
 display.
 
-The **Basic** view contains the number and arithmetic keys. **Scientific** adds
-trigonometry, logarithms, powers, constants, factorial, percent, and memory
-controls. Trigonometry starts in degrees; the angle button switches to radians.
-**History** keeps the latest 12 successful calculations and lets you recall an
-expression. Memory can store a result, add to or subtract from it, and insert it
-back into the expression.
+The calculator keeps its controls together in one view. The number and basic
+arithmetic keypad stays on the right, while advanced functions, angle units,
+memory, and the latest 12 calculations stay in the scrollable panel on the left.
+Trigonometry starts in degrees; the angle button switches to radians. Select a
+history entry to recall its expression. Memory can store a result, add to or
+subtract from it, and insert it back into the expression.
 
 The keypad uses a period as its decimal separator in every interface language.
 Expressions can also use libqalculate functions and unit conversion syntax, for

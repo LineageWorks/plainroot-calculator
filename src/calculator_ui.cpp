@@ -45,11 +45,12 @@ bool CalculatorUi::initialize(const std::string& font_path,
 
   plainroot_ui_context_options_v1 base{};
   base.struct_size = sizeof(base);
-  base.text_direction =
+  text_direction_ =
       plainroot_i18n_get_layout_direction_for_tag_v1(language_tag) ==
               PLAINROOT_I18N_LAYOUT_DIRECTION_RTL
           ? PLAINROOT_UI_TEXT_RTL
           : PLAINROOT_UI_TEXT_LTR;
+  base.text_direction = text_direction_;
   base.language = language_tag;
   plainroot_ui_context_options_v2 v2{};
   v2.struct_size = sizeof(v2);

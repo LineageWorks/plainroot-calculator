@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 21:11+0300\n"
+"POT-Creation-Date: 2026-10-18 21:19+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Arabic\n"
@@ -49,7 +49,7 @@ msgstr "أدخل تعبيرًا أولًا."
 msgid "No result was produced."
 msgstr "لم يتم إنتاج نتيجة."
 
-#: src/calculator_ui.cpp:43
+#: src/calculator_ui.cpp:42
 msgid "Unable to load the default Material theme."
 msgstr "تعذّر تحميل سمة Material الافتراضية."
 
@@ -103,39 +103,39 @@ msgstr "تم مسح السجل."
 msgid "Calculation recalled."
 msgstr "تم استرجاع العملية الحسابية."
 
-#: src/calculator_ui.cpp:246 src/calculator_ui.cpp:247
+#: src/calculator_ui.cpp:246
 msgid "Calculation failed."
 msgstr "فشلت عملية الحساب."
 
-#: src/calculator_ui.cpp:257
+#: src/calculator_ui.cpp:256
 msgid "Calculation complete."
 msgstr "اكتمل الحساب."
 
-#: src/calculator_ui.cpp:281 src/calculator_ui.cpp:353
+#: src/calculator_ui.cpp:280 src/calculator_ui.cpp:352
 msgid "Ready to calculate."
 msgstr "جاهز للحساب."
 
-#: src/calculator_ui.cpp:328 src/calculator_ui_layout.cpp:311
+#: src/calculator_ui.cpp:327 src/calculator_ui_layout.cpp:320
 msgid "Degrees"
 msgstr "درجات"
 
-#: src/calculator_ui.cpp:329
+#: src/calculator_ui.cpp:328
 msgid "Radians"
 msgstr "راديان"
 
-#: src/calculator_ui.cpp:331
+#: src/calculator_ui.cpp:330
 msgid "Switch to radians"
 msgstr "التبديل إلى الراديان"
 
-#: src/calculator_ui.cpp:332
+#: src/calculator_ui.cpp:331
 msgid "Switch to degrees"
 msgstr "التبديل إلى الدرجات"
 
-#: src/calculator_ui.cpp:343
+#: src/calculator_ui.cpp:342 src/calculator_ui_layout.cpp:334
 msgid "Memory"
 msgstr "الذاكرة"
 
-#: src/calculator_ui.cpp:344 src/calculator_ui_layout.cpp:332
+#: src/calculator_ui.cpp:343 src/calculator_ui_layout.cpp:344
 msgid "Memory is empty"
 msgstr "الذاكرة فارغة"
 
@@ -272,7 +272,7 @@ msgid "Store result in memory"
 msgstr "حفظ النتيجة في الذاكرة"
 
 #: src/calculator_ui_layout.cpp:182 src/calculator_ui_layout.cpp:195
-#: src/calculator_ui_layout.cpp:277
+#: src/calculator_ui_layout.cpp:256
 msgid "Unable to assemble the calculator interface."
 msgstr "تعذّر تركيب واجهة الآلة الحاسبة."
 
@@ -288,24 +288,36 @@ msgstr "التعبير الحسابي"
 msgid "Result"
 msgstr "النتيجة"
 
-#: src/calculator_ui_layout.cpp:340
+#: src/calculator_ui_layout.cpp:300
+msgid "Advanced functions"
+msgstr "الدوال المتقدمة"
+
+#: src/calculator_ui_layout.cpp:354
+msgid "History"
+msgstr "السجل"
+
+#: src/calculator_ui_layout.cpp:360
 msgid "Clear history"
 msgstr "مسح السجل"
 
-#: src/calculator_ui_layout.cpp:345
+#: src/calculator_ui_layout.cpp:365
 msgid "No calculations yet."
 msgstr "لا توجد حسابات بعد."
 
-#: src/calculator_ui_layout.cpp:375
+#: src/calculator_ui_layout.cpp:396
 msgid "Recall this calculation"
 msgstr "استرجاع هذه العملية الحسابية"
 
-#: src/calculator_ui_layout.cpp:383
+#: src/calculator_ui_layout.cpp:403
+msgid "Basic keypad"
+msgstr "لوحة الأرقام الأساسية"
+
+#: src/calculator_ui_layout.cpp:419
 msgid ""
 "Type an expression or use the keypad. Enter or = calculates; Escape clears."
 msgstr "أدخل تعبيراً أو استخدم لوحة الأزرار. يحسب Enter أو =؛ ويمسح Escape."
 
-#: src/calculator_ui_layout.cpp:391
+#: src/calculator_ui_layout.cpp:427
 msgid "Unable to set the calculator interface as window content."
 msgstr "تعذّر تعيين واجهة الآلة الحاسبة محتوىً للنافذة."
 

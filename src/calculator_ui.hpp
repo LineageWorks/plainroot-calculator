@@ -94,7 +94,7 @@ class CalculatorUi final {
   plainroot_ui_widget* angle_button_ = nullptr;
   plainroot_ui_widget* memory_status_ = nullptr;
   plainroot_ui_widget* history_empty_label_ = nullptr;
-  plainroot_ui_widget* tabs_ = nullptr;
+  std::uint32_t text_direction_ = PLAINROOT_UI_TEXT_LTR;
   std::array<plainroot_ui_widget*, 12> history_rows_{};
   std::array<plainroot_ui_widget*, 12> history_items_{};
   std::array<KeyBinding, 96> key_bindings_{};

@@ -119,10 +119,10 @@ int main(int argc, char** argv) {
   window_options.struct_size = sizeof(window_options);
   window_options.title = _("Calculator");
   window_options.app_id = "org.plainroot.Calculator";
-  window_options.initial_width = 620;
+  window_options.initial_width = 980;
   window_options.initial_height = 820;
-  window_options.minimum_width = 440;
-  window_options.minimum_height = 620;
+  window_options.minimum_width = 780;
+  window_options.minimum_height = 680;
   window_options.ui_context = ui.context();
   if (plainroot_ui_context_theme_color_v3(
           ui.context(), PLAINROOT_UI_COLOR_SURFACE_V3,

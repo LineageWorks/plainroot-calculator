@@ -240,27 +240,6 @@ bool CalculatorUi::build(std::string* error) {
       !append(display_content, result_display_, error))
     return false;
 
-  tabs_ = plainroot_ui_tabs_create_v1(context_, 1.0F);
-  if (tabs_ == nullptr || !append(content, tabs_, error)) return false;
-
-  const auto create_page = [this, error](const char* label) {
-    const auto* translated = _(label);
-    auto* page = plainroot_ui_tab_create_v1(
-        context_, translated, length(translated));
-    auto* scroll = plainroot_ui_scroll_area_create_v1(
-        context_, 0.0F, 0.0F, 1.0F);
-    auto* page_padding = plainroot_ui_padding_create_v1(
-        context_, 4.0F, 12.0F, 4.0F, 8.0F, 1.0F);
-    auto* page_content = plainroot_ui_box_create_v1(
-        context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-    if (page == nullptr || scroll == nullptr || page_padding == nullptr ||
-        page_content == nullptr || !append(page, scroll, error) ||
-        !append(scroll, page_padding, error) ||
-        !append(page_padding, page_content, error) || !append(tabs_, page, error))
-      return static_cast<plainroot_ui_widget*>(nullptr);
-    return page_content;
-  };
-
   const auto add_keypad = [this, error](plainroot_ui_widget* parent,
                                         const KeySpec* keys,
                                         std::size_t key_count,
@@ -298,12 +277,42 @@ bool CalculatorUi::build(std::string* error) {
     return true;
   };
 
-  auto* basic_content = create_page("Basic");
-  auto* scientific_content = create_page("Scientific");
-  auto* history_content = create_page("History");
-  if (basic_content == nullptr || scientific_content == nullptr ||
-      history_content == nullptr ||
-      !add_keypad(basic_content, kBasicKeys, std::size(kBasicKeys), 4))
+  // Fix the physical column order even for RTL locales. Each column restores
+  // the active language direction for its own headings and supporting text.
+  auto* columns = plainroot_ui_split_pane_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 0.52F, 330.0F, 360.0F, 12.0F,
+      1.0F);
+  auto* advanced_card = plainroot_ui_card_create_v1(
+      context_, PLAINROOT_UI_CARD_FILLED, 1.0F);
+  auto* basic_card = plainroot_ui_card_create_v1(
+      context_, PLAINROOT_UI_CARD_FILLED, 1.0F);
+  if (columns == nullptr || advanced_card == nullptr || basic_card == nullptr ||
+      plainroot_ui_widget_set_text_direction_v1(
+          columns, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_text_direction_v1(
+          advanced_card, text_direction_) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_text_direction_v1(
+          basic_card, text_direction_) != PLAINROOT_UI_RESULT_OK ||
+      !append(content, columns, error) || !append(columns, advanced_card, error) ||
+      !append(columns, basic_card, error))
+    return false;
+
+  const char* advanced_heading = _("Advanced functions");
+  auto* advanced_title = plainroot_ui_label_create_v1(
+      context_, advanced_heading, length(advanced_heading),
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto* advanced_scroll = plainroot_ui_scroll_area_create_v1(
+      context_, 0.0F, 0.0F, 1.0F);
+  auto* advanced_padding = plainroot_ui_padding_create_v1(
+      context_, 12.0F, 8.0F, 12.0F, 12.0F, 1.0F);
+  auto* advanced_content = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  if (advanced_title == nullptr || advanced_scroll == nullptr ||
+      advanced_padding == nullptr || advanced_content == nullptr ||
+      !append(advanced_card, advanced_title, error) ||
+      !append(advanced_card, advanced_scroll, error) ||
+      !append(advanced_scroll, advanced_padding, error) ||
+      !append(advanced_padding, advanced_content, error))
     return false;
 
   auto& angle_binding = key_bindings_[key_binding_count_++];
@@ -319,22 +328,33 @@ bool CalculatorUi::build(std::string* error) {
       plainroot_ui_widget_set_accessible_name_v1(
           angle_button_, angle_label, length(angle_label)) !=
           PLAINROOT_UI_RESULT_OK ||
-      !append(scientific_content, angle_button_, error) ||
-      !add_keypad(scientific_content, kMemoryKeys,
-                  std::size(kMemoryKeys), 5) ||
-      !add_keypad(scientific_content, kScientificKeys,
-                  std::size(kScientificKeys), 6) ||
-      !add_keypad(scientific_content, kBasicKeys,
-                  std::size(kBasicKeys), 4))
+      !append(advanced_content, angle_button_, error))
+    return false;
+
+  const char* memory_heading = _("Memory");
+  auto* memory_title = plainroot_ui_label_create_v1(
+      context_, memory_heading, length(memory_heading),
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  if (memory_title == nullptr || !append(advanced_content, memory_title, error) ||
+      !add_keypad(advanced_content, kMemoryKeys,
+                  std::size(kMemoryKeys), 3))
     return false;
 
   memory_status_ = plainroot_ui_label_create_v1(
       context_, _("Memory is empty"), length(_("Memory is empty")),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (memory_status_ == nullptr ||
-      !append(scientific_content, memory_status_, error))
+      !append(advanced_content, memory_status_, error))
     return false;
 
+  if (!add_keypad(advanced_content, kScientificKeys,
+                  std::size(kScientificKeys), 4))
+    return false;
+
+  const char* history_heading = _("History");
+  auto* history_title = plainroot_ui_label_create_v1(
+      context_, history_heading, length(history_heading),
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
   auto& history_clear_binding = key_bindings_[key_binding_count_++];
   history_clear_binding = {this, nullptr, nullptr, KeyAction::history_clear};
   const char* clear_history = _("Clear history");
@@ -345,14 +365,15 @@ bool CalculatorUi::build(std::string* error) {
       context_, _("No calculations yet."), length(_("No calculations yet.")),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   auto* history_list = plainroot_ui_list_create_v1(context_, 0.0F);
-  if (clear_history_button == nullptr || history_empty_label_ == nullptr ||
-      history_list == nullptr ||
+  if (history_title == nullptr || clear_history_button == nullptr ||
+      history_empty_label_ == nullptr || history_list == nullptr ||
       plainroot_ui_button_set_style_v1(
           clear_history_button, PLAINROOT_UI_BUTTON_STYLE_TEXT) !=
           PLAINROOT_UI_RESULT_OK ||
-      !append(history_content, clear_history_button, error) ||
-      !append(history_content, history_empty_label_, error) ||
-      !append(history_content, history_list, error))
+      !append(advanced_content, history_title, error) ||
+      !append(advanced_content, clear_history_button, error) ||
+      !append(advanced_content, history_empty_label_, error) ||
+      !append(advanced_content, history_list, error))
     return false;
 
   for (std::size_t row = 0; row < history_rows_.size(); ++row) {
@@ -378,6 +399,21 @@ bool CalculatorUi::build(std::string* error) {
         PLAINROOT_UI_RESULT_OK)
       return false;
   }
+
+  const char* basic_heading = _("Basic keypad");
+  auto* basic_title = plainroot_ui_label_create_v1(
+      context_, basic_heading, length(basic_heading),
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto* basic_padding = plainroot_ui_padding_create_v1(
+      context_, 12.0F, 8.0F, 12.0F, 12.0F, 1.0F);
+  auto* basic_content = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  if (basic_title == nullptr || basic_padding == nullptr ||
+      basic_content == nullptr || !append(basic_card, basic_title, error) ||
+      !append(basic_card, basic_padding, error) ||
+      !append(basic_padding, basic_content, error) ||
+      !add_keypad(basic_content, kBasicKeys, std::size(kBasicKeys), 4))
+    return false;
 
   const char* help = _(
       "Type an expression or use the keypad. Enter or = calculates; Escape clears.");
