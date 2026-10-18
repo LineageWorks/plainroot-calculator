@@ -37,25 +37,24 @@ class CalculatorUi final {
 
  private:
   static void key_activated(void* user_data, plainroot_ui_widget* button);
-  static void expression_changed(void* user_data,
-                                 plainroot_ui_widget* text_field);
   void activate(const KeyBinding& binding);
   bool build(std::string* error);
   bool append(plainroot_ui_widget* parent, plainroot_ui_widget* child,
               std::string* error);
-  bool add_label(plainroot_ui_widget* parent, const char* text,
-                 std::uint32_t color_role, std::uint32_t typography,
-                 std::string* error);
   void calculate();
   void set_status(const char* message);
+  void set_expression_display();
+  void set_result_display(const char* text, std::uint32_t text_length);
 
   CalculatorEngine* engine_ = nullptr;
   plainroot_ui_context* context_ = nullptr;
   plainroot_toolkit_app_bar* app_bar_ = nullptr;
-  plainroot_ui_widget* expression_field_ = nullptr;
-  plainroot_ui_widget* expression_form_ = nullptr;
-  plainroot_ui_widget* result_label_ = nullptr;
+  plainroot_ui_widget* expression_display_ = nullptr;
+  plainroot_ui_widget* result_display_ = nullptr;
   plainroot_ui_widget* status_label_ = nullptr;
+  std::string expression_;
+  std::string last_result_;
+  bool result_shown_ = false;
   std::array<KeyBinding, 20> key_bindings_{};
   std::size_t key_binding_count_ = 0;
 };

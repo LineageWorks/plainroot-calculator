@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 20:00+0300\n"
+"POT-Creation-Date: 2026-10-18 20:44+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: German\n"
@@ -12,101 +12,131 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: src/main.cpp:23
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "Aufruf: plainroot-calculator [--font SCHRIFT_PFAD]"
 
+#: src/main.cpp:35
 msgid "Calculate the current expression"
 msgstr "Aktuellen Ausdruck berechnen"
 
+#: src/main.cpp:112 src/calculator_ui.cpp:160
 msgid "Calculator"
 msgstr "Rechner"
 
+#: src/main.cpp:123
 msgid "Unable to read the calculator theme."
 msgstr "Das Rechnerdesign kann nicht gelesen werden."
 
+#: src/main.cpp:140
 msgid "Unable to register the calculation shortcut."
 msgstr "Die Tastenkombination zum Berechnen kann nicht eingerichtet werden."
 
+#: src/calculator_engine.cpp:25
 msgid "Not enough memory to initialize the calculator."
 msgstr "Nicht genügend Arbeitsspeicher zum Starten des Rechners."
 
+#: src/calculator_engine.cpp:32
 msgid "Unable to load calculator definitions."
 msgstr "Die Rechnerdefinitionen können nicht geladen werden."
 
+#: src/calculator_engine.cpp:44
 msgid "The calculator is not initialized."
 msgstr "Der Rechner wurde nicht initialisiert."
 
+#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:277
 msgid "Enter an expression first."
 msgstr "Gib zuerst einen Ausdruck ein."
 
+#: src/calculator_engine.cpp:64
 msgid "No result was produced."
 msgstr "Es wurde kein Ergebnis berechnet."
 
+#: src/calculator_ui.cpp:26
 msgid "Clear expression"
 msgstr "Ausdruck löschen"
 
+#: src/calculator_ui.cpp:27
 msgid "Open parenthesis"
 msgstr "Klammer öffnen"
 
+#: src/calculator_ui.cpp:28
 msgid "Close parenthesis"
 msgstr "Klammer schließen"
 
+#: src/calculator_ui.cpp:29
 msgid "Divide"
 msgstr "Dividieren"
 
+#: src/calculator_ui.cpp:30
 msgid "Multiply"
 msgstr "Multiplizieren"
 
+#: src/calculator_ui.cpp:31
 msgid "Subtract"
 msgstr "Subtrahieren"
 
+#: src/calculator_ui.cpp:32
 msgid "Add"
 msgstr "Addieren"
 
+#: src/calculator_ui.cpp:33
 msgid "Decimal point"
 msgstr "Dezimalpunkt"
 
+#: src/calculator_ui.cpp:35
 msgid "Delete last character"
 msgstr "Letztes Zeichen löschen"
 
+#: src/calculator_ui.cpp:36
 msgid "Calculate"
 msgstr "Berechnen"
 
-msgid "Expression"
-msgstr "Ausdruck"
-
-msgid "Type an expression, such as 5 km to miles"
-msgstr "Gib einen Ausdruck ein, zum Beispiel 5 km to miles"
-
-msgid "Result"
-msgstr "Ergebnis"
-
-msgid "Type an expression, then press Ctrl+Enter or select Calculate."
-msgstr "Gib einen Ausdruck ein und drücke dann Strg+Eingabetaste oder wähle Berechnen."
-
-msgid "Ready to calculate."
-msgstr "Bereit zum Berechnen."
-
-msgid "Could not calculate this expression. Check its syntax."
-msgstr "Dieser Ausdruck konnte nicht berechnet werden. Prüfe die Schreibweise."
-
-msgid "Calculation failed."
-msgstr "Die Berechnung ist fehlgeschlagen."
-
-msgid "Calculation complete."
-msgstr "Berechnung abgeschlossen."
-
+#: src/calculator_ui.cpp:106
 msgid "Unable to load the default Material theme."
 msgstr "Das Material-Standarddesign kann nicht geladen werden."
 
+#: src/calculator_ui.cpp:134
 msgid "Unable to resolve system fonts for the active language."
 msgstr "Systemschriften für die aktive Sprache können nicht ermittelt werden."
 
+#: src/calculator_ui.cpp:144
 msgid "Unable to create the calculator interface."
 msgstr "Die Rechneroberfläche kann nicht erstellt werden."
 
+#: src/calculator_ui.cpp:155 src/calculator_ui.cpp:168
 msgid "Unable to assemble the calculator interface."
 msgstr "Die Rechneroberfläche kann nicht zusammengesetzt werden."
 
+#: src/calculator_ui.cpp:223 src/calculator_ui.cpp:224
+msgid "Enter an expression with the keypad, then calculate."
+msgstr "Gib einen Ausdruck über das Tastenfeld ein und berechne ihn anschließend."
+
+#: src/calculator_ui.cpp:229
 msgid "Unable to set the calculator interface as window content."
 msgstr "Die Rechneroberfläche kann nicht als Fensterinhalt festgelegt werden."
+
+#: src/calculator_ui.cpp:272
+msgid "Ready to calculate."
+msgstr "Bereit zum Berechnen."
+
+#: src/calculator_ui.cpp:284
+msgid "Calculation failed."
+msgstr "Die Berechnung ist fehlgeschlagen."
+
+#: src/calculator_ui.cpp:290
+msgid "Calculation complete."
+msgstr "Berechnung abgeschlossen."
+
+#~ msgid "Expression"
+#~ msgstr "Ausdruck"
+
+#~ msgid "Type an expression, such as 5 km to miles"
+#~ msgstr "Gib einen Ausdruck ein, zum Beispiel 5 km to miles"
+
+#~ msgid "Result"
+#~ msgstr "Ergebnis"
+
+#~ msgid "Could not calculate this expression. Check its syntax."
+#~ msgstr ""
+#~ "Dieser Ausdruck konnte nicht berechnet werden. Prüfe die Schreibweise."

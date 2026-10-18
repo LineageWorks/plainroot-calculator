@@ -2,12 +2,11 @@
 
 Plainroot Calculator is a keyboard-friendly desktop calculator built with
 Plainroot Toolkit and [libqalculate](https://github.com/Qalculate/libqalculate).
-It evaluates libqalculate expressions, including functions, arbitrary
-precision values, and unit conversions. Type expressions directly or use the
-on-screen keypad. Press **Ctrl+Enter** to calculate.
+It evaluates expressions with libqalculate. Build expressions with the
+on-screen keypad, then press **=** or **Ctrl+Enter** to calculate. The display
+shows the current expression and its result together.
 
 The keypad uses a period as its decimal separator in every interface language.
-For example, enter `5 km to miles` for a unit conversion.
 
 The application is localized in English, German, Russian, Arabic, and Hebrew.
 The interface uses Material 3 semantic color roles and follows locale text

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 20:00+0300\n"
+"POT-Creation-Date: 2026-10-18 20:44+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Russian\n"
@@ -10,103 +10,134 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
+#: src/main.cpp:23
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "Использование: plainroot-calculator [--font ПУТЬ_К_ШРИФТУ]"
 
+#: src/main.cpp:35
 msgid "Calculate the current expression"
 msgstr "Вычислить текущее выражение"
 
+#: src/main.cpp:112 src/calculator_ui.cpp:160
 msgid "Calculator"
 msgstr "Калькулятор"
 
+#: src/main.cpp:123
 msgid "Unable to read the calculator theme."
 msgstr "Не удалось прочитать тему калькулятора."
 
+#: src/main.cpp:140
 msgid "Unable to register the calculation shortcut."
 msgstr "Не удалось назначить сочетание клавиш для вычисления."
 
+#: src/calculator_engine.cpp:25
 msgid "Not enough memory to initialize the calculator."
 msgstr "Недостаточно памяти для запуска калькулятора."
 
+#: src/calculator_engine.cpp:32
 msgid "Unable to load calculator definitions."
 msgstr "Не удалось загрузить определения калькулятора."
 
+#: src/calculator_engine.cpp:44
 msgid "The calculator is not initialized."
 msgstr "Калькулятор не инициализирован."
 
+#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:277
 msgid "Enter an expression first."
 msgstr "Сначала введите выражение."
 
+#: src/calculator_engine.cpp:64
 msgid "No result was produced."
 msgstr "Результат не получен."
 
+#: src/calculator_ui.cpp:26
 msgid "Clear expression"
 msgstr "Очистить выражение"
 
+#: src/calculator_ui.cpp:27
 msgid "Open parenthesis"
 msgstr "Открывающая скобка"
 
+#: src/calculator_ui.cpp:28
 msgid "Close parenthesis"
 msgstr "Закрывающая скобка"
 
+#: src/calculator_ui.cpp:29
 msgid "Divide"
 msgstr "Деление"
 
+#: src/calculator_ui.cpp:30
 msgid "Multiply"
 msgstr "Умножение"
 
+#: src/calculator_ui.cpp:31
 msgid "Subtract"
 msgstr "Вычитание"
 
+#: src/calculator_ui.cpp:32
 msgid "Add"
 msgstr "Сложение"
 
+#: src/calculator_ui.cpp:33
 msgid "Decimal point"
 msgstr "Десятичная точка"
 
+#: src/calculator_ui.cpp:35
 msgid "Delete last character"
 msgstr "Удалить последний символ"
 
+#: src/calculator_ui.cpp:36
 msgid "Calculate"
 msgstr "Вычислить"
 
-msgid "Expression"
-msgstr "Выражение"
-
-msgid "Type an expression, such as 5 km to miles"
-msgstr "Введите выражение, например 5 km to miles"
-
-msgid "Result"
-msgstr "Результат"
-
-msgid "Type an expression, then press Ctrl+Enter or select Calculate."
-msgstr "Введите выражение, затем нажмите Ctrl+Enter или выберите «Вычислить»."
-
-msgid "Ready to calculate."
-msgstr "Готов к вычислению."
-
-msgid "Could not calculate this expression. Check its syntax."
-msgstr "Не удалось вычислить выражение. Проверьте его синтаксис."
-
-msgid "Calculation failed."
-msgstr "Не удалось выполнить вычисление."
-
-msgid "Calculation complete."
-msgstr "Вычисление завершено."
-
+#: src/calculator_ui.cpp:106
 msgid "Unable to load the default Material theme."
 msgstr "Не удалось загрузить стандартную тему Material."
 
+#: src/calculator_ui.cpp:134
 msgid "Unable to resolve system fonts for the active language."
 msgstr "Не удалось подобрать системные шрифты для выбранного языка."
 
+#: src/calculator_ui.cpp:144
 msgid "Unable to create the calculator interface."
 msgstr "Не удалось создать интерфейс калькулятора."
 
+#: src/calculator_ui.cpp:155 src/calculator_ui.cpp:168
 msgid "Unable to assemble the calculator interface."
 msgstr "Не удалось собрать интерфейс калькулятора."
 
+#: src/calculator_ui.cpp:223 src/calculator_ui.cpp:224
+msgid "Enter an expression with the keypad, then calculate."
+msgstr "Введите выражение с помощью клавиатуры калькулятора, затем выполните вычисление."
+
+#: src/calculator_ui.cpp:229
 msgid "Unable to set the calculator interface as window content."
-msgstr "Не удалось установить интерфейс калькулятора в качестве содержимого окна."
+msgstr ""
+"Не удалось установить интерфейс калькулятора в качестве содержимого окна."
+
+#: src/calculator_ui.cpp:272
+msgid "Ready to calculate."
+msgstr "Готов к вычислению."
+
+#: src/calculator_ui.cpp:284
+msgid "Calculation failed."
+msgstr "Не удалось выполнить вычисление."
+
+#: src/calculator_ui.cpp:290
+msgid "Calculation complete."
+msgstr "Вычисление завершено."
+
+#~ msgid "Expression"
+#~ msgstr "Выражение"
+
+#~ msgid "Type an expression, such as 5 km to miles"
+#~ msgstr "Введите выражение, например 5 km to miles"
+
+#~ msgid "Result"
+#~ msgstr "Результат"
+
+#~ msgid "Could not calculate this expression. Check its syntax."
+#~ msgstr "Не удалось вычислить выражение. Проверьте его синтаксис."

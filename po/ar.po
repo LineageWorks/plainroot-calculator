@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 20:00+0300\n"
+"POT-Creation-Date: 2026-10-18 20:44+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Arabic\n"
@@ -10,103 +10,133 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
+"&& n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
 
+#: src/main.cpp:23
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "الاستخدام: plainroot-calculator [--font مسار_الخط]"
 
+#: src/main.cpp:35
 msgid "Calculate the current expression"
 msgstr "احسب التعبير الحالي"
 
+#: src/main.cpp:112 src/calculator_ui.cpp:160
 msgid "Calculator"
 msgstr "آلة حاسبة"
 
+#: src/main.cpp:123
 msgid "Unable to read the calculator theme."
 msgstr "تعذّرت قراءة سمة الآلة الحاسبة."
 
+#: src/main.cpp:140
 msgid "Unable to register the calculation shortcut."
 msgstr "تعذّر إعداد اختصار لوحة المفاتيح للحساب."
 
+#: src/calculator_engine.cpp:25
 msgid "Not enough memory to initialize the calculator."
 msgstr "لا توجد ذاكرة كافية لتهيئة الآلة الحاسبة."
 
+#: src/calculator_engine.cpp:32
 msgid "Unable to load calculator definitions."
 msgstr "تعذّر تحميل تعريفات الآلة الحاسبة."
 
+#: src/calculator_engine.cpp:44
 msgid "The calculator is not initialized."
 msgstr "لم تتم تهيئة الآلة الحاسبة."
 
+#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:277
 msgid "Enter an expression first."
 msgstr "أدخل تعبيرًا أولًا."
 
+#: src/calculator_engine.cpp:64
 msgid "No result was produced."
 msgstr "لم يتم إنتاج نتيجة."
 
+#: src/calculator_ui.cpp:26
 msgid "Clear expression"
 msgstr "امسح التعبير"
 
+#: src/calculator_ui.cpp:27
 msgid "Open parenthesis"
 msgstr "قوس مفتوح"
 
+#: src/calculator_ui.cpp:28
 msgid "Close parenthesis"
 msgstr "قوس مغلق"
 
+#: src/calculator_ui.cpp:29
 msgid "Divide"
 msgstr "قسمة"
 
+#: src/calculator_ui.cpp:30
 msgid "Multiply"
 msgstr "ضرب"
 
+#: src/calculator_ui.cpp:31
 msgid "Subtract"
 msgstr "طرح"
 
+#: src/calculator_ui.cpp:32
 msgid "Add"
 msgstr "جمع"
 
+#: src/calculator_ui.cpp:33
 msgid "Decimal point"
 msgstr "فاصلة عشرية"
 
+#: src/calculator_ui.cpp:35
 msgid "Delete last character"
 msgstr "احذف الحرف الأخير"
 
+#: src/calculator_ui.cpp:36
 msgid "Calculate"
 msgstr "احسب"
 
-msgid "Expression"
-msgstr "التعبير"
-
-msgid "Type an expression, such as 5 km to miles"
-msgstr "اكتب تعبيرًا، مثل 5 km to miles"
-
-msgid "Result"
-msgstr "النتيجة"
-
-msgid "Type an expression, then press Ctrl+Enter or select Calculate."
-msgstr "اكتب تعبيرًا، ثم اضغط Ctrl+Enter أو اختر «احسب»."
-
-msgid "Ready to calculate."
-msgstr "جاهز للحساب."
-
-msgid "Could not calculate this expression. Check its syntax."
-msgstr "تعذّر حساب هذا التعبير. تحقّق من صياغته."
-
-msgid "Calculation failed."
-msgstr "فشلت عملية الحساب."
-
-msgid "Calculation complete."
-msgstr "اكتمل الحساب."
-
+#: src/calculator_ui.cpp:106
 msgid "Unable to load the default Material theme."
 msgstr "تعذّر تحميل سمة Material الافتراضية."
 
+#: src/calculator_ui.cpp:134
 msgid "Unable to resolve system fonts for the active language."
 msgstr "تعذّر العثور على خطوط النظام المناسبة للغة الحالية."
 
+#: src/calculator_ui.cpp:144
 msgid "Unable to create the calculator interface."
 msgstr "تعذّر إنشاء واجهة الآلة الحاسبة."
 
+#: src/calculator_ui.cpp:155 src/calculator_ui.cpp:168
 msgid "Unable to assemble the calculator interface."
 msgstr "تعذّر تركيب واجهة الآلة الحاسبة."
 
+#: src/calculator_ui.cpp:223 src/calculator_ui.cpp:224
+msgid "Enter an expression with the keypad, then calculate."
+msgstr "أدخل تعبيرًا باستخدام لوحة الأرقام، ثم احسبه."
+
+#: src/calculator_ui.cpp:229
 msgid "Unable to set the calculator interface as window content."
 msgstr "تعذّر تعيين واجهة الآلة الحاسبة محتوىً للنافذة."
+
+#: src/calculator_ui.cpp:272
+msgid "Ready to calculate."
+msgstr "جاهز للحساب."
+
+#: src/calculator_ui.cpp:284
+msgid "Calculation failed."
+msgstr "فشلت عملية الحساب."
+
+#: src/calculator_ui.cpp:290
+msgid "Calculation complete."
+msgstr "اكتمل الحساب."
+
+#~ msgid "Expression"
+#~ msgstr "التعبير"
+
+#~ msgid "Type an expression, such as 5 km to miles"
+#~ msgstr "اكتب تعبيرًا، مثل 5 km to miles"
+
+#~ msgid "Result"
+#~ msgstr "النتيجة"
+
+#~ msgid "Could not calculate this expression. Check its syntax."
+#~ msgstr "تعذّر حساب هذا التعبير. تحقّق من صياغته."

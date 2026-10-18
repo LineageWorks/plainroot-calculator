@@ -156,20 +156,6 @@ bool CalculatorUi::append(plainroot_ui_widget* parent,
   return false;
 }
 
-bool CalculatorUi::add_label(plainroot_ui_widget* parent, const char* text,
-                             std::uint32_t color_role,
-                             std::uint32_t typography, std::string* error) {
-  auto* label = plainroot_ui_label_create_v1(
-      context_, text, length(text), color_role, 0.0F);
-  if (label == nullptr ||
-      plainroot_ui_label_set_typography_v1(label, typography) !=
-          PLAINROOT_UI_RESULT_OK) {
-    set_error(error, _("Unable to assemble the calculator interface."));
-    return false;
-  }
-  return append(parent, label, error);
-}
-
 bool CalculatorUi::build(std::string* error) {
   const char* title = _("Calculator");
   plainroot_toolkit_app_bar_options_v1 app_bar_options{};
@@ -195,38 +181,25 @@ bool CalculatorUi::build(std::string* error) {
       !append(padding, content, error))
     return false;
 
-  const char* expression_label = _("Expression");
-  const char* expression_hint = _("Type an expression, such as 5 km to miles");
-  expression_form_ = plainroot_ui_form_field_create_v1(
-      context_, expression_label, length(expression_label), expression_hint,
-      length(expression_hint), 6.0F, 0.0F);
-  expression_field_ = plainroot_ui_text_field_create_v1(
-      context_, "", 0, expression_hint, length(expression_hint), 4096, 0.0F,
-      expression_changed, this);
-  if (!append(content, expression_form_, error) ||
-      !append(expression_form_, expression_field_, error) ||
-      plainroot_ui_widget_set_accessible_name_v1(
-          expression_field_, expression_label, length(expression_label)) !=
-          PLAINROOT_UI_RESULT_OK)
-    return false;
-
   auto* result_card = plainroot_ui_card_create_v1(
       context_, PLAINROOT_UI_CARD_FILLED, 0.0F);
   auto* result_content = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  expression_display_ = plainroot_ui_label_create_v1(
+      context_, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+  result_display_ = plainroot_ui_label_create_v1(
+      context_, "—", 3, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
   if (!append(content, result_card, error) ||
       !append(result_card, result_content, error) ||
-      !add_label(result_content, _("Result"),
-                 PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3,
-                 PLAINROOT_UI_LABEL_LABEL_LARGE, error))
-    return false;
-  result_label_ = plainroot_ui_label_create_v1(
-      context_, "—", 3, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  if (result_label_ == nullptr ||
+      expression_display_ == nullptr || result_display_ == nullptr ||
       plainroot_ui_label_set_typography_v1(
-          result_label_, PLAINROOT_UI_LABEL_DISPLAY_SMALL) !=
+          expression_display_, PLAINROOT_UI_LABEL_LABEL_LARGE) !=
           PLAINROOT_UI_RESULT_OK ||
-      !append(result_content, result_label_, error))
+      plainroot_ui_label_set_typography_v1(
+          result_display_, PLAINROOT_UI_LABEL_DISPLAY_SMALL) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !append(result_content, expression_display_, error) ||
+      !append(result_content, result_display_, error))
     return false;
 
   auto* keypad = plainroot_ui_grid_create_v1(context_, 4, 10.0F, 10.0F, 0.0F);
@@ -247,8 +220,8 @@ bool CalculatorUi::build(std::string* error) {
   }
 
   status_label_ = plainroot_ui_label_create_v1(
-      context_, _("Type an expression, then press Ctrl+Enter or select Calculate."),
-      length(_("Type an expression, then press Ctrl+Enter or select Calculate.")),
+      context_, _("Enter an expression with the keypad, then calculate."),
+      length(_("Enter an expression with the keypad, then calculate.")),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (status_label_ == nullptr || !append(content, status_label_, error))
     return false;
@@ -265,70 +238,75 @@ void CalculatorUi::key_activated(void* user_data, plainroot_ui_widget*) {
     binding->owner->activate(*binding);
 }
 
-void CalculatorUi::expression_changed(void* user_data, plainroot_ui_widget*) {
-  auto* self = static_cast<CalculatorUi*>(user_data);
-  if (self == nullptr) return;
-  (void)plainroot_ui_form_field_set_error_v1(self->expression_form_, "", 0);
-  (void)plainroot_ui_widget_set_text_v1(self->result_label_, "—", 3);
-  self->set_status(_("Ready to calculate."));
-}
-
 void CalculatorUi::activate(const KeyBinding& binding) {
   if (binding.action == KeyAction::evaluate) {
     calculate();
     return;
   }
-  const char* current = nullptr;
-  std::uint32_t current_length = 0;
-  if (plainroot_ui_text_field_get_text_v1(
-          expression_field_, &current, &current_length) != PLAINROOT_UI_RESULT_OK)
-    return;
-  std::string expression(current, current_length);
   if (binding.action == KeyAction::clear) {
-    expression.clear();
+    expression_.clear();
+    result_shown_ = false;
   } else if (binding.action == KeyAction::erase) {
-    if (!expression.empty()) {
-      std::size_t start = expression.size() - 1;
+    if (!expression_.empty()) {
+      std::size_t start = expression_.size() - 1;
       while (start > 0 &&
-             (static_cast<unsigned char>(expression[start]) & 0xc0) == 0x80)
+             (static_cast<unsigned char>(expression_[start]) & 0xc0) == 0x80)
         --start;
-      expression.erase(start);
+      expression_.erase(start);
     }
+    result_shown_ = false;
   } else if (binding.token != nullptr) {
-    expression += binding.token;
+    const std::string_view token(binding.token);
+    if (result_shown_ && token == ")") return;
+    const bool continues_result = token == "+" || token == "-" ||
+                                  token == "*" ||
+                                  token == "/";
+    if (result_shown_) {
+      expression_ = continues_result ? last_result_ : "";
+    }
+    if (token == "." && expression_.empty()) expression_ = "0";
+    expression_.append(token);
+    result_shown_ = false;
   }
-  (void)plainroot_ui_widget_set_text_v1(
-      expression_field_, expression.data(),
-      static_cast<std::uint32_t>(expression.size()));
-  (void)plainroot_ui_form_field_set_error_v1(expression_form_, "", 0);
-  (void)plainroot_ui_widget_set_text_v1(result_label_, "—", 3);
+  set_expression_display();
+  set_result_display("—", 3);
   set_status(_("Ready to calculate."));
 }
 
 void CalculatorUi::calculate() {
-  const char* text = nullptr;
-  std::uint32_t text_length = 0;
-  if (plainroot_ui_text_field_get_text_v1(
-          expression_field_, &text, &text_length) != PLAINROOT_UI_RESULT_OK)
+  if (expression_.empty()) {
+    set_status(_("Enter an expression first."));
     return;
+  }
   std::string result;
   std::string error;
-  if (!engine_->evaluate(std::string(text, text_length), &result, &error)) {
-    const char* message = _("Could not calculate this expression. Check its syntax.");
-    (void)plainroot_ui_form_field_set_error_v1(
-        expression_form_, message, length(message));
+  if (!engine_->evaluate(expression_, &result, &error)) {
+    set_result_display("—", 3);
     set_status(_("Calculation failed."));
     return;
   }
-  (void)plainroot_ui_widget_set_text_v1(
-      result_label_, result.c_str(), static_cast<std::uint32_t>(result.size()));
-  (void)plainroot_ui_form_field_set_error_v1(expression_form_, "", 0);
+  last_result_ = result;
+  result_shown_ = true;
+  set_result_display(result.c_str(), static_cast<std::uint32_t>(result.size()));
   set_status(_("Calculation complete."));
 }
 
 void CalculatorUi::set_status(const char* message) {
   if (status_label_ != nullptr)
     (void)plainroot_ui_widget_set_text_v1(status_label_, message, length(message));
+}
+
+void CalculatorUi::set_expression_display() {
+  if (expression_display_ != nullptr)
+    (void)plainroot_ui_widget_set_text_v1(
+        expression_display_, expression_.data(),
+        static_cast<std::uint32_t>(expression_.size()));
+}
+
+void CalculatorUi::set_result_display(const char* text,
+                                      std::uint32_t text_length) {
+  if (result_display_ != nullptr)
+    (void)plainroot_ui_widget_set_text_v1(result_display_, text, text_length);
 }
 
 void CalculatorUi::evaluate_shortcut(void* user_data,

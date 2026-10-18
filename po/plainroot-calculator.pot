@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
+# This file is distributed under the same license as the plainroot-calculator package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 20:36+0300\n"
+"POT-Creation-Date: 2026-10-18 20:45+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -25,7 +25,7 @@ msgstr ""
 msgid "Calculate the current expression"
 msgstr ""
 
-#: src/main.cpp:112 src/calculator_ui.cpp:174
+#: src/main.cpp:112 src/calculator_ui.cpp:160
 msgid "Calculator"
 msgstr ""
 
@@ -49,7 +49,7 @@ msgstr ""
 msgid "The calculator is not initialized."
 msgstr ""
 
-#: src/calculator_engine.cpp:48
+#: src/calculator_engine.cpp:48 src/calculator_ui.cpp:278
 msgid "Enter an expression first."
 msgstr ""
 
@@ -109,43 +109,26 @@ msgstr ""
 msgid "Unable to create the calculator interface."
 msgstr ""
 
-#: src/calculator_ui.cpp:155 src/calculator_ui.cpp:167
-#: src/calculator_ui.cpp:182
+#: src/calculator_ui.cpp:155 src/calculator_ui.cpp:168
 msgid "Unable to assemble the calculator interface."
 msgstr ""
 
-#: src/calculator_ui.cpp:198
-msgid "Expression"
+#: src/calculator_ui.cpp:223 src/calculator_ui.cpp:224
+msgid "Enter an expression with the keypad, then calculate."
 msgstr ""
 
-#: src/calculator_ui.cpp:199
-msgid "Type an expression, such as 5 km to miles"
-msgstr ""
-
-#: src/calculator_ui.cpp:219
-msgid "Result"
-msgstr ""
-
-#: src/calculator_ui.cpp:250 src/calculator_ui.cpp:251
-msgid "Type an expression, then press Ctrl+Enter or select Calculate."
-msgstr ""
-
-#: src/calculator_ui.cpp:256
+#: src/calculator_ui.cpp:229
 msgid "Unable to set the calculator interface as window content."
 msgstr ""
 
-#: src/calculator_ui.cpp:273 src/calculator_ui.cpp:305
+#: src/calculator_ui.cpp:273
 msgid "Ready to calculate."
 msgstr ""
 
-#: src/calculator_ui.cpp:317
-msgid "Could not calculate this expression. Check its syntax."
-msgstr ""
-
-#: src/calculator_ui.cpp:320
+#: src/calculator_ui.cpp:285
 msgid "Calculation failed."
 msgstr ""
 
-#: src/calculator_ui.cpp:326
+#: src/calculator_ui.cpp:291
 msgid "Calculation complete."
 msgstr ""
