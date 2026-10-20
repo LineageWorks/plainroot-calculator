@@ -174,7 +174,6 @@ int main(int argc, char** argv) {
   window_options.initial_height = 760;
   window_options.minimum_width = 360;
   window_options.minimum_height = 520;
-  window_options.content_max_width = 1040.0F;
   window_options.ui_context = ui.context();
   if (plainroot_ui_context_theme_color_v3(
           ui.context(), PLAINROOT_UI_COLOR_SURFACE_V3,

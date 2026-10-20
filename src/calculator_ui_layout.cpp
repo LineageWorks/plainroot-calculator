@@ -16,7 +16,9 @@ constexpr float kButtonHeight = 48.0F;
 constexpr float kKeypadColumnSpacing = 6.0F;
 constexpr float kSectionSpacing = 12.0F;
 constexpr float kKeyWidth = 64.0F;
-constexpr float kExpandedLayoutWidth = 840.0F;
+// Two side-by-side panels fit once the four-column keypad grids and their
+// spacing have enough room to keep every key at its minimum width.
+constexpr float kExpandedLayoutWidth = 680.0F;
 
 #define _(message) plainroot_i18n_gettext_v1("plainroot-calculator", message)
 
@@ -313,14 +315,14 @@ bool CalculatorUi::build(std::string* error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
       kExpandedLayoutWidth, 16.0F, 0.0F);
   auto* controls_alignment = plainroot_ui_alignment_create_v1(
-      context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_START, 0.0F);
+      context_, PLAINROOT_UI_ALIGN_STRETCH, PLAINROOT_UI_ALIGN_START, 0.0F);
   scientific_panel_ = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
   memory_keypad_ = plainroot_ui_adaptive_grid_create_v1(
       context_, kKeyWidth, 5, kKeypadColumnSpacing, kKeypadColumnSpacing,
       0.0F);
   basic_panel_ = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 0.0F);
+      context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 1.0F);
   vertical_divider_ = plainroot_ui_divider_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL,
       PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, 0.0F);
@@ -368,10 +370,10 @@ bool CalculatorUi::build(std::string* error) {
       !append(basic_panel_, memory_keypad_, error) ||
       !append(basic_panel_, basic_content, error) ||
       !add_keypad(scientific_panel_, kScientificKeys,
-                  std::size(kScientificKeys), PLAINROOT_UI_ALIGN_CENTER) ||
+                  std::size(kScientificKeys), PLAINROOT_UI_ALIGN_STRETCH) ||
       !add_buttons(memory_keypad_, kMemoryKeys, std::size(kMemoryKeys)) ||
       !add_keypad(basic_content, kBasicKeys, std::size(kBasicKeys),
-                  PLAINROOT_UI_ALIGN_CENTER))
+                  PLAINROOT_UI_ALIGN_STRETCH))
     return false;
 
   view_mode_group_ = plainroot_ui_button_group_create_v1(
