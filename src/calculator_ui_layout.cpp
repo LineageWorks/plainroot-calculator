@@ -308,12 +308,14 @@ bool CalculatorUi::build(std::string* error) {
   auto* actions_view = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 0.0F);
   auto* history_view = build_history_view(error);
-  view_switcher_ = plainroot_ui_view_switcher_create_v1(context_, 1.0F);
+  view_switcher_ = plainroot_ui_view_switcher_create_v1(context_, 0.0F);
   auto* controls_row = plainroot_ui_adaptive_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
       kExpandedLayoutWidth, 16.0F, 0.0F);
+  auto* controls_alignment = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_START, 0.0F);
   scientific_panel_ = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
   memory_keypad_ = plainroot_ui_adaptive_grid_create_v1(
       context_, kKeyWidth, 5, kKeypadColumnSpacing, kKeypadColumnSpacing,
       0.0F);
@@ -330,6 +332,7 @@ bool CalculatorUi::build(std::string* error) {
   if (toolbar == nullptr || toolbar_actions == nullptr ||
       actions_view == nullptr || history_view == nullptr ||
       view_switcher_ == nullptr || controls_row == nullptr ||
+      controls_alignment == nullptr ||
       scientific_panel_ == nullptr || memory_keypad_ == nullptr ||
       basic_panel_ == nullptr ||
       vertical_divider_ == nullptr || horizontal_divider_ == nullptr ||
@@ -354,7 +357,8 @@ bool CalculatorUi::build(std::string* error) {
       !append(content, view_switcher_, error) ||
       !append(view_switcher_, actions_view, error) ||
       !append(view_switcher_, history_view, error) ||
-      !append(actions_view, controls_row, error) ||
+      !append(actions_view, controls_alignment, error) ||
+      !append(controls_alignment, controls_row, error) ||
       !append(controls_row, scientific_panel_, error) ||
       !append(controls_row, vertical_divider_, error) ||
       !append(controls_row, horizontal_divider_, error) ||
@@ -461,7 +465,6 @@ bool CalculatorUi::build(std::string* error) {
   update_view_mode();
   update_history_view();
   update_memory_status();
-  on_window_resize(980.0F);
   return true;
 }
 
@@ -488,11 +491,6 @@ void CalculatorUi::on_window_resize(float content_width) {
                                  ? content_width - 32.0F
                                  : content_width;
   expanded_layout_ = layout_width >= kExpandedLayoutWidth;
-  (void)plainroot_ui_widget_set_flex_v1(view_switcher_, 0.0F);
-  (void)plainroot_ui_widget_set_flex_v1(
-      scientific_panel_, expanded_layout_ ? 1.0F : 0.0F);
-  (void)plainroot_ui_widget_set_flex_v1(
-      basic_panel_, expanded_layout_ ? 1.0F : 0.0F);
   (void)plainroot_ui_widget_set_visible_v1(
       vertical_divider_, static_cast<std::uint8_t>(expanded_layout_));
   (void)plainroot_ui_widget_set_visible_v1(

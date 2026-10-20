@@ -91,6 +91,17 @@ void calculator_window_resized(
     ui->on_window_resize(content_bounds->width);
 }
 
+void calculator_window_ready(void* user_data,
+                             plainroot_toolkit_window* window) {
+  auto* ui = static_cast<plainroot::calculator::CalculatorUi*>(user_data);
+  if (ui == nullptr || window == nullptr) return;
+  plainroot_ui_rect_v1 content_bounds{};
+  content_bounds.struct_size = sizeof(content_bounds);
+  if (plainroot_toolkit_window_get_content_bounds_v1(window, &content_bounds) ==
+      PLAINROOT_TOOLKIT_RESULT_OK)
+    ui->on_window_resize(content_bounds.width);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -193,6 +204,14 @@ int main(int argc, char** argv) {
   }
   if (plainroot_toolkit_window_set_resize_callback_v1(
           window, calculator_window_resized, &ui) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "%s\n", _("Unable to create the calculator interface."));
+    (void)plainroot_toolkit_window_destroy(window);
+    plainroot_toolkit_application_destroy(application);
+    return 1;
+  }
+  if (plainroot_toolkit_window_set_ready_callback_v1(
+          window, calculator_window_ready, &ui) !=
       PLAINROOT_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr, "%s\n", _("Unable to create the calculator interface."));
     (void)plainroot_toolkit_window_destroy(window);
