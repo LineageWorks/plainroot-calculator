@@ -82,6 +82,15 @@ bool register_calculator_shortcuts(
          PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
+void calculator_window_resized(
+    void* user_data, plainroot_toolkit_window*,
+    const plainroot_toolkit_window_state_v1*,
+    const plainroot_ui_rect_v1* content_bounds) {
+  auto* ui = static_cast<plainroot::calculator::CalculatorUi*>(user_data);
+  if (ui != nullptr && content_bounds != nullptr)
+    ui->on_window_resize(content_bounds->width);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -151,9 +160,10 @@ int main(int argc, char** argv) {
   window_options.title = _("Calculator");
   window_options.app_id = "org.plainroot.Calculator";
   window_options.initial_width = 980;
-  window_options.initial_height = 820;
-  window_options.minimum_width = 780;
-  window_options.minimum_height = 680;
+  window_options.initial_height = 760;
+  window_options.minimum_width = 360;
+  window_options.minimum_height = 520;
+  window_options.content_max_width = 1040.0F;
   window_options.ui_context = ui.context();
   if (plainroot_ui_context_theme_color_v3(
           ui.context(), PLAINROOT_UI_COLOR_SURFACE_V3,
@@ -177,6 +187,14 @@ int main(int argc, char** argv) {
   if (!register_calculator_shortcuts(window, &ui)) {
     std::fprintf(stderr, "plainroot-calculator: %s\n",
                  _("Unable to register calculator keyboard shortcuts."));
+    (void)plainroot_toolkit_window_destroy(window);
+    plainroot_toolkit_application_destroy(application);
+    return 1;
+  }
+  if (plainroot_toolkit_window_set_resize_callback_v1(
+          window, calculator_window_resized, &ui) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "%s\n", _("Unable to create the calculator interface."));
     (void)plainroot_toolkit_window_destroy(window);
     plainroot_toolkit_application_destroy(application);
     return 1;

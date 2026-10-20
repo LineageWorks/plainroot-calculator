@@ -43,6 +43,7 @@ class CalculatorUi final {
   bool initialize(const std::string& font_path, const char* language_tag,
                   CalculatorEngine* engine, std::string* error);
   plainroot_ui_context* context() const { return context_; }
+  void on_window_resize(float content_width);
 
   static void keyboard_shortcut(void* user_data,
                                 plainroot_toolkit_application* application,
@@ -58,11 +59,11 @@ class CalculatorUi final {
   };
 
   static void key_activated(void* user_data, plainroot_ui_widget* button);
+  static void view_mode_changed(void* user_data, plainroot_ui_widget* group);
 
   void activate(const KeyBinding& binding);
   bool build(std::string* error);
-  plainroot_ui_widget* build_history_view(float preferred_width,
-                                          std::string* error);
+  plainroot_ui_widget* build_history_view(std::string* error);
   bool append(plainroot_ui_widget* parent, plainroot_ui_widget* child,
               std::string* error);
   void calculate();
@@ -70,7 +71,7 @@ class CalculatorUi final {
   void clear_expression();
   void erase_character();
   void update_expression_display();
-  void update_view_toggle();
+  void update_view_mode();
   void update_history_view();
   void toggle_history_view();
   void update_angle_button();
@@ -86,8 +87,12 @@ class CalculatorUi final {
   plainroot_ui_widget* result_display_ = nullptr;
   plainroot_ui_widget* status_label_ = nullptr;
   plainroot_ui_widget* view_switcher_ = nullptr;
-  plainroot_ui_widget* view_toggle_button_ = nullptr;
+  plainroot_ui_widget* view_mode_group_ = nullptr;
   plainroot_ui_widget* angle_button_ = nullptr;
+  plainroot_ui_widget* vertical_divider_ = nullptr;
+  plainroot_ui_widget* horizontal_divider_ = nullptr;
+  plainroot_ui_widget* memory_compact_grid_ = nullptr;
+  plainroot_ui_widget* memory_expanded_grid_ = nullptr;
   plainroot_ui_widget* memory_status_ = nullptr;
   plainroot_ui_widget* history_header_ = nullptr;
   plainroot_ui_widget* history_list_ = nullptr;
@@ -106,6 +111,7 @@ class CalculatorUi final {
   bool has_memory_ = false;
   CalculatorEngine::AngleUnit angle_unit_ =
       CalculatorEngine::AngleUnit::degrees;
+
 };
 
 }  // namespace plainroot::calculator

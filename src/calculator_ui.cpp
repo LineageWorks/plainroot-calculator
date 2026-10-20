@@ -293,24 +293,14 @@ void CalculatorUi::update_angle_button() {
       angle_button_, description, length(description));
 }
 
-void CalculatorUi::update_view_toggle() {
-  if (view_switcher_ == nullptr || view_toggle_button_ == nullptr) return;
+void CalculatorUi::update_view_mode() {
+  if (view_switcher_ == nullptr || view_mode_group_ == nullptr) return;
   std::uint32_t active_view = 0;
   if (plainroot_ui_view_switcher_get_active_v1(view_switcher_, &active_view) !=
       PLAINROOT_UI_RESULT_OK)
     return;
-
-  const bool showing_history = active_view == 1;
-  const char* label = showing_history ? _("Calculator") : _("History");
-  const char* description = showing_history
-                                ? _("Switch to the calculator view")
-                                : _("Switch to the history view");
-  (void)plainroot_ui_widget_set_text_v1(view_toggle_button_, label,
-                                        length(label));
-  (void)plainroot_ui_widget_set_accessible_name_v1(
-      view_toggle_button_, label, length(label));
-  (void)plainroot_ui_widget_set_accessible_description_v1(
-      view_toggle_button_, description, length(description));
+  (void)plainroot_ui_button_group_set_value_v1(
+      view_mode_group_, static_cast<std::int32_t>(active_view));
 }
 
 void CalculatorUi::update_history_view() {
@@ -350,7 +340,7 @@ void CalculatorUi::toggle_history_view() {
   const auto next_view = active_view == 0 ? 1U : 0U;
   if (plainroot_ui_view_switcher_set_active_v1(view_switcher_, next_view) ==
       PLAINROOT_UI_RESULT_OK)
-    update_view_toggle();
+    update_view_mode();
 }
 
 void CalculatorUi::update_memory_status() {

@@ -23,12 +23,9 @@ void set_error(std::string* error, const char* text) {
 
 }  // namespace
 
-plainroot_ui_widget* CalculatorUi::build_history_view(float preferred_width,
-                                                       std::string* error) {
-  auto* view = plainroot_ui_alignment_create_v1(
-      context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_STRETCH, 1.0F);
-  auto* scroll_area =
-      plainroot_ui_scroll_area_create_v1(context_, preferred_width, 0.0F, 1.0F);
+plainroot_ui_widget* CalculatorUi::build_history_view(std::string* error) {
+  auto* scroll_area = plainroot_ui_vertical_scroll_area_create_v1(
+      context_, 0.0F, 0.0F, 1.0F);
   auto* content = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 1.0F);
   history_header_ = plainroot_ui_box_create_v1(
@@ -47,20 +44,16 @@ plainroot_ui_widget* CalculatorUi::build_history_view(float preferred_width,
       context_, result_header, length(result_header),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
 
-  if (view == nullptr || scroll_area == nullptr || content == nullptr ||
+  if (scroll_area == nullptr || content == nullptr ||
       history_header_ == nullptr || history_empty_label_ == nullptr ||
       history_list_ == nullptr || expression_heading == nullptr ||
       result_heading == nullptr ||
-      plainroot_ui_widget_set_surface_color_role_v1(
-          scroll_area, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3) !=
-          PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_label_set_typography_v1(
           expression_heading, PLAINROOT_UI_LABEL_LABEL_SMALL) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_label_set_typography_v1(
           result_heading, PLAINROOT_UI_LABEL_LABEL_SMALL) !=
           PLAINROOT_UI_RESULT_OK ||
-      !append(view, scroll_area, error) ||
       !append(scroll_area, content, error) ||
       !append(content, history_header_, error) ||
       !append(content, history_empty_label_, error) ||
@@ -98,7 +91,7 @@ plainroot_ui_widget* CalculatorUi::build_history_view(float preferred_width,
 
   (void)plainroot_ui_widget_set_visible_v1(history_header_, 0);
   (void)plainroot_ui_widget_set_visible_v1(history_list_, 0);
-  return view;
+  return scroll_area;
 }
 
 }  // namespace plainroot::calculator
