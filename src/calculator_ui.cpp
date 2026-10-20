@@ -127,6 +127,9 @@ void CalculatorUi::activate(const KeyBinding& binding) {
     case KeyAction::toggle_history_view:
       toggle_history_view();
       return;
+    case KeyAction::toggle_scientific_view:
+      toggle_scientific_view();
+      return;
     case KeyAction::toggle_angle_unit:
       angle_unit_ = angle_unit_ == CalculatorEngine::AngleUnit::degrees
                         ? CalculatorEngine::AngleUnit::radians
@@ -341,6 +344,15 @@ void CalculatorUi::toggle_history_view() {
   if (plainroot_ui_view_switcher_set_active_v1(view_switcher_, next_view) ==
       PLAINROOT_UI_RESULT_OK)
     update_view_mode();
+}
+
+void CalculatorUi::toggle_scientific_view() {
+  if (scientific_toggle_button_ == nullptr) return;
+  const bool currently_expanded =
+      scientific_override_ ? scientific_expanded_ : expanded_layout_;
+  scientific_override_ = true;
+  scientific_expanded_ = !currently_expanded;
+  update_responsive_layout();
 }
 
 void CalculatorUi::update_memory_status() {

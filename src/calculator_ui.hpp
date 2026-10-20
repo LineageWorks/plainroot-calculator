@@ -20,6 +20,7 @@ class CalculatorUi final {
     erase,
     evaluate,
     toggle_history_view,
+    toggle_scientific_view,
     toggle_angle_unit,
     memory_clear,
     memory_recall,
@@ -72,8 +73,10 @@ class CalculatorUi final {
   void erase_character();
   void update_expression_display();
   void update_view_mode();
+  void update_responsive_layout();
   void update_history_view();
   void toggle_history_view();
+  void toggle_scientific_view();
   void update_angle_button();
   void update_memory_status();
   void set_status(const char* message);
@@ -88,11 +91,13 @@ class CalculatorUi final {
   plainroot_ui_widget* status_label_ = nullptr;
   plainroot_ui_widget* view_switcher_ = nullptr;
   plainroot_ui_widget* view_mode_group_ = nullptr;
+  plainroot_ui_widget* scientific_panel_ = nullptr;
+  plainroot_ui_widget* basic_panel_ = nullptr;
+  plainroot_ui_widget* scientific_toggle_button_ = nullptr;
   plainroot_ui_widget* angle_button_ = nullptr;
   plainroot_ui_widget* vertical_divider_ = nullptr;
   plainroot_ui_widget* horizontal_divider_ = nullptr;
-  plainroot_ui_widget* memory_compact_grid_ = nullptr;
-  plainroot_ui_widget* memory_expanded_grid_ = nullptr;
+  plainroot_ui_widget* memory_keypad_ = nullptr;
   plainroot_ui_widget* memory_status_ = nullptr;
   plainroot_ui_widget* history_header_ = nullptr;
   plainroot_ui_widget* history_list_ = nullptr;
@@ -109,6 +114,9 @@ class CalculatorUi final {
   std::string memory_value_;
   bool result_shown_ = false;
   bool has_memory_ = false;
+  bool expanded_layout_ = false;
+  bool scientific_override_ = false;
+  bool scientific_expanded_ = false;
   CalculatorEngine::AngleUnit angle_unit_ =
       CalculatorEngine::AngleUnit::degrees;
 

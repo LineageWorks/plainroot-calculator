@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-18 21:59+0300\n"
+"POT-Creation-Date: 2026-10-21 00:14+0300\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: German\n"
@@ -16,17 +16,22 @@ msgstr ""
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "Aufruf: plainroot-calculator [--font SCHRIFT_PFAD]"
 
-#: src/main.cpp:152 src/calculator_ui.cpp:306 src/calculator_ui_layout.cpp:194
+#: src/main.cpp:160 src/calculator_ui_layout.cpp:194
+#: src/calculator_ui_layout.cpp:374
 msgid "Calculator"
 msgstr "Rechner"
 
-#: src/main.cpp:163
+#: src/main.cpp:172
 msgid "Unable to read the calculator theme."
 msgstr "Das Rechnerdesign kann nicht gelesen werden."
 
-#: src/main.cpp:180
+#: src/main.cpp:189
 msgid "Unable to register calculator keyboard shortcuts."
 msgstr "Die Tastenkürzel des Rechners können nicht eingerichtet werden."
+
+#: src/main.cpp:197 src/calculator_ui.cpp:104
+msgid "Unable to create the calculator interface."
+msgstr "Die Rechneroberfläche kann nicht erstellt werden."
 
 #: src/calculator_engine.cpp:25
 msgid "Not enough memory to initialize the calculator."
@@ -40,7 +45,7 @@ msgstr "Die Rechnerdefinitionen können nicht geladen werden."
 msgid "The calculator is not initialized."
 msgstr "Der Rechner wurde nicht initialisiert."
 
-#: src/calculator_engine.cpp:49 src/calculator_ui.cpp:222
+#: src/calculator_engine.cpp:49 src/calculator_ui.cpp:223
 msgid "Enter an expression first."
 msgstr "Gib zuerst einen Ausdruck ein."
 
@@ -48,99 +53,82 @@ msgstr "Gib zuerst einen Ausdruck ein."
 msgid "No result was produced."
 msgstr "Es wurde kein Ergebnis berechnet."
 
-#: src/calculator_ui.cpp:65
+#: src/calculator_ui.cpp:63
 msgid "Unable to load the default Material theme."
 msgstr "Das Material-Standarddesign kann nicht geladen werden."
 
-#: src/calculator_ui.cpp:96
+#: src/calculator_ui.cpp:94
 msgid "Unable to resolve system fonts for the active language."
 msgstr "Systemschriften für die aktive Sprache können nicht ermittelt werden."
 
-#: src/calculator_ui.cpp:106
-msgid "Unable to create the calculator interface."
-msgstr "Die Rechneroberfläche kann nicht erstellt werden."
-
-#: src/calculator_ui.cpp:138
+#: src/calculator_ui.cpp:139
 msgid "Angle unit: degrees"
 msgstr "Winkeleinheit: Grad"
 
-#: src/calculator_ui.cpp:139
+#: src/calculator_ui.cpp:140
 msgid "Angle unit: radians"
 msgstr "Winkeleinheit: Radiant"
 
-#: src/calculator_ui.cpp:145
+#: src/calculator_ui.cpp:146
 msgid "Memory cleared."
 msgstr "Speicher gelöscht."
 
-#: src/calculator_ui.cpp:149
+#: src/calculator_ui.cpp:150
 msgid "Memory is empty."
 msgstr "Der Speicher ist leer."
 
-#: src/calculator_ui.cpp:156 src/calculator_ui.cpp:177
-#: src/calculator_ui.cpp:205
+#: src/calculator_ui.cpp:157 src/calculator_ui.cpp:178
+#: src/calculator_ui.cpp:206
 msgid "Calculate a result before storing it in memory."
 msgstr "Berechne zuerst ein Ergebnis, um es im Speicher abzulegen."
 
-#: src/calculator_ui.cpp:167 src/calculator_ui.cpp:185
-#: src/calculator_ui.cpp:195
+#: src/calculator_ui.cpp:168 src/calculator_ui.cpp:186
+#: src/calculator_ui.cpp:196
 msgid "Unable to update calculator memory."
 msgstr "Der Rechnerspeicher kann nicht aktualisiert werden."
 
-#: src/calculator_ui.cpp:173 src/calculator_ui.cpp:201
+#: src/calculator_ui.cpp:174 src/calculator_ui.cpp:202
 msgid "Memory updated."
 msgstr "Speicher aktualisiert."
 
-#: src/calculator_ui.cpp:211
+#: src/calculator_ui.cpp:212
 msgid "Memory stored."
 msgstr "Ergebnis im Speicher abgelegt."
 
-#: src/calculator_ui.cpp:232
+#: src/calculator_ui.cpp:233
 msgid "Calculation failed."
 msgstr "Die Berechnung ist fehlgeschlagen."
 
-#: src/calculator_ui.cpp:242
+#: src/calculator_ui.cpp:243
 msgid "Calculation complete."
 msgstr "Berechnung abgeschlossen."
 
-#: src/calculator_ui.cpp:256 src/calculator_ui.cpp:264
-#: src/calculator_ui.cpp:277
+#: src/calculator_ui.cpp:257 src/calculator_ui.cpp:265
+#: src/calculator_ui.cpp:278
 msgid "Ready to calculate."
 msgstr "Bereit zum Berechnen."
 
-#: src/calculator_ui.cpp:283 src/calculator_ui_layout.cpp:395
+#: src/calculator_ui.cpp:284 src/calculator_ui_layout.cpp:419
 msgid "Degrees"
 msgstr "Grad"
 
-#: src/calculator_ui.cpp:284
+#: src/calculator_ui.cpp:285
 msgid "Radians"
 msgstr "Radiant"
 
-#: src/calculator_ui.cpp:289
+#: src/calculator_ui.cpp:290
 msgid "Switch to radians"
 msgstr "Zu Radiant wechseln"
 
-#: src/calculator_ui.cpp:290
+#: src/calculator_ui.cpp:291
 msgid "Switch to degrees"
 msgstr "Zu Grad wechseln"
 
-#: src/calculator_ui.cpp:306 src/calculator_ui_layout.cpp:326
-#: src/calculator_ui_layout.cpp:376
-msgid "History"
-msgstr "Verlauf"
-
-#: src/calculator_ui.cpp:308
-msgid "Switch to the calculator view"
-msgstr "Zur Rechneransicht wechseln"
-
-#: src/calculator_ui.cpp:309
-msgid "Switch to the history view"
-msgstr "Zur Verlaufsansicht wechseln"
-
-#: src/calculator_ui.cpp:357
+#: src/calculator_ui.cpp:361
 msgid "Memory"
 msgstr "Speicher"
 
-#: src/calculator_ui.cpp:358 src/calculator_ui_layout.cpp:413
+#: src/calculator_ui.cpp:362 src/calculator_ui_layout.cpp:439
 msgid "Memory is empty"
 msgstr "Der Speicher ist leer"
 
@@ -277,27 +265,32 @@ msgid "Store result in memory"
 msgstr "Ergebnis im Speicher ablegen"
 
 #: src/calculator_ui_layout.cpp:189 src/calculator_ui_layout.cpp:202
-#: src/calculator_ui_layout.cpp:270
+#: src/calculator_ui_layout.cpp:260
 msgid "Unable to assemble the calculator interface."
 msgstr "Die Rechneroberfläche kann nicht zusammengesetzt werden."
 
-#: src/calculator_ui_layout.cpp:228
+#: src/calculator_ui_layout.cpp:231
 msgid "Calculation expression"
 msgstr "Berechnungsausdruck"
 
-#: src/calculator_ui_layout.cpp:229 src/calculator_ui_layout.cpp:325
+#: src/calculator_ui_layout.cpp:232
 msgid "Result"
 msgstr "Ergebnis"
 
-#: src/calculator_ui_layout.cpp:324
-msgid "Expression"
-msgstr "Ausdruck"
+#: src/calculator_ui_layout.cpp:375
+msgid "History"
+msgstr "Verlauf"
 
-#: src/calculator_ui_layout.cpp:335
-msgid "No calculations yet."
-msgstr "Noch keine Berechnungen."
+#: src/calculator_ui_layout.cpp:393
+msgid "Scientific functions"
+msgstr "Wissenschaftliche Funktionen"
 
-#: src/calculator_ui_layout.cpp:430
+#: src/calculator_ui_layout.cpp:409 src/calculator_ui_layout.cpp:410
+#: src/calculator_ui_layout.cpp:516
+msgid "Show scientific functions"
+msgstr "Wissenschaftliche Funktionen anzeigen"
+
+#: src/calculator_ui_layout.cpp:448
 msgid ""
 "Use the keypad or keyboard. Enter or = calculates; Backspace deletes; Escape "
 "clears."
@@ -305,12 +298,25 @@ msgstr ""
 "Nutze das Tastenfeld oder die Tastatur. Enter oder = berechnet; Backspace "
 "löscht; Escape leert."
 
-#: src/calculator_ui_layout.cpp:438
+#: src/calculator_ui_layout.cpp:456
 msgid "Unable to set the calculator interface as window content."
 msgstr "Die Rechneroberfläche kann nicht als Fensterinhalt festgelegt werden."
 
-#~ msgid "Advanced functions"
-#~ msgstr "Erweiterte Funktionen"
+#: src/calculator_ui_layout.cpp:515
+msgid "Hide scientific functions"
+msgstr "Wissenschaftliche Funktionen ausblenden"
+
+#~ msgid "Switch to the calculator view"
+#~ msgstr "Zur Rechneransicht wechseln"
+
+#~ msgid "Switch to the history view"
+#~ msgstr "Zur Verlaufsansicht wechseln"
+
+#~ msgid "Expression"
+#~ msgstr "Ausdruck"
+
+#~ msgid "No calculations yet."
+#~ msgstr "Noch keine Berechnungen."
 
 #~ msgid "Basic keypad"
 #~ msgstr "Zahlen und Grundrechenarten"

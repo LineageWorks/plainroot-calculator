@@ -16,8 +16,7 @@ constexpr float kButtonHeight = 48.0F;
 constexpr float kKeypadColumnSpacing = 6.0F;
 constexpr float kSectionSpacing = 12.0F;
 constexpr float kKeyWidth = 64.0F;
-constexpr float kCompactLayoutWidth = 760.0F;
-constexpr float kExpandedMemoryWidth = 420.0F;
+constexpr float kExpandedLayoutWidth = 840.0F;
 
 #define _(message) plainroot_i18n_gettext_v1("plainroot-calculator", message)
 
@@ -219,8 +218,6 @@ bool CalculatorUi::build(std::string* error) {
       !append(padding, content, error))
     return false;
 
-  auto* display_card = plainroot_ui_card_create_v1(
-      context_, PLAINROOT_UI_CARD_FILLED, 0.0F);
   auto* display_content = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
   const char* initial_expression = "—";
@@ -233,9 +230,7 @@ bool CalculatorUi::build(std::string* error) {
       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
   const char* expression_name = _("Calculation expression");
   const char* result_name = _("Result");
-  if (!append(content, display_card, error) ||
-      !append(display_card, display_content, error) ||
-      expression_display_ == nullptr || result_display_ == nullptr ||
+  if (expression_display_ == nullptr || result_display_ == nullptr ||
       plainroot_ui_widget_set_accessible_name_v1(
           expression_display_, expression_name, length(expression_name)) !=
           PLAINROOT_UI_RESULT_OK ||
@@ -252,6 +247,7 @@ bool CalculatorUi::build(std::string* error) {
       plainroot_ui_label_set_typography_v1(
           result_display_, PLAINROOT_UI_LABEL_DISPLAY_SMALL) !=
           PLAINROOT_UI_RESULT_OK ||
+      !append(content, display_content, error) ||
       !append(display_content, expression_display_, error) ||
       !append(display_content, result_display_, error))
     return false;
@@ -291,7 +287,7 @@ bool CalculatorUi::build(std::string* error) {
                               const KeySpec* keys, std::size_t key_count,
                               std::uint32_t horizontal_alignment) {
     auto* centered = plainroot_ui_alignment_create_v1(
-        context_, horizontal_alignment, PLAINROOT_UI_ALIGN_STRETCH,
+        context_, horizontal_alignment, PLAINROOT_UI_ALIGN_START,
         0.0F);
     auto* grid = plainroot_ui_adaptive_grid_create_v1(
         context_, kKeyWidth, 4, kKeypadColumnSpacing, kKeypadColumnSpacing,
@@ -304,25 +300,25 @@ bool CalculatorUi::build(std::string* error) {
     return add_buttons(grid, keys, key_count);
   };
 
-  auto* toolbar = plainroot_ui_box_create_v1(
+  auto* toolbar = plainroot_ui_adaptive_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      600.0F, kSectionSpacing, 0.0F);
+  auto* toolbar_actions = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, kSectionSpacing, 0.0F);
   auto* actions_view = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 1.0F);
+      context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 0.0F);
   auto* history_view = build_history_view(error);
   view_switcher_ = plainroot_ui_view_switcher_create_v1(context_, 1.0F);
   auto* controls_row = plainroot_ui_adaptive_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
-      kCompactLayoutWidth, 16.0F, 1.0F);
-  auto* basic_group = plainroot_ui_adaptive_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
-      kExpandedMemoryWidth, kSectionSpacing, 1.0F);
-  auto* advanced_keypad = plainroot_ui_box_create_v1(
+      kExpandedLayoutWidth, 16.0F, 0.0F);
+  scientific_panel_ = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
-  memory_compact_grid_ = plainroot_ui_adaptive_grid_create_v1(
-      context_, kKeyWidth, 3, kKeypadColumnSpacing, kKeypadColumnSpacing,
+  memory_keypad_ = plainroot_ui_adaptive_grid_create_v1(
+      context_, kKeyWidth, 5, kKeypadColumnSpacing, kKeypadColumnSpacing,
       0.0F);
-  memory_expanded_grid_ = plainroot_ui_grid_create_v1(
-      context_, 1, kKeypadColumnSpacing, kKeypadColumnSpacing, 0.0F);
+  basic_panel_ = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 0.0F);
   vertical_divider_ = plainroot_ui_divider_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL,
       PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, 0.0F);
@@ -330,11 +326,12 @@ bool CalculatorUi::build(std::string* error) {
       context_, PLAINROOT_UI_AXIS_HORIZONTAL,
       PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, 0.0F);
   auto* basic_content = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
-  if (toolbar == nullptr || actions_view == nullptr || history_view == nullptr ||
-      view_switcher_ == nullptr || controls_row == nullptr || basic_group == nullptr ||
-      advanced_keypad == nullptr || memory_compact_grid_ == nullptr ||
-      memory_expanded_grid_ == nullptr ||
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
+  if (toolbar == nullptr || toolbar_actions == nullptr ||
+      actions_view == nullptr || history_view == nullptr ||
+      view_switcher_ == nullptr || controls_row == nullptr ||
+      scientific_panel_ == nullptr || memory_keypad_ == nullptr ||
+      basic_panel_ == nullptr ||
       vertical_divider_ == nullptr || horizontal_divider_ == nullptr ||
       basic_content == nullptr ||
       plainroot_ui_widget_set_text_direction_v1(
@@ -342,17 +339,15 @@ bool CalculatorUi::build(std::string* error) {
       plainroot_ui_widget_set_text_direction_v1(
           controls_row, text_direction_) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
-          basic_group, text_direction_) != PLAINROOT_UI_RESULT_OK ||
+          toolbar_actions, text_direction_) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
-          memory_compact_grid_, PLAINROOT_UI_TEXT_LTR) !=
-          PLAINROOT_UI_RESULT_OK ||
+          memory_keypad_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
-          memory_expanded_grid_, PLAINROOT_UI_TEXT_LTR) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_visible_v1(memory_expanded_grid_, 0) !=
-          PLAINROOT_UI_RESULT_OK ||
+          basic_panel_, text_direction_) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           basic_content, text_direction_) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_visible_v1(scientific_panel_, 0) !=
+          PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_visible_v1(vertical_divider_, 0) !=
           PLAINROOT_UI_RESULT_OK ||
       !append(content, toolbar, error) ||
@@ -360,23 +355,19 @@ bool CalculatorUi::build(std::string* error) {
       !append(view_switcher_, actions_view, error) ||
       !append(view_switcher_, history_view, error) ||
       !append(actions_view, controls_row, error) ||
-      !append(controls_row, advanced_keypad, error) ||
+      !append(controls_row, scientific_panel_, error) ||
       !append(controls_row, vertical_divider_, error) ||
       !append(controls_row, horizontal_divider_, error) ||
       plainroot_ui_widget_set_visible_v1(horizontal_divider_, 0) !=
           PLAINROOT_UI_RESULT_OK ||
-      !append(controls_row, basic_group, error) ||
-      !append(basic_group, memory_compact_grid_, error) ||
-      !append(basic_group, memory_expanded_grid_, error) ||
-      !append(basic_group, basic_content, error) ||
-      !add_keypad(advanced_keypad, kScientificKeys,
+      !append(controls_row, basic_panel_, error) ||
+      !append(basic_panel_, memory_keypad_, error) ||
+      !append(basic_panel_, basic_content, error) ||
+      !add_keypad(scientific_panel_, kScientificKeys,
                   std::size(kScientificKeys), PLAINROOT_UI_ALIGN_CENTER) ||
-      !add_buttons(memory_compact_grid_, kMemoryKeys,
-                   std::size(kMemoryKeys)) ||
-      !add_buttons(memory_expanded_grid_, kMemoryKeys,
-                   std::size(kMemoryKeys)) ||
+      !add_buttons(memory_keypad_, kMemoryKeys, std::size(kMemoryKeys)) ||
       !add_keypad(basic_content, kBasicKeys, std::size(kBasicKeys),
-                  PLAINROOT_UI_ALIGN_START))
+                  PLAINROOT_UI_ALIGN_CENTER))
     return false;
 
   view_mode_group_ = plainroot_ui_button_group_create_v1(
@@ -392,8 +383,36 @@ bool CalculatorUi::build(std::string* error) {
       plainroot_ui_widget_set_text_direction_v1(
           view_mode_group_, text_direction_) != PLAINROOT_UI_RESULT_OK ||
       !append(toolbar, view_mode_group_, error) ||
+      !append(toolbar, toolbar_actions, error) ||
       !append(view_mode_group_, calculator_option, error) ||
       !append(view_mode_group_, history_option, error))
+    return false;
+
+  auto& scientific_binding = key_bindings_[key_binding_count_++];
+  scientific_binding = {this, nullptr, nullptr,
+                        KeyAction::toggle_scientific_view};
+  const char* scientific_name = _("Scientific functions");
+  const char* scientific_face = "ƒx";
+  scientific_toggle_button_ = plainroot_ui_button_create_v1(
+      context_, scientific_face, length(scientific_face), 0.0F,
+      key_activated, &scientific_binding);
+  if (scientific_toggle_button_ == nullptr ||
+      plainroot_ui_button_set_style_v1(
+          scientific_toggle_button_, PLAINROOT_UI_BUTTON_STYLE_OUTLINED) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_minimum_size_v1(
+          scientific_toggle_button_, kButtonHeight, kButtonHeight) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_accessible_name_v1(
+          scientific_toggle_button_, scientific_name,
+          length(scientific_name)) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_accessible_description_v1(
+          scientific_toggle_button_, _("Show scientific functions"),
+          length(_("Show scientific functions"))) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_text_direction_v1(
+          scientific_toggle_button_, PLAINROOT_UI_TEXT_LTR) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !append(toolbar_actions, scientific_toggle_button_, error))
     return false;
 
   auto& angle_binding = key_bindings_[key_binding_count_++];
@@ -414,7 +433,7 @@ bool CalculatorUi::build(std::string* error) {
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           angle_button_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
-      !append(toolbar, angle_button_, error))
+      !append(toolbar_actions, angle_button_, error))
     return false;
 
   memory_status_ = plainroot_ui_label_create_v1(
@@ -423,7 +442,7 @@ bool CalculatorUi::build(std::string* error) {
   if (memory_status_ == nullptr ||
       plainroot_ui_widget_set_text_direction_v1(
           memory_status_, text_direction_) != PLAINROOT_UI_RESULT_OK ||
-      !append(toolbar, memory_status_, error))
+      !append(toolbar_actions, memory_status_, error))
     return false;
 
   const char* help = _(
@@ -462,23 +481,47 @@ void CalculatorUi::view_mode_changed(void* user_data,
 
 void CalculatorUi::on_window_resize(float content_width) {
   if (vertical_divider_ == nullptr || horizontal_divider_ == nullptr ||
-      memory_status_ == nullptr || memory_compact_grid_ == nullptr ||
-      memory_expanded_grid_ == nullptr)
+      memory_status_ == nullptr || memory_keypad_ == nullptr ||
+      scientific_toggle_button_ == nullptr)
     return;
   const float layout_width = content_width > 32.0F
                                  ? content_width - 32.0F
                                  : content_width;
-  const bool compact = layout_width < kCompactLayoutWidth;
+  expanded_layout_ = layout_width >= kExpandedLayoutWidth;
+  (void)plainroot_ui_widget_set_flex_v1(view_switcher_, 0.0F);
+  (void)plainroot_ui_widget_set_flex_v1(
+      scientific_panel_, expanded_layout_ ? 1.0F : 0.0F);
+  (void)plainroot_ui_widget_set_flex_v1(
+      basic_panel_, expanded_layout_ ? 1.0F : 0.0F);
   (void)plainroot_ui_widget_set_visible_v1(
-      vertical_divider_, static_cast<std::uint8_t>(!compact));
-  (void)plainroot_ui_widget_set_visible_v1(
-      horizontal_divider_, static_cast<std::uint8_t>(compact));
+      vertical_divider_, static_cast<std::uint8_t>(expanded_layout_));
   (void)plainroot_ui_widget_set_visible_v1(
       memory_status_, static_cast<std::uint8_t>(content_width >= 600.0F));
+  update_responsive_layout();
+}
+
+void CalculatorUi::update_responsive_layout() {
+  if (scientific_toggle_button_ == nullptr || scientific_panel_ == nullptr)
+    return;
+  const bool scientific_visible =
+      scientific_override_ ? scientific_expanded_ : expanded_layout_;
   (void)plainroot_ui_widget_set_visible_v1(
-      memory_compact_grid_, static_cast<std::uint8_t>(compact));
+      scientific_panel_, static_cast<std::uint8_t>(scientific_visible));
   (void)plainroot_ui_widget_set_visible_v1(
-      memory_expanded_grid_, static_cast<std::uint8_t>(!compact));
+      vertical_divider_,
+      static_cast<std::uint8_t>(expanded_layout_ && scientific_visible));
+  (void)plainroot_ui_widget_set_visible_v1(
+      horizontal_divider_,
+      static_cast<std::uint8_t>(!expanded_layout_ && scientific_visible));
+  (void)plainroot_ui_button_set_style_v1(
+      scientific_toggle_button_,
+      scientific_visible ? PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL
+                         : PLAINROOT_UI_BUTTON_STYLE_OUTLINED);
+  const char* description = scientific_visible
+                                ? _("Hide scientific functions")
+                                : _("Show scientific functions");
+  (void)plainroot_ui_widget_set_accessible_description_v1(
+      scientific_toggle_button_, description, length(description));
 }
 
 }  // namespace plainroot::calculator
