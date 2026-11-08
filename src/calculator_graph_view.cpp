@@ -176,7 +176,13 @@ bool CalculatorGraphView::initialize(
 
   plainroot_toolkit_font_resolver_options_v1 font_options{};
   font_options.struct_size = sizeof(font_options);
-  font_options.language = language_tag_.c_str();
+  // The graph renderer owns a single-face text context. Passing a full
+  // language-region tag such as ar-EG to Fontconfig can put a Latin-only face
+  // first in the fallback list. Use the primary language to choose the face,
+  // while keeping the complete tag for shaping and locale-aware formatting.
+  const std::size_t language_end = language_tag_.find_first_of("-_");
+  const std::string font_language = language_tag_.substr(0, language_end);
+  font_options.language = font_language.c_str();
   font_options.font_file_utf8 = font_path.empty() ? nullptr : font_path.c_str();
   auto* fonts = plainroot_toolkit_font_set_create_v1(&font_options);
   if (fonts == nullptr || plainroot_toolkit_font_set_face_count(fonts) == 0) {
@@ -283,7 +289,7 @@ bool CalculatorGraphView::build(std::string* error) {
       length(function_help), 4.0F, 1.0F);
   function_field_ = plainroot_ui_text_field_create_v1(
       context_, "x^2", 3, function_placeholder, length(function_placeholder),
-      256, 1.0F, nullptr, nullptr);
+      256, 0.0F, nullptr, nullptr);
   auto* x_min_form = plainroot_ui_form_field_create_v1(
       context_, x_min_label, length(x_min_label), nullptr, 0, 4.0F, 0.0F);
   x_min_field_ = plainroot_ui_text_field_create_v1(

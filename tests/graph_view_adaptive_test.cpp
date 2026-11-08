@@ -3,6 +3,7 @@
 
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/render/render.h>
+#include <plainroot/render/text.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/widgets.h>
 
@@ -105,7 +106,9 @@ const AccessibleNode* find_named(const std::vector<AccessibleNode>& nodes,
 const AccessibleNode* find_selection(
     const std::vector<AccessibleNode>& nodes) {
   for (const auto& node : nodes) {
-    if (node.name.starts_with("Selected point:")) return &node;
+    if (node.name.starts_with("Selected point:") ||
+        node.name.starts_with("النقطة المحددة:"))
+      return &node;
   }
   return nullptr;
 }
@@ -141,6 +144,80 @@ bool within_width(const std::vector<AccessibleNode>& nodes, float width) {
       return false;
   }
   return true;
+}
+
+bool is_arabic_axis_number(std::string_view text) {
+  bool has_digit = false;
+  for (std::size_t index = 0; index < text.size();) {
+    const auto byte = static_cast<unsigned char>(text[index]);
+    if (byte == 0xd9 && index + 1 < text.size()) {
+      const auto next = static_cast<unsigned char>(text[index + 1]);
+      if (next >= 0xa0 && next <= 0xa9) {
+        has_digit = true;
+        index += 2;
+        continue;
+      }
+      if (next == 0xab) {
+        index += 2;
+        continue;
+      }
+    }
+    if (byte == 0xd8 && index + 1 < text.size() &&
+        static_cast<unsigned char>(text[index + 1]) == 0x9c) {
+      index += 2;
+      continue;
+    }
+    if (byte == 0xe2 && index + 2 < text.size() &&
+        static_cast<unsigned char>(text[index + 1]) == 0x80 &&
+        static_cast<unsigned char>(text[index + 2]) == 0x8e) {
+      index += 3;
+      continue;
+    }
+    if (byte < 0x80 &&
+        (byte == '-' || byte == '+' || byte == '.' ||
+         (byte >= '0' && byte <= '9'))) {
+      ++index;
+      continue;
+    }
+    return false;
+  }
+  return has_digit;
+}
+
+bool has_no_missing_glyphs(const plainroot_render_text_layout* layout) {
+  if (layout == nullptr) return false;
+  for (std::size_t index = 0;
+       index < plainroot_render_text_layout_glyph_count(layout); ++index) {
+    plainroot_render_text_glyph_v1 glyph{};
+    glyph.struct_size = sizeof(glyph);
+    if (!plainroot_render_text_layout_glyph_v1(layout, index, &glyph) ||
+        glyph.glyph_id == 0)
+      return false;
+  }
+  return true;
+}
+
+bool has_rendered_arabic_axis_numbers(
+    const plainroot_render_command_list_v2* commands) {
+  bool found = false;
+  for (std::size_t index = 0;
+       index < plainroot_render_command_list_v2_count(commands); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (!plainroot_render_command_list_v2_get(commands, index, &command) ||
+        command.base.type != PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT ||
+        command.layout == nullptr)
+      continue;
+    std::uint32_t text_length = 0;
+    const char* text = plainroot_render_text_layout_utf8(
+        command.layout, &text_length);
+    if (text == nullptr ||
+        !is_arabic_axis_number(std::string_view(text, text_length)))
+      continue;
+    found = true;
+    if (!has_no_missing_glyphs(command.layout)) return false;
+  }
+  return found;
 }
 
 bool test_language(const char* language, bool rtl) {
@@ -296,6 +373,12 @@ bool test_language(const char* language, bool rtl) {
       found_curve_segment = true;
       break;
     }
+    if (std::string_view(language) == "ar-EG" &&
+        !expect(has_rendered_arabic_axis_numbers(commands),
+                "renders Arabic-Indic axis labels with a supporting font")) {
+      plainroot_render_command_list_v2_destroy(commands);
+      return false;
+    }
     plainroot_render_command_list_v2_destroy(commands);
     if (!expect(found_curve_segment,
                 "finds a rendered function segment for pointer hit testing"))
@@ -335,7 +418,7 @@ int main() {
   if (!expect(plainroot_i18n_get_layout_direction_for_tag_v1("ar") ==
                   PLAINROOT_I18N_LAYOUT_DIRECTION_RTL,
               "recognizes Arabic as RTL") ||
-      !test_language("en", false) || !test_language("ar", true))
+      !test_language("en", false) || !test_language("ar-EG", true))
     return 1;
   return 0;
 }
