@@ -248,6 +248,7 @@ void CalculatorGraphView::reset_activated(void* user_data,
   self->x_scale_.domain_max = self->reset_x_max_;
   self->y_scale_.domain_min = self->reset_y_min_;
   self->y_scale_.domain_max = self->reset_y_max_;
+  self->auto_fit_y_ = true;
   (void)self->refresh_samples_for_x_view(true);
   self->set_status(_("Graph view reset."));
 }
@@ -309,7 +310,8 @@ bool CalculatorGraphView::build(std::string* error) {
   const char* chart_name = _("Function plot");
   const char* chart_description = _(
       "A graph of y as a function of x. Use left and right arrows to inspect "
-      "samples, Shift with the arrow keys to pan, and plus or minus to zoom.");
+      "samples, Shift with the arrow keys to pan, plus or minus to zoom x with "
+      "automatic y fitting, and Shift with plus or minus to zoom y.");
   if (root_ == nullptr || controls == nullptr ||
       graph_actions == nullptr || function_form == nullptr ||
       function_field_ == nullptr || plot_button == nullptr ||
@@ -376,21 +378,8 @@ bool CalculatorGraphView::plot() {
 
   samples_.swap(graph_samples);
   set_axis_ranges(x_min, x_max, y_values);
+  auto_fit_y_ = true;
   selected_datum_id_ = 0;
-  for (std::size_t index = samples_.size() / 2; index < samples_.size(); ++index) {
-    if (samples_[index].valid != 0) {
-      selected_datum_id_ = samples_[index].datum_id;
-      break;
-    }
-  }
-  if (selected_datum_id_ == 0) {
-    for (const auto& sample : samples_) {
-      if (sample.valid != 0) {
-        selected_datum_id_ = sample.datum_id;
-        break;
-      }
-    }
-  }
   update_selection_text();
   set_status(_("Graph updated."));
   return true;
@@ -434,7 +423,8 @@ bool CalculatorGraphView::sample_graph_domain(
   return true;
 }
 
-bool CalculatorGraphView::refresh_samples_for_x_view(bool force) {
+bool CalculatorGraphView::refresh_samples_for_x_view(bool force,
+                                                     bool refit_y) {
   if (samples_.empty()) return true;
 
   const double view_min = x_scale_.domain_min;
@@ -454,6 +444,14 @@ bool CalculatorGraphView::refresh_samples_for_x_view(bool force) {
   constexpr std::size_t kMinimumVisibleSamples = 96;
   if (!force && !extends_sample_domain &&
       visible_samples >= kMinimumVisibleSamples) {
+    if (refit_y) {
+      Scale fitted_y;
+      if (!fit_y_to_visible_samples(samples_, view_min, view_max, nullptr,
+                                    &fitted_y))
+        return false;
+      y_scale_.domain_min = fitted_y.domain_min;
+      y_scale_.domain_max = fitted_y.domain_max;
+    }
     return true;
   }
 
@@ -487,13 +485,14 @@ bool CalculatorGraphView::refresh_samples_for_x_view(bool force) {
   }
 
   Scale fitted_y;
-  const bool should_refit_y = force;
+  const bool should_refit_y = refit_y;
   if (should_refit_y &&
       !fit_y_to_visible_samples(candidate_samples, view_min, view_max,
                                 &y_values, &fitted_y))
     return false;
 
   double selected_x = view_min * 0.5 + view_max * 0.5;
+  const bool had_selection = selected_datum_id_ != 0;
   for (const auto& sample : samples_) {
     if (sample.datum_id == selected_datum_id_ && sample.valid != 0) {
       if (sample.x >= view_min && sample.x <= view_max) selected_x = sample.x;
@@ -504,21 +503,21 @@ bool CalculatorGraphView::refresh_samples_for_x_view(bool force) {
   if (should_refit_y) {
     y_scale_.domain_min = fitted_y.domain_min;
     y_scale_.domain_max = fitted_y.domain_max;
-    reset_y_min_ = y_scale_.domain_min;
-    reset_y_max_ = y_scale_.domain_max;
   }
 
   const plainroot_graph_sample_v1* closest = nullptr;
   double closest_distance = std::numeric_limits<double>::infinity();
-  for (const auto& sample : samples_) {
-    if (sample.valid == 0) continue;
-    const double distance = std::abs(sample.x - selected_x);
-    if (distance < closest_distance) {
-      closest = &sample;
-      closest_distance = distance;
+  if (had_selection) {
+    for (const auto& sample : samples_) {
+      if (sample.valid == 0) continue;
+      const double distance = std::abs(sample.x - selected_x);
+      if (distance < closest_distance) {
+        closest = &sample;
+        closest_distance = distance;
+      }
     }
+    selected_datum_id_ = closest == nullptr ? 0 : closest->datum_id;
   }
-  selected_datum_id_ = closest == nullptr ? 0 : closest->datum_id;
   update_selection_text();
   request_redraw();
   return true;
@@ -806,9 +805,12 @@ plainroot_ui_result_v1 CalculatorGraphView::handle_graph_input(
       }
       if (first_visible == self->samples_.size())
         return PLAINROOT_UI_RESULT_OK;
-      if (current == self->samples_.size()) current = first_visible;
+      const bool has_current = current != self->samples_.size();
       std::size_t next = current;
-      if (event->key == PLAINROOT_UI_KEY_HOME) {
+      if (!has_current) {
+        next = event->key == PLAINROOT_UI_KEY_END ? last_visible
+                                                   : first_visible;
+      } else if (event->key == PLAINROOT_UI_KEY_HOME) {
         next = first_visible;
       } else if (event->key == PLAINROOT_UI_KEY_END) {
         next = last_visible;
@@ -827,10 +829,14 @@ plainroot_ui_result_v1 CalculatorGraphView::handle_graph_input(
         self->update_selection(self->samples_[next].datum_id);
     } else if (event->key == PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + '+' ||
                event->key == PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + '=') {
-      self->zoom(1.25);
+      const bool shift =
+          (event->modifiers & PLAINROOT_UI_MODIFIER_SHIFT) != 0;
+      self->zoom(1.25, !shift, shift);
       self->set_status(_("Graph zoomed in."));
     } else if (event->key == PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + '-') {
-      self->zoom(0.8);
+      const bool shift =
+          (event->modifiers & PLAINROOT_UI_MODIFIER_SHIFT) != 0;
+      self->zoom(0.8, !shift, shift);
       self->set_status(_("Graph zoomed out."));
     } else {
       return PLAINROOT_UI_RESULT_OK;
@@ -925,7 +931,10 @@ void CalculatorGraphView::update_selection_text() {
       samples_.begin(), samples_.end(), [this](const auto& candidate) {
         return candidate.datum_id == selected_datum_id_ && candidate.valid != 0;
       });
-  if (sample == samples_.end()) return;
+  if (sample == samples_.end()) {
+    (void)plainroot_ui_widget_set_text_v1(selection_label_, "", 0);
+    return;
+  }
   const std::string x_text = format_number(sample->x);
   const std::string y_text = format_number(sample->y);
   std::array<char, 256> message{};
@@ -947,23 +956,30 @@ void CalculatorGraphView::request_redraw() {
     (void)plainroot_toolkit_window_request_redraw(window_);
 }
 
-void CalculatorGraphView::zoom(double factor) {
-  if (samples_.empty() || !std::isfinite(factor) || factor <= 0.0) return;
+void CalculatorGraphView::zoom(double factor, bool zoom_x, bool zoom_y) {
+  if (samples_.empty() || (!zoom_x && !zoom_y) || !std::isfinite(factor) ||
+      factor <= 0.0)
+    return;
   const auto previous_x = x_scale_;
   const auto previous_y = y_scale_;
+  const bool previous_auto_fit_y = auto_fit_y_;
   const double x_anchor =
       x_scale_.domain_min * 0.5 + x_scale_.domain_max * 0.5;
   const double y_anchor =
       y_scale_.domain_min * 0.5 + y_scale_.domain_max * 0.5;
-  if (x_scale_.zoom(x_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK ||
-      y_scale_.zoom(y_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK) {
+  if ((zoom_x &&
+       x_scale_.zoom(x_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK) ||
+      (zoom_y &&
+       y_scale_.zoom(y_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK)) {
     x_scale_ = previous_x;
     y_scale_ = previous_y;
     return;
   }
-  if (!refresh_samples_for_x_view()) {
+  if (zoom_y) auto_fit_y_ = false;
+  if (zoom_x && !refresh_samples_for_x_view(false, auto_fit_y_)) {
     x_scale_ = previous_x;
     y_scale_ = previous_y;
+    auto_fit_y_ = previous_auto_fit_y;
   }
   request_redraw();
 }
@@ -972,22 +988,27 @@ void CalculatorGraphView::pan(double x_fraction, double y_fraction) {
   if (samples_.empty()) return;
   const auto previous_x = x_scale_;
   const auto previous_y = y_scale_;
+  const bool previous_auto_fit_y = auto_fit_y_;
   if (x_fraction != 0.0 &&
       x_scale_.pan(x_fraction) != PLAINROOT_GRAPH_RESULT_OK) {
     x_scale_ = previous_x;
     return;
   }
-  if (x_fraction != 0.0 && !refresh_samples_for_x_view()) {
+  if (x_fraction != 0.0 &&
+      !refresh_samples_for_x_view(false, auto_fit_y_)) {
     x_scale_ = previous_x;
     y_scale_ = previous_y;
+    auto_fit_y_ = previous_auto_fit_y;
     return;
   }
   if (y_fraction != 0.0) {
     if (y_scale_.pan(y_fraction) != PLAINROOT_GRAPH_RESULT_OK) {
       x_scale_ = previous_x;
       y_scale_ = previous_y;
+      auto_fit_y_ = previous_auto_fit_y;
       return;
     }
+    auto_fit_y_ = false;
   }
   request_redraw();
 }

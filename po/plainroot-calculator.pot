@@ -185,7 +185,8 @@ msgstr ""
 #: src/calculator_graph_view.cpp:336
 msgid ""
 "A graph of y as a function of x. Use left and right arrows to inspect "
-"samples, Shift with the arrow keys to pan, and plus or minus to zoom."
+"samples, Shift with the arrow keys to pan, plus or minus to zoom x with "
+"automatic y fitting, and Shift with plus or minus to zoom y."
 msgstr ""
 
 #: src/calculator_graph_view.cpp:437

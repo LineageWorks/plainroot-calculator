@@ -73,13 +73,13 @@ class CalculatorGraphView final {
       double x_min, double x_max,
       std::vector<plainroot_graph_sample_v1>* graph_samples,
       std::vector<double>* y_values, std::string* error);
-  bool refresh_samples_for_x_view(bool force = false);
+  bool refresh_samples_for_x_view(bool force = false, bool refit_y = false);
   bool prepare_frame(plainroot::render::Rect bounds, PlotFrame* frame);
   void update_selection(std::uint64_t datum_id);
   void update_selection_text();
   void set_status(const char* message);
   void request_redraw();
-  void zoom(double factor);
+  void zoom(double factor, bool zoom_x = true, bool zoom_y = false);
   void pan(double x_fraction, double y_fraction);
   void set_axis_ranges(double x_min, double x_max,
                        const std::vector<double>& finite_y);
@@ -120,6 +120,7 @@ class CalculatorGraphView final {
   bool focused_ = false;
   bool dragging_ = false;
   bool drag_moved_ = false;
+  bool auto_fit_y_ = true;
 };
 
 }  // namespace plainroot::calculator

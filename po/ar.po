@@ -157,10 +157,12 @@ msgstr "رسم الدالة"
 #: src/calculator_graph_view.cpp:336
 msgid ""
 "A graph of y as a function of x. Use left and right arrows to inspect "
-"samples, Shift with the arrow keys to pan, and plus or minus to zoom."
+"samples, Shift with the arrow keys to pan, plus or minus to zoom x with "
+"automatic y fitting, and Shift with plus or minus to zoom y."
 msgstr ""
 "رسم يوضح y بدلالة x. استخدم السهمين الأيمن والأيسر للتنقل بين النقاط. استخدم "
-"Shift مع الأسهم لتحريك الرسم، وزري الجمع والطرح لتغيير التكبير."
+"Shift مع الأسهم لتحريك الرسم. يغيّر الجمع والطرح التكبير على محور x مع ضبط "
+"تلقائي لمحور y، ويغيّر Shift مع الجمع أو الطرح التكبير على محور y."
 
 #: src/calculator_graph_view.cpp:437
 msgid "Enter a valid x range."
