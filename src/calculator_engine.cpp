@@ -18,7 +18,6 @@ namespace {
 
 constexpr std::size_t kMaximumGraphExpressionBytes = 256;
 constexpr auto kGraphEvaluationBudget = std::chrono::milliseconds(350);
-constexpr int kGraphSampleTimeoutMilliseconds = 8;
 
 EvaluationOptions options_for_angle(CalculatorEngine::AngleUnit angle_unit) {
   auto options = default_user_evaluation_options;
@@ -186,6 +185,8 @@ bool CalculatorEngine::sample_function(
 
   const auto deadline = std::chrono::steady_clock::now() +
                         kGraphEvaluationBudget;
+  ScopedCalculatorControl evaluation_control(
+      calculator, static_cast<int>(kGraphEvaluationBudget.count()));
   std::size_t valid_sample_count = 0;
   const double x_span = x_max - x_min;
   for (std::size_t index = 0; index < sample_count; ++index) {
@@ -205,19 +206,11 @@ bool CalculatorEngine::sample_function(
     MathStructure substituted = parsed_expression;
     (void)substituted.replace(x_variable, MathStructure(x_value));
 
-    const auto sample_timeout = std::min<std::int64_t>(
-        kGraphSampleTimeoutMilliseconds, remaining.count());
     calculator.clearMessages();
-    const auto sample_started = std::chrono::steady_clock::now();
-    bool aborted = false;
-    {
-      ScopedCalculatorControl control(calculator,
-                                      static_cast<int>(sample_timeout));
-      substituted.eval(options);
-      aborted = calculator.aborted();
-    }
+    substituted.eval(options);
+    const bool aborted = calculator.aborted();
     const auto sample_finished = std::chrono::steady_clock::now();
-    if (sample_finished >= deadline) {
+    if (aborted || sample_finished >= deadline) {
       if (error != nullptr)
         *error = _("Function plotting exceeded its time limit.");
       return false;
@@ -226,15 +219,7 @@ bool CalculatorEngine::sample_function(
     std::string sample_error;
     const bool has_sample_error =
         copy_error_message(calculator, &sample_error);
-    if (aborted || has_sample_error) {
-      const auto sample_duration =
-          std::chrono::duration_cast<std::chrono::milliseconds>(
-              sample_finished - sample_started);
-      if (sample_duration.count() >= kGraphSampleTimeoutMilliseconds - 1) {
-        if (error != nullptr)
-          *error = _("Function plotting exceeded its time limit.");
-        return false;
-      }
+    if (has_sample_error) {
       candidate[index] = sample;
       continue;
     }

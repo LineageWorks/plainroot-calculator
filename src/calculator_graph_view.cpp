@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <numbers>
 #include <span>
 #include <string_view>
 
@@ -56,6 +57,31 @@ std::string copied_text(const plainroot_ui_widget* field) {
       text == nullptr)
     return {};
   return std::string(text, text_length);
+}
+
+std::size_t graph_sample_count(
+    std::string_view expression, double x_min, double x_max,
+    CalculatorEngine::AngleUnit angle_unit) {
+  constexpr std::size_t minimum_samples = 257;
+  constexpr long double samples_per_radian = 1.5L;
+  constexpr std::array<std::string_view, 6> trig_functions = {
+      "sin", "cos", "tan", "cot", "sec", "csc"};
+  const bool contains_trigonometry = std::any_of(
+      trig_functions.begin(), trig_functions.end(),
+      [expression](std::string_view name) {
+        return expression.find(name) != std::string_view::npos;
+      });
+  if (!contains_trigonometry) return minimum_samples;
+
+  long double span = static_cast<long double>(x_max) - x_min;
+  if (angle_unit == CalculatorEngine::AngleUnit::degrees)
+    span *= std::numbers::pi_v<long double> / 180.0L;
+  const long double requested =
+      std::ceil(span * samples_per_radian) + 1.0L;
+  if (!std::isfinite(requested) ||
+      requested >= CalculatorEngine::kMaximumFunctionSamples)
+    return CalculatorEngine::kMaximumFunctionSamples;
+  return std::max(minimum_samples, static_cast<std::size_t>(requested));
 }
 
 plainroot_ui_widget* make_button(plainroot_ui_context* context,
@@ -393,10 +419,12 @@ bool CalculatorGraphView::sample_graph_domain(
       graph_samples == nullptr || y_values == nullptr)
     return false;
 
+  const std::string expression = copied_text(function_field_);
+  const std::size_t sample_count =
+      graph_sample_count(expression, x_min, x_max, angle_unit_);
   std::vector<CalculatorEngine::FunctionSample> function_samples;
   if (!engine_->sample_function(
-          copied_text(function_field_), x_min, x_max,
-          CalculatorEngine::kMaximumFunctionSamples, &function_samples, error,
+          expression, x_min, x_max, sample_count, &function_samples, error,
           angle_unit_))
     return false;
   mark_discontinuities(&function_samples);

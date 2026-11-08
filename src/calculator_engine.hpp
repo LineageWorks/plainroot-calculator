@@ -16,7 +16,7 @@ class CalculatorEngine final {
     bool valid = false;
   };
 
-  static constexpr std::size_t kMaximumFunctionSamples = 257;
+  static constexpr std::size_t kMaximumFunctionSamples = 8193;
 
   ~CalculatorEngine();
   CalculatorEngine() = default;
