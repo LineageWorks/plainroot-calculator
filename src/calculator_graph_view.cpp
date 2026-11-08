@@ -98,7 +98,9 @@ void clamp_domain(Scale* scale, double reset_min, double reset_max) {
   }
 }
 
-void mark_discontinuities(std::vector<CalculatorEngine::FunctionSample>* values) {
+void mark_discontinuities(
+    std::vector<CalculatorEngine::FunctionSample>* values,
+    bool extend_auto_scale_poles) {
   if (values == nullptr || values->size() < 3) return;
   std::vector<double> magnitudes;
   magnitudes.reserve(values->size());
@@ -137,6 +139,30 @@ void mark_discontinuities(std::vector<CalculatorEngine::FunctionSample>* values)
         std::abs(first.y) + std::abs(second.y) > baseline * 16.0) {
       invalid[index] = 1;
       invalid[index + 1] = 1;
+    }
+  }
+
+  // A sampled pole can sit between two samples, so the singular sample itself
+  // may be the only invalid point. Same-sign branches such as x^-2 then keep
+  // two very large neighboring values that overwhelm automatic y fitting.
+  // Extend the gap through those tails until they return to the graph's normal
+  // magnitude. Explicit y limits already clip such tails to the viewport.
+  if (extend_auto_scale_poles) {
+    const double tail_limit = baseline * 32.0;
+    for (std::size_t index = 0; index < values->size(); ++index) {
+      if ((*values)[index].valid && invalid[index] == 0) continue;
+
+      for (std::size_t left = index; left > 0;) {
+        --left;
+        if (!(*values)[left].valid || invalid[left] != 0) continue;
+        if (std::abs((*values)[left].y) <= tail_limit) break;
+        invalid[left] = 1;
+      }
+      for (std::size_t right = index + 1; right < values->size(); ++right) {
+        if (!(*values)[right].valid || invalid[right] != 0) continue;
+        if (std::abs((*values)[right].y) <= tail_limit) break;
+        invalid[right] = 1;
+      }
     }
   }
 
@@ -476,7 +502,7 @@ bool CalculatorGraphView::plot() {
                              : error.c_str());
     return false;
   }
-  mark_discontinuities(&function_samples);
+  mark_discontinuities(&function_samples, !has_y_min);
 
   std::vector<double> y_values;
   std::vector<plainroot_graph_sample_v1> graph_samples;
@@ -542,9 +568,14 @@ bool CalculatorGraphView::prepare_frame(Rect bounds, PlotFrame* frame) {
   const double right = compact ? 12.0 : 20.0;
   const double top = 16.0;
   const double bottom = compact ? 34.0 : 40.0;
-  frame->plot = {bounds.x + left, bounds.y + top,
-                 std::max(0.0, bounds.width - left - right),
-                 std::max(0.0, bounds.height - top - bottom)};
+  const double available_width =
+      std::max(0.0, bounds.width - left - right);
+  const double available_height =
+      std::max(0.0, bounds.height - top - bottom);
+  const double side = std::min(available_width, available_height);
+  frame->plot = {bounds.x + left + (available_width - side) * 0.5,
+                 bounds.y + top + (available_height - side) * 0.5, side,
+                 side};
   if (frame->plot.width < 24.0 || frame->plot.height < 24.0) return false;
 
   frame->transform.x = x_scale_;
@@ -647,28 +678,32 @@ int CalculatorGraphView::draw_graph(
   if (!self->prepare_frame(bounds, &frame)) return 0;
 
   const float grid_width = bounds.width < 420.0 ? 1.0F : 1.25F;
-  for (std::uint32_t index = 0; index < self->grid_geometry_count_; ++index) {
-    const auto& line = self->grid_geometry_[index];
-    if (!canvas.stroke_line({line.points[0], line.points[1]},
-                            {line.points[2], line.points[3]}, grid,
-                            grid_width))
-      return 0;
-  }
+  {
+    auto plot_clip = canvas.push_clip(frame.plot);
+    if (!plot_clip) return 0;
+    for (std::uint32_t index = 0; index < self->grid_geometry_count_; ++index) {
+      const auto& line = self->grid_geometry_[index];
+      if (!canvas.stroke_line({line.points[0], line.points[1]},
+                              {line.points[2], line.points[3]}, grid,
+                              grid_width))
+        return 0;
+    }
 
-  for (std::uint32_t index = 0; index < self->data_geometry_count_; ++index) {
-    const auto& segment = self->data_geometry_[index];
-    if (segment.type != PLAINROOT_GRAPH_GEOMETRY_LINE_SEGMENT) continue;
-    if (!canvas.stroke_line({segment.points[0], segment.points[1]},
-                            {segment.points[2], segment.points[3]}, primary,
-                            2.5F))
-      return 0;
-  }
+    for (std::uint32_t index = 0; index < self->data_geometry_count_; ++index) {
+      const auto& segment = self->data_geometry_[index];
+      if (segment.type != PLAINROOT_GRAPH_GEOMETRY_LINE_SEGMENT) continue;
+      if (!canvas.stroke_line({segment.points[0], segment.points[1]},
+                              {segment.points[2], segment.points[3]}, primary,
+                              2.5F))
+        return 0;
+    }
 
-  for (std::uint32_t index = 0; index < self->axis_geometry_count_; ++index) {
-    const auto& line = self->axis_geometry_[index];
-    if (!canvas.stroke_line({line.points[0], line.points[1]},
-                            {line.points[2], line.points[3]}, axis, 1.5F))
-      return 0;
+    for (std::uint32_t index = 0; index < self->axis_geometry_count_; ++index) {
+      const auto& line = self->axis_geometry_[index];
+      if (!canvas.stroke_line({line.points[0], line.points[1]},
+                              {line.points[2], line.points[3]}, axis, 1.5F))
+        return 0;
+    }
   }
 
   const float label_size = bounds.width < 420.0 ? 12.0F : 14.0F;
