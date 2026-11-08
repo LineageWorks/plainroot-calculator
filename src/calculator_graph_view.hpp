@@ -73,7 +73,7 @@ class CalculatorGraphView final {
       double x_min, double x_max,
       std::vector<plainroot_graph_sample_v1>* graph_samples,
       std::vector<double>* y_values, std::string* error);
-  bool refresh_samples_for_x_view(bool force = false, bool refit_y = false);
+  bool refresh_samples_for_x_view(bool force = false);
   bool prepare_frame(plainroot::render::Rect bounds, PlotFrame* frame);
   void update_selection(std::uint64_t datum_id);
   void update_selection_text();

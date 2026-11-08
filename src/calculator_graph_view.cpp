@@ -79,8 +79,7 @@ plainroot_ui_widget* make_button(plainroot_ui_context* context,
 }
 
 void mark_discontinuities(
-    std::vector<CalculatorEngine::FunctionSample>* values,
-    bool extend_auto_scale_poles) {
+    std::vector<CalculatorEngine::FunctionSample>* values) {
   if (values == nullptr || values->size() < 3) return;
   std::vector<double> magnitudes;
   magnitudes.reserve(values->size());
@@ -119,30 +118,6 @@ void mark_discontinuities(
         std::abs(first.y) + std::abs(second.y) > baseline * 16.0) {
       invalid[index] = 1;
       invalid[index + 1] = 1;
-    }
-  }
-
-  // A sampled pole can sit between two samples, so the singular sample itself
-  // may be the only invalid point. Same-sign branches such as x^-2 then keep
-  // two very large neighboring values that overwhelm automatic y fitting.
-  // Extend the gap through those tails until they return to the graph's normal
-  // magnitude. Explicit y limits already clip such tails to the viewport.
-  if (extend_auto_scale_poles) {
-    const double tail_limit = baseline * 32.0;
-    for (std::size_t index = 0; index < values->size(); ++index) {
-      if ((*values)[index].valid && invalid[index] == 0) continue;
-
-      for (std::size_t left = index; left > 0;) {
-        --left;
-        if (!(*values)[left].valid || invalid[left] != 0) continue;
-        if (std::abs((*values)[left].y) <= tail_limit) break;
-        invalid[left] = 1;
-      }
-      for (std::size_t right = index + 1; right < values->size(); ++right) {
-        if (!(*values)[right].valid || invalid[right] != 0) continue;
-        if (std::abs((*values)[right].y) <= tail_limit) break;
-        invalid[right] = 1;
-      }
     }
   }
 
@@ -435,7 +410,7 @@ bool CalculatorGraphView::sample_graph_domain(
           CalculatorEngine::kMaximumFunctionSamples, &function_samples, error,
           angle_unit_))
     return false;
-  mark_discontinuities(&function_samples, true);
+  mark_discontinuities(&function_samples);
 
   std::vector<plainroot_graph_sample_v1> candidate_samples;
   std::vector<double> candidate_y_values;
@@ -459,8 +434,7 @@ bool CalculatorGraphView::sample_graph_domain(
   return true;
 }
 
-bool CalculatorGraphView::refresh_samples_for_x_view(bool force,
-                                                     bool refit_y) {
+bool CalculatorGraphView::refresh_samples_for_x_view(bool force) {
   if (samples_.empty()) return true;
 
   const double view_min = x_scale_.domain_min;
@@ -480,16 +454,6 @@ bool CalculatorGraphView::refresh_samples_for_x_view(bool force,
   constexpr std::size_t kMinimumVisibleSamples = 96;
   if (!force && !extends_sample_domain &&
       visible_samples >= kMinimumVisibleSamples) {
-    if (refit_y) {
-      Scale fitted_y;
-      if (!fit_y_to_visible_samples(samples_, view_min, view_max, nullptr,
-                                    &fitted_y))
-        return false;
-      y_scale_.domain_min = fitted_y.domain_min;
-      y_scale_.domain_max = fitted_y.domain_max;
-      reset_y_min_ = y_scale_.domain_min;
-      reset_y_max_ = y_scale_.domain_max;
-    }
     return true;
   }
 
@@ -523,7 +487,7 @@ bool CalculatorGraphView::refresh_samples_for_x_view(bool force,
   }
 
   Scale fitted_y;
-  const bool should_refit_y = force || refit_y || extends_sample_domain;
+  const bool should_refit_y = force;
   if (should_refit_y &&
       !fit_y_to_visible_samples(candidate_samples, view_min, view_max,
                                 &y_values, &fitted_y))
@@ -989,11 +953,15 @@ void CalculatorGraphView::zoom(double factor) {
   const auto previous_y = y_scale_;
   const double x_anchor =
       x_scale_.domain_min * 0.5 + x_scale_.domain_max * 0.5;
-  if (x_scale_.zoom(x_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK) {
+  const double y_anchor =
+      y_scale_.domain_min * 0.5 + y_scale_.domain_max * 0.5;
+  if (x_scale_.zoom(x_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK ||
+      y_scale_.zoom(y_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK) {
     x_scale_ = previous_x;
+    y_scale_ = previous_y;
     return;
   }
-  if (!refresh_samples_for_x_view(false, true)) {
+  if (!refresh_samples_for_x_view()) {
     x_scale_ = previous_x;
     y_scale_ = previous_y;
   }
@@ -1009,7 +977,7 @@ void CalculatorGraphView::pan(double x_fraction, double y_fraction) {
     x_scale_ = previous_x;
     return;
   }
-  if (x_fraction != 0.0 && !refresh_samples_for_x_view(false, true)) {
+  if (x_fraction != 0.0 && !refresh_samples_for_x_view()) {
     x_scale_ = previous_x;
     y_scale_ = previous_y;
     return;
