@@ -38,6 +38,31 @@ bool copy_error_message(Calculator& calculator, std::string* error) {
   return false;
 }
 
+void use_real_odd_root_powers(MathStructure* expression) {
+  if (expression == nullptr) return;
+  for (std::size_t index = 0; index < expression->countChildren(); ++index)
+    use_real_odd_root_powers(&(*expression)[index]);
+
+  if (!expression->isPower()) return;
+  const MathStructure* base = expression->base();
+  const MathStructure* exponent = expression->exponent();
+  if (base == nullptr || exponent == nullptr || !base->isNumber() ||
+      !exponent->isNumber())
+    return;
+
+  const Number& base_number = base->number();
+  const Number& exponent_number = exponent->number();
+  if (!base_number.isReal() || !base_number.isNegative() ||
+      base_number.isInfinite() || !exponent_number.isRational() ||
+      exponent_number.denominatorIsEven())
+    return;
+
+  double value = std::pow(std::abs(base_number.floatValue()),
+                          exponent_number.floatValue());
+  if (!exponent_number.numeratorIsEven()) value = -value;
+  if (std::isfinite(value)) expression->set(value);
+}
+
 class ScopedCalculatorControl final {
  public:
   ScopedCalculatorControl(Calculator& calculator, int timeout_milliseconds)
@@ -205,6 +230,7 @@ bool CalculatorEngine::sample_function(
     FunctionSample sample{x_value, 0.0, false};
     MathStructure substituted = parsed_expression;
     (void)substituted.replace(x_variable, MathStructure(x_value));
+    use_real_odd_root_powers(&substituted);
 
     calculator.clearMessages();
     substituted.eval(options);
