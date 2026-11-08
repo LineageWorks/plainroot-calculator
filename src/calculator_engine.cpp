@@ -38,6 +38,22 @@ bool copy_error_message(Calculator& calculator, std::string* error) {
   }
   return false;
 }
+
+class ScopedCalculatorControl final {
+ public:
+  ScopedCalculatorControl(Calculator& calculator, int timeout_milliseconds)
+      : calculator_(calculator) {
+    calculator_.startControl(timeout_milliseconds);
+  }
+
+  ~ScopedCalculatorControl() { calculator_.stopControl(); }
+
+  ScopedCalculatorControl(const ScopedCalculatorControl&) = delete;
+  ScopedCalculatorControl& operator=(const ScopedCalculatorControl&) = delete;
+
+ private:
+  Calculator& calculator_;
+};
 }
 
 class CalculatorEngine::State final {
@@ -191,12 +207,15 @@ bool CalculatorEngine::sample_function(
 
     const auto sample_timeout = std::min<std::int64_t>(
         kGraphSampleTimeoutMilliseconds, remaining.count());
-    MathStructure value;
     calculator.clearMessages();
     const auto sample_started = std::chrono::steady_clock::now();
-    const bool calculated = calculator.calculate(
-        &value, calculator.unlocalizeExpression(substituted.print()),
-        static_cast<int>(sample_timeout), options);
+    bool aborted = false;
+    {
+      ScopedCalculatorControl control(calculator,
+                                      static_cast<int>(sample_timeout));
+      substituted.eval(options);
+      aborted = calculator.aborted();
+    }
     const auto sample_finished = std::chrono::steady_clock::now();
     if (sample_finished >= deadline) {
       if (error != nullptr)
@@ -207,7 +226,7 @@ bool CalculatorEngine::sample_function(
     std::string sample_error;
     const bool has_sample_error =
         copy_error_message(calculator, &sample_error);
-    if (!calculated || has_sample_error) {
+    if (aborted || has_sample_error) {
       const auto sample_duration =
           std::chrono::duration_cast<std::chrono::milliseconds>(
               sample_finished - sample_started);
@@ -220,9 +239,9 @@ bool CalculatorEngine::sample_function(
       continue;
     }
 
-    if (value.isNumber() && value.number().isReal() &&
-        !value.number().isInfinite()) {
-      const double y_value = value.number().floatValue();
+    if (substituted.isNumber() && substituted.number().isReal() &&
+        !substituted.number().isInfinite()) {
+      const double y_value = substituted.number().floatValue();
       if (std::isfinite(y_value)) {
         sample.y = y_value;
         sample.valid = true;
