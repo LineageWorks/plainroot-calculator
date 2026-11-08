@@ -665,7 +665,7 @@ int CalculatorGraphView::draw_graph(
       return 0;
   }
 
-  const float label_size = bounds.width < 420.0 ? 10.0F : 12.0F;
+  const float label_size = bounds.width < 420.0 ? 12.0F : 14.0F;
   for (std::uint32_t index = 0; index < frame.x_tick_count; ++index) {
     double x = 0.0;
     if (frame.transform.x.map(frame.x_ticks[index], &x) !=

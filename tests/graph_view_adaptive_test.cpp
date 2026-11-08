@@ -1,0 +1,278 @@
+#include "calculator_engine.hpp"
+#include "calculator_graph_view.hpp"
+
+#include <plainroot/i18n/i18n.h>
+#include <plainroot/toolkit/toolkit.h>
+#include <plainroot/ui/widgets.h>
+
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace {
+
+using plainroot::calculator::CalculatorEngine;
+using plainroot::calculator::CalculatorGraphView;
+
+struct AccessibleNode {
+  const plainroot_ui_widget* widget = nullptr;
+  std::string name;
+  plainroot_ui_rect_v1 bounds{};
+};
+
+bool expect(bool condition, const char* message) {
+  if (condition) return true;
+  std::fprintf(stderr, "calculator graph view: %s\n", message);
+  return false;
+}
+
+bool create_context(const char* language, plainroot_ui_context** output) {
+  if (language == nullptr || output == nullptr) return false;
+  *output = nullptr;
+
+  plainroot_toolkit_font_resolver_options_v1 font_options{};
+  font_options.struct_size = sizeof(font_options);
+  font_options.language = language;
+  auto* fonts = plainroot_toolkit_font_set_create_v1(&font_options);
+  if (fonts == nullptr || plainroot_toolkit_font_set_face_count(fonts) == 0) {
+    if (fonts != nullptr) plainroot_toolkit_font_set_destroy(fonts);
+    return false;
+  }
+
+  plainroot_toolkit_font_face_info_v1 face{};
+  face.struct_size = sizeof(face);
+  const bool have_face = plainroot_toolkit_font_set_face_v1(fonts, 0, &face);
+  if (have_face) {
+    plainroot_ui_context_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.font_data = face.font_data;
+    options.font_data_size = face.font_data_size;
+    options.font_face_index = face.face_index;
+    options.text_direction =
+        plainroot_i18n_get_layout_direction_for_tag_v1(language) ==
+                PLAINROOT_I18N_LAYOUT_DIRECTION_RTL
+            ? PLAINROOT_UI_TEXT_RTL
+            : PLAINROOT_UI_TEXT_LTR;
+    options.language = language;
+    *output = plainroot_ui_context_create_v1(&options);
+  }
+  plainroot_toolkit_font_set_destroy(fonts);
+  return *output != nullptr;
+}
+
+void collect_accessible_nodes(const plainroot_ui_widget* widget,
+                              std::vector<AccessibleNode>* nodes) {
+  if (widget == nullptr || nodes == nullptr) return;
+
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  AccessibleNode node{};
+  node.widget = widget;
+  node.bounds.struct_size = sizeof(node.bounds);
+  if (plainroot_ui_widget_accessibility_v1(widget, &info) ==
+      PLAINROOT_UI_RESULT_OK) {
+    if (info.name_utf8 != nullptr)
+      node.name.assign(info.name_utf8, info.name_length);
+    (void)plainroot_ui_widget_bounds_v1(widget, &node.bounds);
+  }
+  nodes->push_back(std::move(node));
+
+  std::size_t child_count = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(widget, &child_count) !=
+      PLAINROOT_UI_RESULT_OK)
+    return;
+  for (std::size_t index = 0; index < child_count; ++index) {
+    const plainroot_ui_widget* child = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(widget, index, &child) ==
+        PLAINROOT_UI_RESULT_OK)
+      collect_accessible_nodes(child, nodes);
+  }
+}
+
+const AccessibleNode* find_named(const std::vector<AccessibleNode>& nodes,
+                                 std::string_view name) {
+  for (const auto& node : nodes) {
+    if (node.name == name) return &node;
+  }
+  return nullptr;
+}
+
+const AccessibleNode* find_selection(
+    const std::vector<AccessibleNode>& nodes) {
+  for (const auto& node : nodes) {
+    if (node.name.starts_with("Selected point:")) return &node;
+  }
+  return nullptr;
+}
+
+bool layout_at(plainroot_ui_context* context,
+               const std::array<float, 4>& viewport,
+               std::vector<AccessibleNode>* nodes) {
+  plainroot_ui_rect_v1 bounds{};
+  bounds.struct_size = sizeof(bounds);
+  bounds.x = viewport[0];
+  bounds.y = viewport[1];
+  bounds.width = viewport[2];
+  bounds.height = viewport[3];
+  if (plainroot_ui_context_layout_v1(context, &bounds) !=
+          PLAINROOT_UI_RESULT_OK ||
+      nodes == nullptr)
+    return false;
+  nodes->clear();
+  const plainroot_ui_widget* root = nullptr;
+  if (plainroot_ui_context_get_accessibility_root_v1(context, &root) !=
+          PLAINROOT_UI_RESULT_OK ||
+      root == nullptr)
+    return false;
+  collect_accessible_nodes(root, nodes);
+  return true;
+}
+
+bool within_width(const std::vector<AccessibleNode>& nodes, float width) {
+  for (const auto& node : nodes) {
+    if (node.bounds.width <= 0.0F && node.bounds.height <= 0.0F) continue;
+    if (node.bounds.x < -0.5F ||
+        node.bounds.x + node.bounds.width > width + 0.5F)
+      return false;
+  }
+  return true;
+}
+
+bool test_language(const char* language, bool rtl) {
+  CalculatorEngine engine;
+  std::string error;
+  if (!expect(engine.initialize(&error), "initializes CalculatorEngine"))
+    return false;
+
+  plainroot_ui_context* context = nullptr;
+  if (!expect(create_context(language, &context),
+              "creates a UI context with the requested script font"))
+    return false;
+
+  const bool passed = [&]() {
+    CalculatorGraphView view;
+    if (!expect(view.initialize(context, &engine, {}, language,
+                                CalculatorEngine::AngleUnit::radians, &error),
+                "constructs the graph view"))
+      return false;
+    auto* scroll = plainroot_ui_vertical_scroll_area_create_v1(
+        context, 0.0F, 0.0F, 1.0F);
+    if (!expect(scroll != nullptr &&
+                    plainroot_ui_widget_add_child_v1(scroll, view.widget()) ==
+                        PLAINROOT_UI_RESULT_OK &&
+                    plainroot_ui_context_set_root_v1(context, scroll) ==
+                        PLAINROOT_UI_RESULT_OK,
+                "places the graph view in its consumer scroll viewport"))
+      return false;
+
+    struct Viewport {
+      float width;
+      float height;
+      bool stacked_ranges;
+    };
+    constexpr Viewport viewports[] = {
+        {358.0F, 760.0F, true},
+        {736.0F, 940.0F, false},
+        {1334.0F, 680.0F, false},
+    };
+
+    std::vector<AccessibleNode> nodes;
+    for (const auto& viewport : viewports) {
+      if (!expect(layout_at(context,
+                            {0.0F, 0.0F, viewport.width, viewport.height},
+                            &nodes),
+                  "lays out at a reference width"))
+        return false;
+      if (!expect(within_width(nodes, viewport.width),
+                  "keeps all accessible controls inside the viewport width"))
+        return false;
+
+      const auto* chart = find_named(nodes, "Function plot");
+      const auto* x_min = find_named(nodes, "X minimum");
+      const auto* x_max = find_named(nodes, "X maximum");
+      if (chart == nullptr) {
+        std::fprintf(stderr,
+                     "calculator graph view: missing Function plot at width %.0f; accessible nodes:",
+                     viewport.width);
+        for (const auto& node : nodes)
+          if (!node.name.empty()) std::fprintf(stderr, " [%s]", node.name.c_str());
+        std::fprintf(stderr, "\n");
+      } else if (chart->bounds.width < 250.0F ||
+                 chart->bounds.height < 280.0F) {
+        std::fprintf(stderr,
+                     "calculator graph view: chart bounds at width %.0f are %.1f x %.1f\n",
+                     viewport.width, chart->bounds.width,
+                     chart->bounds.height);
+      }
+      if (!expect(chart != nullptr && chart->bounds.width >= 250.0F &&
+                      chart->bounds.height >= 280.0F,
+                  "keeps the chart useful at phone, tablet, and laptop widths") ||
+          !expect(x_min != nullptr && x_max != nullptr,
+                  "exposes named x-range inputs"))
+        return false;
+
+      if (viewport.stacked_ranges) {
+        if (!expect(x_min->bounds.y < x_max->bounds.y,
+                    "stacks x-range inputs vertically on a phone"))
+          return false;
+      } else {
+        if (!expect(std::abs(x_min->bounds.y - x_max->bounds.y) < 1.0F,
+                    "places x-range inputs on one row on larger screens"))
+          return false;
+        if (!expect(rtl ? x_min->bounds.x > x_max->bounds.x
+                        : x_min->bounds.x < x_max->bounds.x,
+                    "mirrors x-range input order for RTL"))
+          return false;
+      }
+    }
+
+    const auto* chart = find_named(nodes, "Function plot");
+    const auto* selection_before = find_selection(nodes);
+    if (chart == nullptr || selection_before == nullptr)
+      return expect(false, "exposes the initial graph selection");
+    const std::string selection_before_text = selection_before->name;
+    if (!expect(plainroot_ui_widget_accessibility_perform_action_v1(
+                    const_cast<plainroot_ui_widget*>(chart->widget),
+                    PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
+                    PLAINROOT_UI_RESULT_OK,
+                "focuses the graph through its accessibility action"))
+      return false;
+
+    plainroot_ui_event_v1 event{};
+    event.struct_size = sizeof(event);
+    event.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+    event.key = PLAINROOT_UI_KEY_RIGHT;
+    std::uint8_t handled = 0;
+    if (!expect(plainroot_ui_context_handle_event_v2(context, &event,
+                                                     &handled) ==
+                        PLAINROOT_UI_RESULT_OK &&
+                    handled != 0,
+                "uses the right arrow to inspect the next graph sample"))
+      return false;
+
+    if (!layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, &nodes))
+      return expect(false, "relayouts after keyboard graph inspection");
+    const auto* selection_after = find_selection(nodes);
+    return expect(selection_after != nullptr &&
+                      selection_after->name != selection_before_text,
+                  "updates the accessible sample summary after arrow input");
+  }();
+
+  plainroot_ui_context_destroy(context);
+  return passed;
+}
+
+}  // namespace
+
+int main() {
+  if (!expect(plainroot_i18n_get_layout_direction_for_tag_v1("ar") ==
+                  PLAINROOT_I18N_LAYOUT_DIRECTION_RTL,
+              "recognizes Arabic as RTL") ||
+      !test_language("en", false) || !test_language("ar", true))
+    return 1;
+  return 0;
+}

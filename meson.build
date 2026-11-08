@@ -47,6 +47,17 @@ calculator_graph_tests = executable(
 test('calculator bounded function sampling', calculator_graph_tests,
      timeout: 15)
 
+calculator_graph_view_tests = executable(
+  'plainroot-calculator-graph-view-tests',
+  ['tests/graph_view_adaptive_test.cpp', 'src/calculator_engine.cpp',
+   'src/calculator_graph_view.cpp'],
+  include_directories: include_directories('src'),
+  dependencies: [toolkit_dep, ui_dep, core_dep, i18n_dep, qalculate_dep,
+                 graph_dep, render_dep],
+)
+test('calculator graph view responsive layout, RTL, and keyboard inspection',
+     calculator_graph_view_tests, timeout: 15)
+
 install_data(
   'data/org.plainroot.Calculator.desktop',
   install_dir: get_option('datadir') / 'applications',
