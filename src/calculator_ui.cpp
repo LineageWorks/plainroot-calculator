@@ -424,7 +424,18 @@ void CalculatorUi::keyboard_shortcut(void* user_data,
     const auto parsed = std::from_chars(begin, end, codepoint);
     if (parsed.ec == std::errc{} && parsed.ptr == end) {
       const auto text = encode_utf8(codepoint);
-      self->insert_text(text.data(), text.size());
+      std::uint32_t active_view = 0;
+      const bool graph_view_active =
+          self->view_switcher_ != nullptr &&
+          plainroot_ui_view_switcher_get_active_v1(
+              self->view_switcher_, &active_view) == PLAINROOT_UI_RESULT_OK &&
+          active_view == 2;
+      if (graph_view_active) {
+        (void)plainroot_ui_context_insert_text_v1(
+            self->context_, text.data(), static_cast<std::uint32_t>(text.size()));
+      } else {
+        self->insert_text(text.data(), text.size());
+      }
     }
   }
 }
