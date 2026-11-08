@@ -69,6 +69,11 @@ class CalculatorGraphView final {
   bool append(plainroot_ui_widget* parent, plainroot_ui_widget* child,
               std::string* error);
   bool plot();
+  bool sample_graph_domain(
+      double x_min, double x_max,
+      std::vector<plainroot_graph_sample_v1>* graph_samples,
+      std::vector<double>* y_values, std::string* error);
+  bool refresh_samples_for_x_view(bool force = false);
   bool prepare_frame(plainroot::render::Rect bounds, PlotFrame* frame);
   void update_selection(std::uint64_t datum_id);
   void update_selection_text();
@@ -76,7 +81,6 @@ class CalculatorGraphView final {
   void request_redraw();
   void zoom(double factor);
   void pan(double x_fraction, double y_fraction);
-  void clamp_x_domain();
   void set_axis_ranges(double x_min, double x_max,
                        const std::vector<double>& finite_y);
   std::string format_number(double value) const;
@@ -101,8 +105,8 @@ class CalculatorGraphView final {
   std::uint32_t axis_geometry_count_ = 0;
   plainroot::graph::Scale x_scale_{};
   plainroot::graph::Scale y_scale_{};
-  double reset_x_min_ = -10.0;
-  double reset_x_max_ = 10.0;
+  double reset_x_min_ = -20.0;
+  double reset_x_max_ = 20.0;
   double reset_y_min_ = -1.0;
   double reset_y_max_ = 1.0;
   std::uint64_t selected_datum_id_ = 0;

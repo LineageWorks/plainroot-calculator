@@ -271,6 +271,7 @@ void CalculatorGraphView::reset_activated(void* user_data,
   self->x_scale_.domain_max = self->reset_x_max_;
   self->y_scale_.domain_min = self->reset_y_min_;
   self->y_scale_.domain_max = self->reset_y_max_;
+  (void)self->refresh_samples_for_x_view(true);
   self->set_status(_("Graph view reset."));
 }
 
@@ -383,35 +384,16 @@ bool CalculatorGraphView::build(std::string* error) {
 bool CalculatorGraphView::plot() {
   if (engine_ == nullptr || function_field_ == nullptr) return false;
 
-  const std::string function = copied_text(function_field_);
-  const double x_min = reset_x_min_;
-  const double x_max = reset_x_max_;
+  const double x_min =
+      samples_.empty() ? reset_x_min_ : x_scale_.domain_min;
+  const double x_max =
+      samples_.empty() ? reset_x_max_ : x_scale_.domain_max;
+  std::vector<plainroot_graph_sample_v1> graph_samples;
+  std::vector<double> y_values;
   std::string error;
-
-  std::vector<CalculatorEngine::FunctionSample> function_samples;
-  if (!engine_->sample_function(
-          function, x_min, x_max,
-          CalculatorEngine::kMaximumFunctionSamples, &function_samples,
-          &error, angle_unit_)) {
+  if (!sample_graph_domain(x_min, x_max, &graph_samples, &y_values, &error)) {
     set_status(error.empty() ? _("Unable to plot this function.")
                              : error.c_str());
-    return false;
-  }
-  mark_discontinuities(&function_samples, true);
-
-  std::vector<double> y_values;
-  std::vector<plainroot_graph_sample_v1> graph_samples;
-  y_values.reserve(function_samples.size());
-  graph_samples.reserve(function_samples.size());
-  for (std::size_t index = 0; index < function_samples.size(); ++index) {
-    const auto& sample = function_samples[index];
-    graph_samples.push_back(
-        {sample.x, sample.y, kFirstSampleId + index,
-         static_cast<std::uint32_t>(sample.valid)});
-    if (sample.valid) y_values.push_back(sample.y);
-  }
-  if (y_values.empty()) {
-    set_status(_("The function has no real values in this x range."));
     return false;
   }
 
@@ -434,6 +416,142 @@ bool CalculatorGraphView::plot() {
   }
   update_selection_text();
   set_status(_("Graph updated."));
+  return true;
+}
+
+bool CalculatorGraphView::sample_graph_domain(
+    double x_min, double x_max,
+    std::vector<plainroot_graph_sample_v1>* graph_samples,
+    std::vector<double>* y_values, std::string* error) {
+  if (engine_ == nullptr || function_field_ == nullptr ||
+      graph_samples == nullptr || y_values == nullptr)
+    return false;
+
+  std::vector<CalculatorEngine::FunctionSample> function_samples;
+  if (!engine_->sample_function(
+          copied_text(function_field_), x_min, x_max,
+          CalculatorEngine::kMaximumFunctionSamples, &function_samples, error,
+          angle_unit_))
+    return false;
+  mark_discontinuities(&function_samples, true);
+
+  std::vector<plainroot_graph_sample_v1> candidate_samples;
+  std::vector<double> candidate_y_values;
+  candidate_samples.reserve(function_samples.size());
+  candidate_y_values.reserve(function_samples.size());
+  for (std::size_t index = 0; index < function_samples.size(); ++index) {
+    const auto& sample = function_samples[index];
+    candidate_samples.push_back(
+        {sample.x, sample.y, kFirstSampleId + index,
+         static_cast<std::uint32_t>(sample.valid)});
+    if (sample.valid) candidate_y_values.push_back(sample.y);
+  }
+  if (candidate_y_values.empty()) {
+    if (error != nullptr)
+      *error = _("The function has no real values in this x range.");
+    return false;
+  }
+
+  graph_samples->swap(candidate_samples);
+  y_values->swap(candidate_y_values);
+  return true;
+}
+
+bool CalculatorGraphView::refresh_samples_for_x_view(bool force) {
+  if (samples_.empty()) return true;
+
+  const double view_min = x_scale_.domain_min;
+  const double view_max = x_scale_.domain_max;
+  const double view_span = view_max - view_min;
+  if (!std::isfinite(view_span) || view_span <= 0.0) return false;
+
+  const double sample_min = samples_.front().x;
+  const double sample_max = samples_.back().x;
+  const bool extends_sample_domain =
+      view_min < sample_min || view_max > sample_max;
+  std::size_t visible_samples = 0;
+  for (const auto& sample : samples_) {
+    if (sample.valid != 0 && sample.x >= view_min && sample.x <= view_max)
+      ++visible_samples;
+  }
+  constexpr std::size_t kMinimumVisibleSamples = 96;
+  if (!force && !extends_sample_domain &&
+      visible_samples >= kMinimumVisibleSamples)
+    return true;
+
+  // Resample around the visible window with spare domain on both sides. This
+  // keeps panning and zooming continuous without imposing a fixed x boundary,
+  // while avoiding a resample for every small pointer movement.
+  constexpr double kCoordinateLimit =
+      std::numeric_limits<double>::max() / 4.0;
+  const long double margin =
+      force ? 0.0L : static_cast<long double>(view_span) * 0.5L;
+  const long double low = std::max(
+      -static_cast<long double>(kCoordinateLimit),
+      static_cast<long double>(view_min) - margin);
+  const long double high = std::min(
+      static_cast<long double>(kCoordinateLimit),
+      static_cast<long double>(view_max) + margin);
+  const double sample_x_min = static_cast<double>(low);
+  const double sample_x_max = static_cast<double>(high);
+  if (!std::isfinite(sample_x_min) || !std::isfinite(sample_x_max) ||
+      sample_x_min >= sample_x_max)
+    return false;
+
+  std::vector<plainroot_graph_sample_v1> candidate_samples;
+  std::vector<double> y_values;
+  std::string error;
+  if (!sample_graph_domain(sample_x_min, sample_x_max, &candidate_samples,
+                           &y_values, &error)) {
+    set_status(error.empty() ? _("Unable to plot this function.")
+                             : error.c_str());
+    return false;
+  }
+
+  Scale fitted_y{ScaleType::linear, -1.0, 1.0, 1.0, 0.0};
+  const bool refit_y = force || extends_sample_domain;
+  if (refit_y) {
+    std::vector<double> visible_y_values;
+    visible_y_values.reserve(candidate_samples.size());
+    for (const auto& sample : candidate_samples) {
+      if (sample.valid != 0 && sample.x >= view_min && sample.x <= view_max)
+        visible_y_values.push_back(sample.y);
+    }
+    const auto& fit_values =
+        visible_y_values.empty() ? y_values : visible_y_values;
+    if (fitted_y.fit_values(fit_values, 0.12, false) !=
+        PLAINROOT_GRAPH_RESULT_OK)
+      return false;
+  }
+
+  double selected_x = view_min * 0.5 + view_max * 0.5;
+  for (const auto& sample : samples_) {
+    if (sample.datum_id == selected_datum_id_ && sample.valid != 0) {
+      if (sample.x >= view_min && sample.x <= view_max) selected_x = sample.x;
+      break;
+    }
+  }
+  samples_.swap(candidate_samples);
+  if (refit_y) {
+    y_scale_.domain_min = fitted_y.domain_min;
+    y_scale_.domain_max = fitted_y.domain_max;
+    reset_y_min_ = y_scale_.domain_min;
+    reset_y_max_ = y_scale_.domain_max;
+  }
+
+  const plainroot_graph_sample_v1* closest = nullptr;
+  double closest_distance = std::numeric_limits<double>::infinity();
+  for (const auto& sample : samples_) {
+    if (sample.valid == 0) continue;
+    const double distance = std::abs(sample.x - selected_x);
+    if (distance < closest_distance) {
+      closest = &sample;
+      closest_distance = distance;
+    }
+  }
+  selected_datum_id_ = closest == nullptr ? 0 : closest->datum_id;
+  update_selection_text();
+  request_redraw();
   return true;
 }
 
@@ -463,10 +581,8 @@ bool CalculatorGraphView::prepare_frame(Rect bounds, PlotFrame* frame) {
       std::max(0.0, bounds.width - left - right);
   const double available_height =
       std::max(0.0, bounds.height - top - bottom);
-  const double side = std::min(available_width, available_height);
-  frame->plot = {bounds.x + left + (available_width - side) * 0.5,
-                 bounds.y + top + (available_height - side) * 0.5, side,
-                 side};
+  frame->plot = {bounds.x + left, bounds.y + top, available_width,
+                 available_height};
   if (frame->plot.width < 24.0 || frame->plot.height < 24.0) return false;
 
   frame->transform.x = x_scale_;
@@ -493,7 +609,7 @@ bool CalculatorGraphView::prepare_frame(Rect bounds, PlotFrame* frame) {
     return false;
 
   const std::uint32_t x_max_ticks = static_cast<std::uint32_t>(
-      std::clamp(static_cast<int>(frame->plot.width / 74.0), 3, 8));
+      std::clamp(static_cast<int>(frame->plot.width / 74.0), 3, 12));
   const std::uint32_t y_max_ticks = static_cast<std::uint32_t>(
       std::clamp(static_cast<int>(frame->plot.height / 52.0), 3, 6));
   frame->x_ticks.resize(PLAINROOT_GRAPH_MAX_TICKS_V1);
@@ -635,24 +751,28 @@ int CalculatorGraphView::draw_graph(
       return 0;
   }
 
-  for (const auto& sample : self->samples_) {
-    if (sample.datum_id != self->selected_datum_id_ || sample.valid == 0)
-      continue;
-    plainroot_graph_point_v1 graph_position{};
-    if (frame.transform.map({sample.x, sample.y}, &graph_position) !=
-        PLAINROOT_GRAPH_RESULT_OK)
+  {
+    auto marker_clip = canvas.push_clip(frame.plot);
+    if (!marker_clip) return 0;
+    for (const auto& sample : self->samples_) {
+      if (sample.datum_id != self->selected_datum_id_ || sample.valid == 0)
+        continue;
+      plainroot_graph_point_v1 graph_position{};
+      if (frame.transform.map({sample.x, sample.y}, &graph_position) !=
+          PLAINROOT_GRAPH_RESULT_OK)
+        break;
+      const Point position{graph_position.x, graph_position.y};
+      if (!canvas.stroke_line(
+              {position.x, frame.plot.y},
+              {position.x, frame.plot.y + frame.plot.height},
+              {focus.red, focus.green, focus.blue, focus.alpha * 0.45F}, 1.0F) ||
+          !canvas.fill_ellipse(
+              {position.x - 6.0, position.y - 6.0, 12.0, 12.0}, surface) ||
+          !canvas.fill_ellipse(
+              {position.x - 3.5, position.y - 3.5, 7.0, 7.0}, focus))
+        return 0;
       break;
-    const Point position{graph_position.x, graph_position.y};
-    if (!canvas.stroke_line({position.x, frame.plot.y},
-                            {position.x, frame.plot.y + frame.plot.height},
-                            {focus.red, focus.green, focus.blue, focus.alpha * 0.45F},
-                            1.0F) ||
-        !canvas.fill_ellipse({position.x - 6.0, position.y - 6.0, 12.0, 12.0},
-                             surface) ||
-        !canvas.fill_ellipse({position.x - 3.5, position.y - 3.5, 7.0, 7.0},
-                             focus))
-      return 0;
-    break;
+    }
   }
 
   if (self->focused_) {
@@ -699,30 +819,42 @@ plainroot_ui_result_v1 CalculatorGraphView::handle_graph_input(
                event->key == PLAINROOT_UI_KEY_RIGHT ||
                event->key == PLAINROOT_UI_KEY_HOME ||
                event->key == PLAINROOT_UI_KEY_END) {
-      std::size_t current = 0;
+      const auto is_visible_sample = [self](std::size_t index) {
+        const auto& sample = self->samples_[index];
+        return sample.valid != 0 &&
+               sample.x >= self->x_scale_.domain_min &&
+               sample.x <= self->x_scale_.domain_max;
+      };
+      std::size_t first_visible = self->samples_.size();
+      std::size_t last_visible = self->samples_.size();
+      std::size_t current = self->samples_.size();
       for (std::size_t index = 0; index < self->samples_.size(); ++index) {
-        if (self->samples_[index].datum_id == self->selected_datum_id_) {
+        if (!is_visible_sample(index)) continue;
+        if (first_visible == self->samples_.size()) first_visible = index;
+        last_visible = index;
+        if (self->samples_[index].datum_id == self->selected_datum_id_)
           current = index;
-          break;
-        }
       }
+      if (first_visible == self->samples_.size())
+        return PLAINROOT_UI_RESULT_OK;
+      if (current == self->samples_.size()) current = first_visible;
       std::size_t next = current;
       if (event->key == PLAINROOT_UI_KEY_HOME) {
-        next = 0;
+        next = first_visible;
       } else if (event->key == PLAINROOT_UI_KEY_END) {
-        next = self->samples_.empty() ? 0 : self->samples_.size() - 1;
+        next = last_visible;
       } else if (event->key == PLAINROOT_UI_KEY_LEFT) {
-        while (next > 0) {
+        while (next > first_visible) {
           --next;
-          if (self->samples_[next].valid != 0) break;
+          if (is_visible_sample(next)) break;
         }
       } else {
-        while (next + 1 < self->samples_.size()) {
+        while (next < last_visible) {
           ++next;
-          if (self->samples_[next].valid != 0) break;
+          if (is_visible_sample(next)) break;
         }
       }
-      if (next < self->samples_.size() && self->samples_[next].valid != 0)
+      if (is_visible_sample(next))
         self->update_selection(self->samples_[next].datum_id);
     } else if (event->key == PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + '+' ||
                event->key == PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + '=') {
@@ -848,32 +980,44 @@ void CalculatorGraphView::request_redraw() {
 
 void CalculatorGraphView::zoom(double factor) {
   if (samples_.empty() || !std::isfinite(factor) || factor <= 0.0) return;
-  const double x_anchor = (x_scale_.domain_min + x_scale_.domain_max) * 0.5;
-  const double y_anchor = (y_scale_.domain_min + y_scale_.domain_max) * 0.5;
+  const auto previous_x = x_scale_;
+  const auto previous_y = y_scale_;
+  const double x_anchor =
+      x_scale_.domain_min * 0.5 + x_scale_.domain_max * 0.5;
+  const double y_anchor =
+      y_scale_.domain_min * 0.5 + y_scale_.domain_max * 0.5;
   if (x_scale_.zoom(x_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK ||
       y_scale_.zoom(y_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK) {
-    x_scale_.domain_min = reset_x_min_;
-    x_scale_.domain_max = reset_x_max_;
-    y_scale_.domain_min = reset_y_min_;
-    y_scale_.domain_max = reset_y_max_;
+    x_scale_ = previous_x;
+    y_scale_ = previous_y;
     return;
   }
-  clamp_x_domain();
   clamp_domain(&y_scale_, reset_y_min_, reset_y_max_);
+  if (!refresh_samples_for_x_view()) {
+    x_scale_ = previous_x;
+    y_scale_ = previous_y;
+  }
   request_redraw();
 }
 
 void CalculatorGraphView::pan(double x_fraction, double y_fraction) {
   if (samples_.empty()) return;
-  if (x_fraction != 0.0) (void)x_scale_.pan(x_fraction);
-  if (y_fraction != 0.0) (void)y_scale_.pan(y_fraction);
-  clamp_x_domain();
+  const auto previous_x = x_scale_;
+  const auto previous_y = y_scale_;
+  if ((x_fraction != 0.0 &&
+       x_scale_.pan(x_fraction) != PLAINROOT_GRAPH_RESULT_OK) ||
+      (y_fraction != 0.0 &&
+       y_scale_.pan(y_fraction) != PLAINROOT_GRAPH_RESULT_OK)) {
+    x_scale_ = previous_x;
+    y_scale_ = previous_y;
+    return;
+  }
   clamp_domain(&y_scale_, reset_y_min_, reset_y_max_);
+  if (!refresh_samples_for_x_view()) {
+    x_scale_ = previous_x;
+    y_scale_ = previous_y;
+  }
   request_redraw();
-}
-
-void CalculatorGraphView::clamp_x_domain() {
-  clamp_domain(&x_scale_, reset_x_min_, reset_x_max_);
 }
 
 std::string CalculatorGraphView::format_number(double value) const {
