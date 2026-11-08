@@ -1,12 +1,22 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
+#include <vector>
 
 namespace plainroot::calculator {
 
 class CalculatorEngine final {
  public:
   enum class AngleUnit { radians, degrees };
+
+  struct FunctionSample {
+    double x = 0.0;
+    double y = 0.0;
+    bool valid = false;
+  };
+
+  static constexpr std::size_t kMaximumFunctionSamples = 257;
 
   ~CalculatorEngine();
   CalculatorEngine() = default;
@@ -17,6 +27,14 @@ class CalculatorEngine final {
   bool evaluate(const std::string& expression, std::string* result,
                 std::string* error,
                 AngleUnit angle_unit = AngleUnit::degrees);
+  bool evaluate_real(const std::string& expression, double* result,
+                     std::string* error,
+                     AngleUnit angle_unit = AngleUnit::degrees);
+  bool sample_function(const std::string& expression, double x_min,
+                       double x_max, std::size_t sample_count,
+                       std::vector<FunctionSample>* samples,
+                       std::string* error,
+                       AngleUnit angle_unit = AngleUnit::degrees);
 
  private:
   class State;

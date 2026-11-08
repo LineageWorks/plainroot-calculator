@@ -7,10 +7,13 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace plainroot::calculator {
+
+class CalculatorGraphView;
 
 class CalculatorUi final {
  public:
@@ -39,11 +42,12 @@ class CalculatorUi final {
   ~CalculatorUi();
   CalculatorUi(const CalculatorUi&) = delete;
   CalculatorUi& operator=(const CalculatorUi&) = delete;
-  CalculatorUi() = default;
+  CalculatorUi();
 
   bool initialize(const std::string& font_path, const char* language_tag,
                   CalculatorEngine* engine, std::string* error);
   plainroot_ui_context* context() const { return context_; }
+  void set_window(plainroot_toolkit_window* window);
   void on_window_resize(float content_width);
 
   static void keyboard_shortcut(void* user_data,
@@ -102,6 +106,7 @@ class CalculatorUi final {
   plainroot_ui_widget* history_header_ = nullptr;
   plainroot_ui_widget* history_list_ = nullptr;
   plainroot_ui_widget* history_empty_label_ = nullptr;
+  std::unique_ptr<CalculatorGraphView> graph_view_;
   std::uint32_t text_direction_ = PLAINROOT_UI_TEXT_LTR;
   std::array<KeyBinding, 96> key_bindings_{};
   std::array<plainroot_ui_widget*, kHistoryLimit> history_rows_{};
@@ -119,6 +124,8 @@ class CalculatorUi final {
   bool scientific_expanded_ = false;
   CalculatorEngine::AngleUnit angle_unit_ =
       CalculatorEngine::AngleUnit::degrees;
+  std::string font_path_;
+  std::string language_tag_ = "en";
 
 };
 

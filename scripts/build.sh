@@ -2,7 +2,13 @@
 set -Eeuo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-DESKTOP_DIR="${PLAINROOT_DESKTOP_ROOT:-$(cd -- "$PROJECT_DIR/../plainroot-desktop" && pwd -P)}"
+if [[ -n "${PLAINROOT_DESKTOP_ROOT:-}" ]]; then
+  DESKTOP_DIR="$(cd -- "$PLAINROOT_DESKTOP_ROOT" && pwd -P)"
+elif [[ -x "$PROJECT_DIR/../scripts/workspace.sh" ]]; then
+  DESKTOP_DIR="$(cd -- "$PROJECT_DIR/.." && pwd -P)"
+else
+  DESKTOP_DIR="$(cd -- "$PROJECT_DIR/../plainroot-desktop" && pwd -P)"
+fi
 WORKSPACE_SCRIPT="$DESKTOP_DIR/scripts/workspace.sh"
 BUILD_DIR="${PLAINROOT_CALCULATOR_BUILD_DIR:-$PROJECT_DIR/build}"
 
@@ -40,7 +46,8 @@ fi
 meson compile -C "$BUILD_DIR" -j "${PLAINROOT_BUILD_JOBS:-8}"
 
 dependency_info="$(meson introspect --dependencies "$BUILD_DIR")"
-for dependency in plainroot-toolkit plainroot-ui plainroot-core plainroot-i18n; do
+for dependency in plainroot-toolkit plainroot-ui plainroot-core plainroot-i18n \
+  plainroot-graph plainroot-render; do
   if ! grep -Fq "$DESKTOP_DIR/build/$dependency/" <<<"$dependency_info"; then
     printf 'error: calculator did not resolve %s from the workspace build at %s\n' \
       "$dependency" "$DESKTOP_DIR/build/$dependency" >&2

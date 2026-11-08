@@ -1,4 +1,5 @@
 #include "calculator_ui.hpp"
+#include "calculator_graph_view.hpp"
 
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/ui/theme.h>
@@ -47,8 +48,11 @@ bool is_continuation_key(const std::string_view token) {
 
 }  // namespace
 
+CalculatorUi::CalculatorUi() = default;
+
 CalculatorUi::~CalculatorUi() {
   if (app_bar_ != nullptr) plainroot_toolkit_app_bar_destroy(app_bar_);
+  graph_view_.reset();
   if (context_ != nullptr) plainroot_ui_context_destroy(context_);
 }
 
@@ -56,6 +60,8 @@ bool CalculatorUi::initialize(const std::string& font_path,
                               const char* language_tag,
                               CalculatorEngine* engine, std::string* error) {
   engine_ = engine;
+  font_path_ = font_path;
+  language_tag_ = language_tag == nullptr ? "en" : language_tag;
   plainroot_ui_theme_v4 theme{};
   theme.struct_size = sizeof(theme);
   if (plainroot_ui_theme_default_v4(PLAINROOT_UI_THEME_DARK, &theme) !=
@@ -72,7 +78,7 @@ bool CalculatorUi::initialize(const std::string& font_path,
           ? PLAINROOT_UI_TEXT_RTL
           : PLAINROOT_UI_TEXT_LTR;
   base.text_direction = text_direction_;
-  base.language = language_tag;
+  base.language = language_tag_.c_str();
   plainroot_ui_context_options_v2 v2{};
   v2.struct_size = sizeof(v2);
   v2.base = base;
@@ -87,7 +93,7 @@ bool CalculatorUi::initialize(const std::string& font_path,
 
   plainroot_toolkit_font_resolver_options_v1 font_options{};
   font_options.struct_size = sizeof(font_options);
-  font_options.language = language_tag;
+  font_options.language = language_tag_.c_str();
   font_options.font_file_utf8 = font_path.empty() ? nullptr : font_path.c_str();
   auto* fonts = plainroot_toolkit_font_set_create_v1(&font_options);
   if (fonts == nullptr) {
@@ -105,6 +111,10 @@ bool CalculatorUi::initialize(const std::string& font_path,
     return false;
   }
   return build(error);
+}
+
+void CalculatorUi::set_window(plainroot_toolkit_window* window) {
+  if (graph_view_ != nullptr) graph_view_->set_window(window);
 }
 
 void CalculatorUi::key_activated(void* user_data, plainroot_ui_widget*) {
@@ -135,6 +145,7 @@ void CalculatorUi::activate(const KeyBinding& binding) {
                         ? CalculatorEngine::AngleUnit::radians
                         : CalculatorEngine::AngleUnit::degrees;
       update_angle_button();
+      if (graph_view_ != nullptr) graph_view_->set_angle_unit(angle_unit_);
       set_status(angle_unit_ == CalculatorEngine::AngleUnit::degrees
                      ? _("Angle unit: degrees")
                      : _("Angle unit: radians"));
@@ -340,7 +351,7 @@ void CalculatorUi::toggle_history_view() {
       PLAINROOT_UI_RESULT_OK)
     return;
 
-  const auto next_view = active_view == 0 ? 1U : 0U;
+  const auto next_view = active_view == 1 ? 0U : 1U;
   if (plainroot_ui_view_switcher_set_active_v1(view_switcher_, next_view) ==
       PLAINROOT_UI_RESULT_OK)
     update_view_mode();

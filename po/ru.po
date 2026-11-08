@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-21 00:14+0300\n"
+"POT-Creation-Date: 2026-11-08 13:52+0200\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Russian\n"
@@ -17,281 +17,413 @@ msgstr ""
 msgid "Usage: plainroot-calculator [--font FONT_PATH]"
 msgstr "Использование: plainroot-calculator [--font ПУТЬ_К_ШРИФТУ]"
 
-#: src/main.cpp:160 src/calculator_ui_layout.cpp:194
-#: src/calculator_ui_layout.cpp:374
+#: src/main.cpp:171 src/calculator_ui_layout.cpp:197
+#: src/calculator_ui_layout.cpp:389
 msgid "Calculator"
 msgstr "Калькулятор"
 
-#: src/main.cpp:172
+#: src/main.cpp:182
 msgid "Unable to read the calculator theme."
 msgstr "Не удалось прочитать тему калькулятора."
 
-#: src/main.cpp:189
+#: src/main.cpp:200
 msgid "Unable to register calculator keyboard shortcuts."
 msgstr "Не удалось назначить клавиши калькулятора."
 
-#: src/main.cpp:197 src/calculator_ui.cpp:104
+#: src/main.cpp:208 src/main.cpp:216 src/calculator_ui.cpp:110
 msgid "Unable to create the calculator interface."
 msgstr "Не удалось создать интерфейс калькулятора."
 
-#: src/calculator_engine.cpp:25
+#: src/calculator_engine.cpp:55
 msgid "Not enough memory to initialize the calculator."
 msgstr "Недостаточно памяти для запуска калькулятора."
 
-#: src/calculator_engine.cpp:32
+#: src/calculator_engine.cpp:62
 msgid "Unable to load calculator definitions."
 msgstr "Не удалось загрузить определения калькулятора."
 
-#: src/calculator_engine.cpp:45
+#: src/calculator_engine.cpp:75 src/calculator_engine.cpp:101
+#: src/calculator_engine.cpp:140
 msgid "The calculator is not initialized."
 msgstr "Калькулятор не инициализирован."
 
-#: src/calculator_engine.cpp:49 src/calculator_ui.cpp:223
+#: src/calculator_engine.cpp:79 src/calculator_ui.cpp:234
 msgid "Enter an expression first."
 msgstr "Сначала введите выражение."
 
-#: src/calculator_engine.cpp:70
+#: src/calculator_engine.cpp:91
 msgid "No result was produced."
 msgstr "Результат не получен."
 
-#: src/calculator_ui.cpp:63
+#: src/calculator_engine.cpp:105
+msgid "Enter a valid real number."
+msgstr "Введите корректное действительное число."
+
+#: src/calculator_engine.cpp:122 src/calculator_engine.cpp:128
+msgid "Enter a finite real number."
+msgstr "Введите конечное действительное число."
+
+#: src/calculator_engine.cpp:147
+msgid "Enter a valid function and x range."
+msgstr "Введите корректную функцию и диапазон x."
+
+#: src/calculator_engine.cpp:159
+msgid "The function must use the variable x."
+msgstr "Функция должна использовать переменную x."
+
+#: src/calculator_engine.cpp:181 src/calculator_engine.cpp:200
+msgid "Function plotting exceeded its time limit."
+msgstr "Построение графика превысило ограничение по времени."
+
+#: src/calculator_engine.cpp:219 src/calculator_graph_view.cpp:488
+msgid "The function has no real values in this x range."
+msgstr "На этом диапазоне x функция не имеет действительных значений."
+
+#: src/calculator_graph_view.cpp:203
+msgid "Unable to prepare graph labels."
+msgstr "Не удалось подготовить подписи графика."
+
+#: src/calculator_graph_view.cpp:223 src/calculator_graph_view.cpp:799
+#: src/calculator_graph_view.cpp:871
+msgid "Graph zoomed in."
+msgstr "Масштаб графика увеличен."
+
+#: src/calculator_graph_view.cpp:231 src/calculator_graph_view.cpp:802
+#: src/calculator_graph_view.cpp:872
+msgid "Graph zoomed out."
+msgstr "Масштаб графика уменьшен."
+
+#: src/calculator_graph_view.cpp:242
+msgid "Graph view reset."
+msgstr "Масштаб графика сброшен."
+
+#: src/calculator_graph_view.cpp:271
+msgid "Function"
+msgstr "Функция"
+
+#: src/calculator_graph_view.cpp:273
+msgid "Enter a function of x, such as x^2 or sin(x)."
+msgstr "Введите функцию от x, например x^2 или sin(x)."
+
+#: src/calculator_graph_view.cpp:274
+msgid "For example: x^2"
+msgstr "Например: x^2"
+
+#: src/calculator_graph_view.cpp:275
+msgid "X minimum"
+msgstr "Минимум X"
+
+#: src/calculator_graph_view.cpp:276
+msgid "X maximum"
+msgstr "Максимум X"
+
+#: src/calculator_graph_view.cpp:279
+msgid "Auto"
+msgstr "Автоматически"
+
+#: src/calculator_graph_view.cpp:281
+msgid "Leave both blank to fit the y range automatically."
+msgstr "Оставьте оба поля пустыми, чтобы автоматически подобрать диапазон y."
+
+#: src/calculator_graph_view.cpp:307
+msgid "Plot"
+msgstr "Построить"
+
+#: src/calculator_graph_view.cpp:308
+msgid "Zoom in"
+msgstr "Увеличить"
+
+#: src/calculator_graph_view.cpp:309
+msgid "Zoom out"
+msgstr "Уменьшить"
+
+#: src/calculator_graph_view.cpp:310
+msgid "Reset graph view"
+msgstr "Сбросить масштаб графика"
+
+#: src/calculator_graph_view.cpp:320
+msgid "Reset"
+msgstr "Сбросить"
+
+#: src/calculator_graph_view.cpp:330 src/calculator_graph_view.cpp:331
+#: src/calculator_graph_view.cpp:631
+msgid "Enter a function and choose Plot."
+msgstr "Введите функцию и нажмите «Построить»."
+
+#: src/calculator_graph_view.cpp:334
+msgid "Function plot"
+msgstr "График функции"
+
+#: src/calculator_graph_view.cpp:336
+msgid ""
+"A graph of y as a function of x. Use left and right arrows to inspect "
+"samples, Shift with the arrow keys to pan, and plus or minus to zoom."
+msgstr ""
+"График зависимости y от x. Используйте стрелки влево и вправо для просмотра "
+"точек. Удерживайте Shift и нажимайте стрелки для перемещения графика; "
+"используйте плюс и минус для изменения масштаба."
+
+#: src/calculator_graph_view.cpp:437
+msgid "Enter a valid x range."
+msgstr "Введите корректный диапазон x."
+
+#: src/calculator_graph_view.cpp:441
+msgid "X minimum must be less than X maximum."
+msgstr "Минимум X должен быть меньше максимума X."
+
+#: src/calculator_graph_view.cpp:449
+msgid "Enter both y limits or leave both blank for automatic fitting."
+msgstr ""
+"Введите обе границы y или оставьте оба поля пустыми для автоматического "
+"подбора."
+
+#: src/calculator_graph_view.cpp:899
+#, c-format
+msgid "Selected point: x = %s, y = %s"
+msgstr "Выбрана точка: x = %s, y = %s"
+
+#: src/calculator_ui.cpp:69
 msgid "Unable to load the default Material theme."
 msgstr "Не удалось загрузить стандартную тему Material."
 
-#: src/calculator_ui.cpp:94
+#: src/calculator_ui.cpp:100
 msgid "Unable to resolve system fonts for the active language."
 msgstr "Не удалось подобрать системные шрифты для выбранного языка."
 
-#: src/calculator_ui.cpp:139
+#: src/calculator_ui.cpp:150
 msgid "Angle unit: degrees"
 msgstr "Единица угла: градусы"
 
-#: src/calculator_ui.cpp:140
+#: src/calculator_ui.cpp:151
 msgid "Angle unit: radians"
 msgstr "Единица угла: радианы"
 
-#: src/calculator_ui.cpp:146
+#: src/calculator_ui.cpp:157
 msgid "Memory cleared."
 msgstr "Память очищена."
 
-#: src/calculator_ui.cpp:150
+#: src/calculator_ui.cpp:161
 msgid "Memory is empty."
 msgstr "Память пуста."
 
-#: src/calculator_ui.cpp:157 src/calculator_ui.cpp:178
-#: src/calculator_ui.cpp:206
+#: src/calculator_ui.cpp:168 src/calculator_ui.cpp:189
+#: src/calculator_ui.cpp:217
 msgid "Calculate a result before storing it in memory."
 msgstr "Сначала вычислите результат, чтобы сохранить его в памяти."
 
-#: src/calculator_ui.cpp:168 src/calculator_ui.cpp:186
-#: src/calculator_ui.cpp:196
+#: src/calculator_ui.cpp:179 src/calculator_ui.cpp:197
+#: src/calculator_ui.cpp:207
 msgid "Unable to update calculator memory."
 msgstr "Не удалось обновить память калькулятора."
 
-#: src/calculator_ui.cpp:174 src/calculator_ui.cpp:202
+#: src/calculator_ui.cpp:185 src/calculator_ui.cpp:213
 msgid "Memory updated."
 msgstr "Память обновлена."
 
-#: src/calculator_ui.cpp:212
+#: src/calculator_ui.cpp:223
 msgid "Memory stored."
 msgstr "Результат сохранён в памяти."
 
-#: src/calculator_ui.cpp:233
+#: src/calculator_ui.cpp:244
 msgid "Calculation failed."
 msgstr "Не удалось выполнить вычисление."
 
-#: src/calculator_ui.cpp:243
+#: src/calculator_ui.cpp:254
 msgid "Calculation complete."
 msgstr "Вычисление завершено."
 
-#: src/calculator_ui.cpp:257 src/calculator_ui.cpp:265
-#: src/calculator_ui.cpp:278
+#: src/calculator_ui.cpp:268 src/calculator_ui.cpp:276
+#: src/calculator_ui.cpp:289
 msgid "Ready to calculate."
 msgstr "Готов к вычислению."
 
-#: src/calculator_ui.cpp:284 src/calculator_ui_layout.cpp:419
+#: src/calculator_ui.cpp:295 src/calculator_ui_layout.cpp:438
 msgid "Degrees"
 msgstr "Градусы"
 
-#: src/calculator_ui.cpp:285
+#: src/calculator_ui.cpp:296
 msgid "Radians"
 msgstr "Радианы"
 
-#: src/calculator_ui.cpp:290
+#: src/calculator_ui.cpp:301
 msgid "Switch to radians"
 msgstr "Переключить на радианы"
 
-#: src/calculator_ui.cpp:291
+#: src/calculator_ui.cpp:302
 msgid "Switch to degrees"
 msgstr "Переключить на градусы"
 
-#: src/calculator_ui.cpp:361
+#: src/calculator_ui.cpp:372
 msgid "Memory"
 msgstr "Память"
 
-#: src/calculator_ui.cpp:362 src/calculator_ui_layout.cpp:439
+#: src/calculator_ui.cpp:373 src/calculator_ui_layout.cpp:458
 msgid "Memory is empty"
 msgstr "Память пуста"
 
-#: src/calculator_ui_layout.cpp:40
+#: src/calculator_ui_layout.cpp:43
 msgid "Clear expression"
 msgstr "Очистить выражение"
 
-#: src/calculator_ui_layout.cpp:41
+#: src/calculator_ui_layout.cpp:44
 msgid "Open parenthesis"
 msgstr "Открывающая скобка"
 
-#: src/calculator_ui_layout.cpp:43
+#: src/calculator_ui_layout.cpp:46
 msgid "Close parenthesis"
 msgstr "Закрывающая скобка"
 
-#: src/calculator_ui_layout.cpp:44
+#: src/calculator_ui_layout.cpp:47
 msgid "Divide"
 msgstr "Деление"
 
-#: src/calculator_ui_layout.cpp:45
+#: src/calculator_ui_layout.cpp:48
 msgid "Multiply"
 msgstr "Умножение"
 
-#: src/calculator_ui_layout.cpp:46
+#: src/calculator_ui_layout.cpp:49
 msgid "Subtract"
 msgstr "Вычитание"
 
-#: src/calculator_ui_layout.cpp:47
+#: src/calculator_ui_layout.cpp:50
 msgid "Add"
 msgstr "Сложение"
 
-#: src/calculator_ui_layout.cpp:48
+#: src/calculator_ui_layout.cpp:51
 msgid "Decimal point"
 msgstr "Десятичная точка"
 
-#: src/calculator_ui_layout.cpp:50
+#: src/calculator_ui_layout.cpp:53
 msgid "Delete last character"
 msgstr "Удалить последний символ"
 
-#: src/calculator_ui_layout.cpp:51
+#: src/calculator_ui_layout.cpp:54
 msgid "Calculate"
 msgstr "Вычислить"
 
-#: src/calculator_ui_layout.cpp:52
+#: src/calculator_ui_layout.cpp:55
 msgid "Sine"
 msgstr "Синус"
 
-#: src/calculator_ui_layout.cpp:53
+#: src/calculator_ui_layout.cpp:56
 msgid "Cosine"
 msgstr "Косинус"
 
-#: src/calculator_ui_layout.cpp:54
+#: src/calculator_ui_layout.cpp:57
 msgid "Tangent"
 msgstr "Тангенс"
 
-#: src/calculator_ui_layout.cpp:55
+#: src/calculator_ui_layout.cpp:58
 msgid "Inverse sine"
 msgstr "Арксинус"
 
-#: src/calculator_ui_layout.cpp:57
+#: src/calculator_ui_layout.cpp:60
 msgid "Inverse cosine"
 msgstr "Арккосинус"
 
-#: src/calculator_ui_layout.cpp:59
+#: src/calculator_ui_layout.cpp:62
 msgid "Inverse tangent"
 msgstr "Арктангенс"
 
-#: src/calculator_ui_layout.cpp:61
+#: src/calculator_ui_layout.cpp:64
 msgid "Natural logarithm"
 msgstr "Натуральный логарифм"
 
-#: src/calculator_ui_layout.cpp:63
+#: src/calculator_ui_layout.cpp:66
 msgid "Common logarithm"
 msgstr "Десятичный логарифм"
 
-#: src/calculator_ui_layout.cpp:64
+#: src/calculator_ui_layout.cpp:67
 msgid "Square root"
 msgstr "Квадратный корень"
 
-#: src/calculator_ui_layout.cpp:65
+#: src/calculator_ui_layout.cpp:68
 msgid "Square"
 msgstr "Квадрат"
 
-#: src/calculator_ui_layout.cpp:66
+#: src/calculator_ui_layout.cpp:69
 msgid "Power"
 msgstr "Степень"
 
-#: src/calculator_ui_layout.cpp:67
+#: src/calculator_ui_layout.cpp:70
 msgid "Reciprocal"
 msgstr "Обратная величина"
 
-#: src/calculator_ui_layout.cpp:68
+#: src/calculator_ui_layout.cpp:71
 msgid "Pi"
 msgstr "Пи"
 
-#: src/calculator_ui_layout.cpp:69
+#: src/calculator_ui_layout.cpp:72
 msgid "Euler's number"
 msgstr "Число Эйлера"
 
-#: src/calculator_ui_layout.cpp:70
+#: src/calculator_ui_layout.cpp:73
 msgid "Factorial"
 msgstr "Факториал"
 
-#: src/calculator_ui_layout.cpp:71
+#: src/calculator_ui_layout.cpp:74
 msgid "Percent"
 msgstr "Процент"
 
-#: src/calculator_ui_layout.cpp:72
+#: src/calculator_ui_layout.cpp:75
 msgid "Absolute value"
 msgstr "Модуль"
 
-#: src/calculator_ui_layout.cpp:73
+#: src/calculator_ui_layout.cpp:76
 msgid "Exponential"
 msgstr "Экспонента"
 
-#: src/calculator_ui_layout.cpp:74
+#: src/calculator_ui_layout.cpp:77
 msgid "Clear memory"
 msgstr "Очистить память"
 
-#: src/calculator_ui_layout.cpp:75
+#: src/calculator_ui_layout.cpp:78
 msgid "Recall memory"
 msgstr "Вставить из памяти"
 
-#: src/calculator_ui_layout.cpp:77
+#: src/calculator_ui_layout.cpp:80
 msgid "Add result to memory"
 msgstr "Добавить результат в память"
 
-#: src/calculator_ui_layout.cpp:79
+#: src/calculator_ui_layout.cpp:82
 msgid "Subtract result from memory"
 msgstr "Вычесть результат из памяти"
 
-#: src/calculator_ui_layout.cpp:81
+#: src/calculator_ui_layout.cpp:84
 msgid "Store result in memory"
 msgstr "Сохранить результат в памяти"
 
-#: src/calculator_ui_layout.cpp:189 src/calculator_ui_layout.cpp:202
-#: src/calculator_ui_layout.cpp:260
+#: src/calculator_ui_layout.cpp:192 src/calculator_ui_layout.cpp:205
+#: src/calculator_ui_layout.cpp:263
 msgid "Unable to assemble the calculator interface."
 msgstr "Не удалось собрать интерфейс калькулятора."
 
-#: src/calculator_ui_layout.cpp:231
+#: src/calculator_ui_layout.cpp:234
 msgid "Calculation expression"
 msgstr "Вычисляемое выражение"
 
-#: src/calculator_ui_layout.cpp:232
+#: src/calculator_ui_layout.cpp:235
 msgid "Result"
 msgstr "Результат"
 
-#: src/calculator_ui_layout.cpp:375
+#: src/calculator_ui_layout.cpp:390
 msgid "History"
 msgstr "История"
 
-#: src/calculator_ui_layout.cpp:393
+#: src/calculator_ui_layout.cpp:391
+msgid "Graph"
+msgstr "График"
+
+#: src/calculator_ui_layout.cpp:412
 msgid "Scientific functions"
 msgstr "Научные функции"
 
-#: src/calculator_ui_layout.cpp:409 src/calculator_ui_layout.cpp:410
-#: src/calculator_ui_layout.cpp:516
+#: src/calculator_ui_layout.cpp:428 src/calculator_ui_layout.cpp:429
+#: src/calculator_ui_layout.cpp:534
 msgid "Show scientific functions"
 msgstr "Показать научные функции"
 
-#: src/calculator_ui_layout.cpp:448
+#: src/calculator_ui_layout.cpp:467
 msgid ""
 "Use the keypad or keyboard. Enter or = calculates; Backspace deletes; Escape "
 "clears."
@@ -299,12 +431,12 @@ msgstr ""
 "Используйте клавиатуру или экранные кнопки. Enter или = выполняет "
 "вычисление; Backspace удаляет символ; Escape очищает."
 
-#: src/calculator_ui_layout.cpp:456
+#: src/calculator_ui_layout.cpp:475
 msgid "Unable to set the calculator interface as window content."
 msgstr ""
 "Не удалось установить интерфейс калькулятора в качестве содержимого окна."
 
-#: src/calculator_ui_layout.cpp:515
+#: src/calculator_ui_layout.cpp:533
 msgid "Hide scientific functions"
 msgstr "Скрыть научные функции"
 

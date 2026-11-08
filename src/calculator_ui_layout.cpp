@@ -1,4 +1,5 @@
 #include "calculator_ui.hpp"
+#include "calculator_graph_view.hpp"
 
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/ui/content.h>
@@ -310,6 +311,12 @@ bool CalculatorUi::build(std::string* error) {
   auto* actions_view = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 0.0F);
   auto* history_view = build_history_view(error);
+  graph_view_ = std::make_unique<CalculatorGraphView>();
+  if (graph_view_ == nullptr ||
+      !graph_view_->initialize(context_, engine_, font_path_,
+                               language_tag_.c_str(), angle_unit_, error))
+    return false;
+  auto* graph_view = graph_view_->widget();
   view_switcher_ = plainroot_ui_view_switcher_create_v1(context_, 0.0F);
   auto* controls_row = plainroot_ui_adaptive_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
@@ -332,7 +339,7 @@ bool CalculatorUi::build(std::string* error) {
   auto* basic_content = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
   if (toolbar == nullptr || toolbar_actions == nullptr ||
-      actions_view == nullptr || history_view == nullptr ||
+      actions_view == nullptr || history_view == nullptr || graph_view == nullptr ||
       view_switcher_ == nullptr || controls_row == nullptr ||
       controls_alignment == nullptr ||
       scientific_panel_ == nullptr || memory_keypad_ == nullptr ||
@@ -359,6 +366,7 @@ bool CalculatorUi::build(std::string* error) {
       !append(content, view_switcher_, error) ||
       !append(view_switcher_, actions_view, error) ||
       !append(view_switcher_, history_view, error) ||
+      !append(view_switcher_, graph_view, error) ||
       !append(actions_view, controls_alignment, error) ||
       !append(controls_alignment, controls_row, error) ||
       !append(controls_row, scientific_panel_, error) ||
@@ -380,18 +388,22 @@ bool CalculatorUi::build(std::string* error) {
       context_, 0.0F, view_mode_changed, this);
   const char* calculator_label = _("Calculator");
   const char* history_label = _("History");
+  const char* graph_label = _("Graph");
   auto* calculator_option = plainroot_ui_button_group_option_create_v1(
       context_, calculator_label, length(calculator_label), 0, 0.0F);
   auto* history_option = plainroot_ui_button_group_option_create_v1(
       context_, history_label, length(history_label), 1, 0.0F);
+  auto* graph_option = plainroot_ui_button_group_option_create_v1(
+      context_, graph_label, length(graph_label), 2, 0.0F);
   if (view_mode_group_ == nullptr || calculator_option == nullptr ||
-      history_option == nullptr ||
+      history_option == nullptr || graph_option == nullptr ||
       plainroot_ui_widget_set_text_direction_v1(
           view_mode_group_, text_direction_) != PLAINROOT_UI_RESULT_OK ||
       !append(toolbar, view_mode_group_, error) ||
       !append(toolbar, toolbar_actions, error) ||
       !append(view_mode_group_, calculator_option, error) ||
-      !append(view_mode_group_, history_option, error))
+      !append(view_mode_group_, history_option, error) ||
+      !append(view_mode_group_, graph_option, error))
     return false;
 
   auto& scientific_binding = key_bindings_[key_binding_count_++];
@@ -479,7 +491,7 @@ void CalculatorUi::view_mode_changed(void* user_data,
   std::uint32_t has_value = 0;
   if (plainroot_ui_button_group_get_value_v1(group, &value, &has_value) ==
           PLAINROOT_UI_RESULT_OK &&
-      has_value != 0 && value >= 0 && value <= 1)
+      has_value != 0 && value >= 0 && value <= 2)
     (void)plainroot_ui_view_switcher_set_active_v1(
         self->view_switcher_, static_cast<std::uint32_t>(value));
 }

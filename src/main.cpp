@@ -194,6 +194,7 @@ int main(int argc, char** argv) {
     plainroot_toolkit_application_destroy(application);
     return 1;
   }
+  ui.set_window(window);
   if (!register_calculator_shortcuts(window, &ui)) {
     std::fprintf(stderr, "plainroot-calculator: %s\n",
                  _("Unable to register calculator keyboard shortcuts."));

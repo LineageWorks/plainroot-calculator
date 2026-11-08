@@ -17,6 +17,8 @@ ui_dep = dependency('plainroot-ui', version: '>= 0.21.0')
 core_dep = dependency('plainroot-core', version: '>= 0.1.0')
 i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
 qalculate_dep = dependency('libqalculate', version: '>= 4.0.0')
+graph_dep = dependency('plainroot-graph', version: '>= 0.1.0')
+render_dep = dependency('plainroot-render', version: '>= 0.8.0')
 
 subdir('po')
 
@@ -25,12 +27,14 @@ executable(
   [
     'src/main.cpp',
     'src/calculator_engine.cpp',
+    'src/calculator_graph_view.cpp',
     'src/calculator_ui.cpp',
     'src/calculator_history_view.cpp',
     'src/calculator_ui_layout.cpp',
   ],
   include_directories: include_directories('src'),
-  dependencies: [toolkit_dep, ui_dep, core_dep, i18n_dep, qalculate_dep],
+  dependencies: [toolkit_dep, ui_dep, core_dep, i18n_dep, qalculate_dep,
+                 graph_dep, render_dep],
   install: true,
 )
 
