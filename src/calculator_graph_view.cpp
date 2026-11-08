@@ -288,53 +288,19 @@ bool CalculatorGraphView::build(std::string* error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
   auto* controls = plainroot_ui_adaptive_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
-      920.0F, 12.0F, 0.0F);
-  auto* domain_column = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 1.0F);
-  auto* range_controls = plainroot_ui_adaptive_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
-      520.0F, 8.0F, 0.0F);
-  auto* y_range_controls = plainroot_ui_adaptive_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
-      520.0F, 8.0F, 0.0F);
-  auto* zoom_controls = plainroot_ui_box_create_v1(
+      600.0F, 12.0F, 0.0F);
+  auto* graph_actions = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
   const char* function_label = _("Function");
   const char* function_help =
       _("Enter a function of x, such as x^2 or sin(x).");
   const char* function_placeholder = _("For example: x^2");
-  const char* x_min_label = _("X minimum");
-  const char* x_max_label = _("X maximum");
-  const char* y_min_label = _("Y minimum");
-  const char* y_max_label = _("Y maximum");
-  const char* auto_placeholder = _("Auto");
-  const char* y_range_help =
-      _("Leave both blank to fit the y range automatically.");
   auto* function_form = plainroot_ui_form_field_create_v1(
       context_, function_label, length(function_label), function_help,
       length(function_help), 4.0F, 1.0F);
   function_field_ = plainroot_ui_text_field_create_v1(
       context_, "x^2", 3, function_placeholder, length(function_placeholder),
       256, 0.0F, nullptr, nullptr);
-  auto* x_min_form = plainroot_ui_form_field_create_v1(
-      context_, x_min_label, length(x_min_label), nullptr, 0, 4.0F, 0.0F);
-  x_min_field_ = plainroot_ui_text_field_create_v1(
-      context_, "-10", 3, nullptr, 0, 64, 0.0F, nullptr, nullptr);
-  auto* x_max_form = plainroot_ui_form_field_create_v1(
-      context_, x_max_label, length(x_max_label), nullptr, 0, 4.0F, 0.0F);
-  x_max_field_ = plainroot_ui_text_field_create_v1(
-      context_, "10", 2, nullptr, 0, 64, 0.0F, nullptr, nullptr);
-  auto* y_min_form = plainroot_ui_form_field_create_v1(
-      context_, y_min_label, length(y_min_label), y_range_help,
-      length(y_range_help), 4.0F, 0.0F);
-  y_min_field_ = plainroot_ui_text_field_create_v1(
-      context_, "", 0, auto_placeholder, length(auto_placeholder), 64, 0.0F,
-      nullptr, nullptr);
-  auto* y_max_form = plainroot_ui_form_field_create_v1(
-      context_, y_max_label, length(y_max_label), nullptr, 0, 4.0F, 0.0F);
-  y_max_field_ = plainroot_ui_text_field_create_v1(
-      context_, "", 0, auto_placeholder, length(auto_placeholder), 64, 0.0F,
-      nullptr, nullptr);
   const char* plot_label = _("Plot");
   const char* zoom_in_name = _("Zoom in");
   const char* zoom_out_name = _("Zoom out");
@@ -366,14 +332,9 @@ bool CalculatorGraphView::build(std::string* error) {
   const char* chart_description = _(
       "A graph of y as a function of x. Use left and right arrows to inspect "
       "samples, Shift with the arrow keys to pan, and plus or minus to zoom.");
-  if (root_ == nullptr || controls == nullptr || domain_column == nullptr ||
-      range_controls == nullptr || y_range_controls == nullptr ||
-      zoom_controls == nullptr || function_form == nullptr ||
-      function_field_ == nullptr || x_min_form == nullptr ||
-      x_min_field_ == nullptr || x_max_form == nullptr ||
-      x_max_field_ == nullptr || y_min_form == nullptr ||
-      y_min_field_ == nullptr || y_max_form == nullptr ||
-      y_max_field_ == nullptr || plot_button == nullptr ||
+  if (root_ == nullptr || controls == nullptr ||
+      graph_actions == nullptr || function_form == nullptr ||
+      function_field_ == nullptr || plot_button == nullptr ||
       zoom_in_button == nullptr || zoom_out_button == nullptr ||
       reset_button == nullptr || chart_ == nullptr ||
       selection_label_ == nullptr || status_label_ == nullptr ||
@@ -385,35 +346,15 @@ bool CalculatorGraphView::build(std::string* error) {
                      : PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           function_field_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_text_direction_v1(
-          x_min_field_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_text_direction_v1(
-          x_max_field_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_text_direction_v1(
-          y_min_field_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_text_direction_v1(
-          y_max_field_, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_name_v1(
           function_field_, function_label, length(function_label)) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_accessible_name_v1(
-          x_min_field_, x_min_label, length(x_min_label)) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_accessible_name_v1(
-          x_max_field_, x_max_label, length(x_max_label)) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_accessible_name_v1(
-          y_min_field_, y_min_label, length(y_min_label)) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_accessible_name_v1(
-          y_max_field_, y_max_label, length(y_max_label)) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_name_v1(
           chart_, chart_name, length(chart_name)) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_description_v1(
           chart_, chart_description, length(chart_description)) !=
           PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_minimum_size_v1(chart_, 0.0F, 280.0F) !=
+      plainroot_ui_widget_set_minimum_size_v1(chart_, 0.0F, 520.0F) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_render_callback_v1(
           chart_, draw_graph, this) != PLAINROOT_UI_RESULT_OK ||
@@ -423,23 +364,12 @@ bool CalculatorGraphView::build(std::string* error) {
       !append(root_, controls, error) ||
       !append(controls, function_form, error) ||
       !append(function_form, function_field_, error) ||
-      !append(controls, domain_column, error) ||
-      !append(domain_column, range_controls, error) ||
-      !append(range_controls, x_min_form, error) ||
-      !append(x_min_form, x_min_field_, error) ||
-      !append(range_controls, x_max_form, error) ||
-      !append(x_max_form, x_max_field_, error) ||
-      !append(range_controls, plot_button, error) ||
-      !append(domain_column, y_range_controls, error) ||
-      !append(y_range_controls, y_min_form, error) ||
-      !append(y_min_form, y_min_field_, error) ||
-      !append(y_range_controls, y_max_form, error) ||
-      !append(y_max_form, y_max_field_, error) ||
+      !append(controls, graph_actions, error) ||
+      !append(graph_actions, plot_button, error) ||
+      !append(graph_actions, zoom_in_button, error) ||
+      !append(graph_actions, zoom_out_button, error) ||
+      !append(graph_actions, reset_button, error) ||
       !append(root_, chart_, error) ||
-      !append(root_, zoom_controls, error) ||
-      !append(zoom_controls, zoom_in_button, error) ||
-      !append(zoom_controls, zoom_out_button, error) ||
-      !append(zoom_controls, reset_button, error) ||
       !append(root_, selection_label_, error) ||
       !append(root_, status_label_, error)) {
     if (error != nullptr && error->empty())
@@ -451,47 +381,12 @@ bool CalculatorGraphView::build(std::string* error) {
 }
 
 bool CalculatorGraphView::plot() {
-  if (engine_ == nullptr || function_field_ == nullptr || x_min_field_ == nullptr ||
-      x_max_field_ == nullptr)
-    return false;
+  if (engine_ == nullptr || function_field_ == nullptr) return false;
 
   const std::string function = copied_text(function_field_);
-  const std::string x_min_text = copied_text(x_min_field_);
-  const std::string x_max_text = copied_text(x_max_field_);
-  const std::string y_min_text = copied_text(y_min_field_);
-  const std::string y_max_text = copied_text(y_max_field_);
-  double x_min = 0.0;
-  double x_max = 0.0;
+  const double x_min = reset_x_min_;
+  const double x_max = reset_x_max_;
   std::string error;
-  if (!engine_->evaluate_real(x_min_text, &x_min, &error, angle_unit_) ||
-      !engine_->evaluate_real(x_max_text, &x_max, &error, angle_unit_)) {
-    set_status(error.empty() ? _("Enter a valid x range.") : error.c_str());
-    return false;
-  }
-  if (x_min >= x_max) {
-    set_status(_("X minimum must be less than X maximum."));
-    return false;
-  }
-
-  const bool has_y_min = !y_min_text.empty();
-  const bool has_y_max = !y_max_text.empty();
-  if (has_y_min != has_y_max) {
-    set_status(
-        _("Enter both y limits or leave both blank for automatic fitting."));
-    return false;
-  }
-  double y_min = 0.0;
-  double y_max = 0.0;
-  if (has_y_min &&
-      (!engine_->evaluate_real(y_min_text, &y_min, &error, angle_unit_) ||
-       !engine_->evaluate_real(y_max_text, &y_max, &error, angle_unit_))) {
-    set_status(error.empty() ? _("Enter valid y limits.") : error.c_str());
-    return false;
-  }
-  if (has_y_min && y_min >= y_max) {
-    set_status(_("Y minimum must be less than Y maximum."));
-    return false;
-  }
 
   std::vector<CalculatorEngine::FunctionSample> function_samples;
   if (!engine_->sample_function(
@@ -502,7 +397,7 @@ bool CalculatorGraphView::plot() {
                              : error.c_str());
     return false;
   }
-  mark_discontinuities(&function_samples, !has_y_min);
+  mark_discontinuities(&function_samples, true);
 
   std::vector<double> y_values;
   std::vector<plainroot_graph_sample_v1> graph_samples;
@@ -521,7 +416,7 @@ bool CalculatorGraphView::plot() {
   }
 
   samples_.swap(graph_samples);
-  set_axis_ranges(x_min, x_max, y_values, has_y_min, y_min, y_max);
+  set_axis_ranges(x_min, x_max, y_values);
   selected_datum_id_ = 0;
   for (std::size_t index = samples_.size() / 2; index < samples_.size(); ++index) {
     if (samples_[index].valid != 0) {
@@ -543,14 +438,10 @@ bool CalculatorGraphView::plot() {
 }
 
 void CalculatorGraphView::set_axis_ranges(
-    double x_min, double x_max, const std::vector<double>& finite_y,
-    bool has_explicit_y_domain, double y_min, double y_max) {
+    double x_min, double x_max, const std::vector<double>& finite_y) {
   x_scale_ = {ScaleType::linear, x_min, x_max, 0.0, 1.0};
-  y_scale_ = {ScaleType::linear,
-              has_explicit_y_domain ? y_min : -1.0,
-              has_explicit_y_domain ? y_max : 1.0, 1.0, 0.0};
-  if (!has_explicit_y_domain)
-    (void)y_scale_.fit_values(finite_y, 0.12, false);
+  y_scale_ = {ScaleType::linear, -1.0, 1.0, 1.0, 0.0};
+  (void)y_scale_.fit_values(finite_y, 0.12, false);
   reset_x_min_ = x_scale_.domain_min;
   reset_x_max_ = x_scale_.domain_max;
   reset_y_min_ = y_scale_.domain_min;

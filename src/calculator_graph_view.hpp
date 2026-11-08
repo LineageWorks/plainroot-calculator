@@ -78,9 +78,7 @@ class CalculatorGraphView final {
   void pan(double x_fraction, double y_fraction);
   void clamp_x_domain();
   void set_axis_ranges(double x_min, double x_max,
-                       const std::vector<double>& finite_y,
-                       bool has_explicit_y_domain, double y_min,
-                       double y_max);
+                       const std::vector<double>& finite_y);
   std::string format_number(double value) const;
   CachedText* text_layout(std::string_view text, float font_size);
 
@@ -89,10 +87,6 @@ class CalculatorGraphView final {
   plainroot_toolkit_window* window_ = nullptr;
   plainroot_ui_widget* root_ = nullptr;
   plainroot_ui_widget* function_field_ = nullptr;
-  plainroot_ui_widget* x_min_field_ = nullptr;
-  plainroot_ui_widget* x_max_field_ = nullptr;
-  plainroot_ui_widget* y_min_field_ = nullptr;
-  plainroot_ui_widget* y_max_field_ = nullptr;
   plainroot_ui_widget* chart_ = nullptr;
   plainroot_ui_widget* selection_label_ = nullptr;
   plainroot_ui_widget* status_label_ = nullptr;
