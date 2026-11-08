@@ -79,7 +79,7 @@ class CalculatorGraphView final {
   void update_selection_text();
   void set_status(const char* message);
   void request_redraw();
-  void zoom(double factor, bool zoom_x = true, bool zoom_y = false);
+  void zoom(double factor, bool zoom_x = true, bool zoom_y = true);
   void pan(double x_fraction, double y_fraction);
   void set_axis_ranges(double x_min, double x_max,
                        const std::vector<double>& finite_y);

@@ -157,13 +157,14 @@ msgstr "График функции"
 #: src/calculator_graph_view.cpp:336
 msgid ""
 "A graph of y as a function of x. Use left and right arrows to inspect "
-"samples, Shift with the arrow keys to pan, plus or minus to zoom x with "
-"automatic y fitting, and Shift with plus or minus to zoom y."
+"samples, Shift with the arrow keys to pan, plus or minus to zoom both "
+"axes, Alt with plus or minus to zoom x, and Alt+Shift with plus or "
+"minus to zoom y."
 msgstr ""
 "График зависимости y от x. Используйте стрелки влево и вправо для просмотра "
 "точек. Удерживайте Shift и нажимайте стрелки для перемещения графика. Плюс "
-"и минус изменяют масштаб по x с автоматической подгонкой y; Shift вместе "
-"с плюсом или минусом изменяет масштаб по y."
+"и минус изменяют масштаб обеих осей. Alt с плюсом или минусом изменяет "
+"масштаб оси x, а Alt+Shift с плюсом или минусом — оси y."
 
 #: src/calculator_graph_view.cpp:437
 msgid "Enter a valid x range."

@@ -156,13 +156,14 @@ msgstr "גרף הפונקציה"
 #: src/calculator_graph_view.cpp:336
 msgid ""
 "A graph of y as a function of x. Use left and right arrows to inspect "
-"samples, Shift with the arrow keys to pan, plus or minus to zoom x with "
-"automatic y fitting, and Shift with plus or minus to zoom y."
+"samples, Shift with the arrow keys to pan, plus or minus to zoom both "
+"axes, Alt with plus or minus to zoom x, and Alt+Shift with plus or "
+"minus to zoom y."
 msgstr ""
 "גרף של y כפונקציה של x. משתמשים בחצים שמאלה וימינה כדי לעבור בין נקודות. "
 "משתמשים ב-Shift יחד עם החצים כדי להזיז את הגרף. פלוס ומינוס משנים את קנה "
-"המידה של ציר x עם התאמה אוטומטית של y; Shift יחד עם פלוס או מינוס משנים "
-"את קנה המידה של ציר y."
+"המידה של שני הצירים. Alt יחד עם פלוס או מינוס משנה את קנה המידה של ציר x, "
+"ו-Alt+Shift יחד עם פלוס או מינוס משנה את קנה המידה של ציר y."
 
 #: src/calculator_graph_view.cpp:437
 msgid "Enter a valid x range."

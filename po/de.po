@@ -156,13 +156,14 @@ msgstr "Funktionsgraph"
 #: src/calculator_graph_view.cpp:336
 msgid ""
 "A graph of y as a function of x. Use left and right arrows to inspect "
-"samples, Shift with the arrow keys to pan, plus or minus to zoom x with "
-"automatic y fitting, and Shift with plus or minus to zoom y."
+"samples, Shift with the arrow keys to pan, plus or minus to zoom both "
+"axes, Alt with plus or minus to zoom x, and Alt+Shift with plus or "
+"minus to zoom y."
 msgstr ""
 "Graph von y als Funktion von x. Mit den Pfeiltasten links und rechts kannst "
 "du die Messpunkte durchgehen. Mit Umschalt und den Pfeiltasten verschiebst "
-"du den Graphen. Mit Plus oder Minus zoomst du auf der x-Achse; y wird "
-"automatisch angepasst. Mit Umschalt und Plus oder Minus zoomst du auf der "
+"du den Graphen. Mit Plus oder Minus zoomst du beide Achsen. Mit Alt und Plus "
+"oder Minus zoomst du die x-Achse, mit Alt+Umschalt und Plus oder Minus die "
 "y-Achse."
 
 #: src/calculator_graph_view.cpp:437

@@ -336,8 +336,9 @@ bool CalculatorGraphView::build(std::string* error) {
   const char* chart_name = _("Function plot");
   const char* chart_description = _(
       "A graph of y as a function of x. Use left and right arrows to inspect "
-      "samples, Shift with the arrow keys to pan, plus or minus to zoom x with "
-      "automatic y fitting, and Shift with plus or minus to zoom y.");
+      "samples, Shift with the arrow keys to pan, plus or minus to zoom both "
+      "axes, Alt with plus or minus to zoom x, and Alt+Shift with plus or "
+      "minus to zoom y.");
   if (root_ == nullptr || controls == nullptr ||
       graph_actions == nullptr || function_form == nullptr ||
       function_field_ == nullptr || plot_button == nullptr ||
@@ -857,14 +858,16 @@ plainroot_ui_result_v1 CalculatorGraphView::handle_graph_input(
         self->update_selection(self->samples_[next].datum_id);
     } else if (event->key == PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + '+' ||
                event->key == PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + '=') {
+      const bool alt = (event->modifiers & PLAINROOT_UI_MODIFIER_ALT) != 0;
       const bool shift =
           (event->modifiers & PLAINROOT_UI_MODIFIER_SHIFT) != 0;
-      self->zoom(1.25, !shift, shift);
+      self->zoom(1.25, !alt || !shift, !alt || shift);
       self->set_status(_("Graph zoomed in."));
     } else if (event->key == PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + '-') {
+      const bool alt = (event->modifiers & PLAINROOT_UI_MODIFIER_ALT) != 0;
       const bool shift =
           (event->modifiers & PLAINROOT_UI_MODIFIER_SHIFT) != 0;
-      self->zoom(0.8, !shift, shift);
+      self->zoom(0.8, !alt || !shift, !alt || shift);
       self->set_status(_("Graph zoomed out."));
     } else {
       return PLAINROOT_UI_RESULT_OK;
@@ -935,7 +938,9 @@ plainroot_ui_result_v1 CalculatorGraphView::handle_graph_scroll(
   *handled = 0;
   if (delta_y == 0.0F || self->samples_.empty())
     return PLAINROOT_UI_RESULT_OK;
-  self->zoom(delta_y > 0.0F ? 1.15 : 1.0 / 1.15);
+  constexpr double kScrollZoomFactor = 1.05;
+  self->zoom(delta_y > 0.0F ? kScrollZoomFactor
+                            : 1.0 / kScrollZoomFactor);
   self->set_status(delta_y > 0.0F ? _("Graph zoomed in.")
                                   : _("Graph zoomed out."));
   *handled = 1;
@@ -993,21 +998,31 @@ void CalculatorGraphView::zoom(double factor, bool zoom_x, bool zoom_y) {
   const bool previous_auto_fit_y = auto_fit_y_;
   const double x_anchor =
       x_scale_.domain_min * 0.5 + x_scale_.domain_max * 0.5;
-  const double y_anchor =
-      y_scale_.domain_min * 0.5 + y_scale_.domain_max * 0.5;
-  if ((zoom_x &&
-       x_scale_.zoom(x_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK) ||
-      (zoom_y &&
-       y_scale_.zoom(y_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK)) {
+  if (zoom_x &&
+      x_scale_.zoom(x_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK) {
     x_scale_ = previous_x;
     y_scale_ = previous_y;
     return;
   }
+  if (zoom_y) {
+    const double y_anchor =
+        y_scale_.domain_min * 0.5 + y_scale_.domain_max * 0.5;
+    if (y_scale_.zoom(y_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK) {
+      x_scale_ = previous_x;
+      y_scale_ = previous_y;
+      auto_fit_y_ = previous_auto_fit_y;
+      request_redraw();
+      return;
+    }
+  }
   if (zoom_y) auto_fit_y_ = false;
-  if (zoom_x && !refresh_samples_for_x_view(false, auto_fit_y_)) {
+  if (zoom_x &&
+      !refresh_samples_for_x_view(false, auto_fit_y_)) {
     x_scale_ = previous_x;
     y_scale_ = previous_y;
     auto_fit_y_ = previous_auto_fit_y;
+    request_redraw();
+    return;
   }
   request_redraw();
 }
