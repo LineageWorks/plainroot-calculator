@@ -63,7 +63,9 @@ std::size_t graph_sample_count(
     std::string_view expression, double x_min, double x_max,
     CalculatorEngine::AngleUnit angle_unit) {
   constexpr std::size_t minimum_samples = 257;
-  constexpr long double samples_per_radian = 1.5L;
+  // Tangent-like functions change sharply near poles; a denser angular grid
+  // also keeps oscillating curves smooth when the x range is wide.
+  constexpr long double samples_per_radian = 3.0L;
   constexpr std::array<std::string_view, 6> trig_functions = {
       "sin", "cos", "tan", "cot", "sec", "csc"};
   const bool contains_trigonometry = std::any_of(
@@ -140,8 +142,8 @@ void mark_discontinuities(
     if (!first.valid || !second.valid ||
         std::signbit(first.y) == std::signbit(second.y))
       continue;
-    if (std::min(std::abs(first.y), std::abs(second.y)) > baseline * 4.0 &&
-        std::abs(first.y) + std::abs(second.y) > baseline * 16.0) {
+    if (std::min(std::abs(first.y), std::abs(second.y)) > baseline * 2.0 &&
+        std::abs(first.y) + std::abs(second.y) > baseline * 8.0) {
       invalid[index] = 1;
       invalid[index + 1] = 1;
     }
@@ -150,6 +152,30 @@ void mark_discontinuities(
   for (std::size_t index = 0; index < values->size(); ++index) {
     if (invalid[index] != 0) (*values)[index].valid = false;
   }
+}
+
+bool has_internal_gap(
+    const std::vector<plainroot_graph_sample_v1>& samples, double x_min,
+    double x_max) {
+  bool have_valid_before_gap = false;
+  bool gap_after_valid = false;
+  for (const auto& sample : samples) {
+    if (sample.x < x_min || sample.x > x_max) continue;
+    if (sample.valid == 0) {
+      if (have_valid_before_gap) gap_after_valid = true;
+    } else if (gap_after_valid) {
+      return true;
+    } else {
+      have_valid_before_gap = true;
+    }
+  }
+  return false;
+}
+
+double y_fit_padding(const std::vector<plainroot_graph_sample_v1>& samples,
+                     double x_min, double x_max) {
+  // Padding makes asymptotic branches appear to stop short of the plot edges.
+  return has_internal_gap(samples, x_min, x_max) ? 0.0 : 0.12;
 }
 
 bool fit_y_to_visible_samples(
@@ -167,7 +193,8 @@ bool fit_y_to_visible_samples(
   if (visible_values.empty()) return false;
 
   Scale fitted{ScaleType::linear, -1.0, 1.0, 1.0, 0.0};
-  if (fitted.fit_values(visible_values, 0.12, false) !=
+  if (fitted.fit_values(visible_values, y_fit_padding(samples, x_min, x_max),
+                        false) !=
       PLAINROOT_GRAPH_RESULT_OK)
     return false;
   *output = fitted;
@@ -556,7 +583,8 @@ void CalculatorGraphView::set_axis_ranges(
     double x_min, double x_max, const std::vector<double>& finite_y) {
   x_scale_ = {ScaleType::linear, x_min, x_max, 0.0, 1.0};
   y_scale_ = {ScaleType::linear, -1.0, 1.0, 1.0, 0.0};
-  (void)y_scale_.fit_values(finite_y, 0.12, false);
+  (void)y_scale_.fit_values(finite_y, y_fit_padding(samples_, x_min, x_max),
+                            false);
   reset_x_min_ = x_scale_.domain_min;
   reset_x_max_ = x_scale_.domain_max;
   reset_y_min_ = y_scale_.domain_min;
