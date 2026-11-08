@@ -9,6 +9,7 @@
 #include <plainroot/ui/widgets.h>
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -48,7 +49,20 @@ class CalculatorGraphView final {
     std::uint32_t y_tick_count = 0;
   };
 
+  struct FunctionSeries {
+    CalculatorGraphView* owner = nullptr;
+    std::uint64_t id = 0;
+    std::uint32_t color_index = 0;
+    plainroot_ui_widget* row = nullptr;
+    plainroot_ui_widget* field = nullptr;
+    std::vector<plainroot_graph_sample_v1> samples;
+  };
+
   static void plot_activated(void* user_data, plainroot_ui_widget* button);
+  static void add_function_activated(void* user_data,
+                                     plainroot_ui_widget* button);
+  static void remove_function_activated(void* user_data,
+                                        plainroot_ui_widget* button);
   static void zoom_in_activated(void* user_data,
                                 plainroot_ui_widget* button);
   static void zoom_out_activated(void* user_data,
@@ -68,11 +82,19 @@ class CalculatorGraphView final {
   bool build(std::string* error);
   bool append(plainroot_ui_widget* parent, plainroot_ui_widget* child,
               std::string* error);
+  bool append_function(std::string_view initial, std::string* error);
+  void remove_function(std::uint64_t id);
   bool plot();
   bool sample_graph_domain(
-      double x_min, double x_max,
+      std::string_view expression, std::uint64_t series_id, double x_min,
+      double x_max,
       std::vector<plainroot_graph_sample_v1>* graph_samples,
       std::vector<double>* y_values, std::string* error);
+  bool sample_all_graph_domain(
+      double x_min, double x_max,
+      std::vector<std::vector<plainroot_graph_sample_v1>>* series_samples,
+      std::vector<double>* y_values, std::string* error);
+  void rebuild_flat_samples();
   bool refresh_samples_for_x_view(bool force = false, bool refit_y = false);
   bool prepare_frame(plainroot::render::Rect bounds, PlotFrame* frame);
   void update_selection(std::uint64_t datum_id);
@@ -83,6 +105,8 @@ class CalculatorGraphView final {
   void pan(double x_fraction, double y_fraction);
   void set_axis_ranges(double x_min, double x_max,
                        const std::vector<double>& finite_y);
+  std::vector<const std::vector<plainroot_graph_sample_v1>*>
+  plotted_series_views() const;
   std::string format_number(double value) const;
   CachedText* text_layout(std::string_view text, float font_size);
 
@@ -90,12 +114,13 @@ class CalculatorGraphView final {
   CalculatorEngine* engine_ = nullptr;
   plainroot_toolkit_window* window_ = nullptr;
   plainroot_ui_widget* root_ = nullptr;
-  plainroot_ui_widget* function_field_ = nullptr;
+  plainroot_ui_widget* function_list_ = nullptr;
   plainroot_ui_widget* chart_ = nullptr;
   plainroot_ui_widget* selection_label_ = nullptr;
   plainroot_ui_widget* status_label_ = nullptr;
   plainroot_render_text_context* text_context_ = nullptr;
   std::vector<CachedText> text_cache_;
+  std::vector<std::unique_ptr<FunctionSeries>> function_series_;
   std::vector<plainroot_graph_sample_v1> samples_;
   std::vector<plainroot_graph_geometry_v1> data_geometry_;
   std::vector<plainroot_graph_geometry_v1> grid_geometry_;
@@ -103,6 +128,8 @@ class CalculatorGraphView final {
   std::uint32_t data_geometry_count_ = 0;
   std::uint32_t grid_geometry_count_ = 0;
   std::uint32_t axis_geometry_count_ = 0;
+  double sampled_x_min_ = -100.0;
+  double sampled_x_max_ = 100.0;
   plainroot::graph::Scale x_scale_{};
   plainroot::graph::Scale y_scale_{};
   double reset_x_min_ = -100.0;

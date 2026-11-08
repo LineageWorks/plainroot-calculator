@@ -23,12 +23,12 @@ direction.
 
 ## Function graphs
 
-The Graph view plots `y = f(x)` using bounded samples from libqalculate. It
-accepts 2–257 samples per plot, limits function expressions to 256 bytes, and
-applies an 8 ms per-sample timeout within a 350 ms overall evaluation budget.
-Undefined or non-real values become gaps. A failed plot request leaves the last
-successful graph visible. Blank both y limits to fit the vertical domain
-automatically; set both to choose an explicit range.
+The Graph view plots up to six `y = f(x)` functions at once using bounded
+samples from libqalculate. Choose **Add function** to create another input,
+then choose **Plot** to update the curves. Each function has its own color and
+can be removed independently. Empty inputs are ignored; undefined or non-real
+values become gaps. A failed plot request leaves the last successful graph
+visible, and the y range fits the visible values from all plotted functions.
 
 Focus the plot to inspect samples with Left/Right, Home, and End. Shift+Arrow
 pans, plus/minus and the zoom buttons change scale, and Reset restores the
@@ -42,9 +42,9 @@ meson test -C build/plainroot-calculator --print-errorlogs
 ```
 
 The suite covers bounded function sampling and the graph view's layout at
-phone, tablet, and laptop widths. It checks RTL range-field ordering and
-keyboard and pointer sample inspection. Interactive compositor review is still
-needed for theme changes, resizing, pointer placement, and visual legibility.
+phone, tablet, and laptop widths. It checks RTL layout and keyboard and pointer
+sample inspection. Interactive compositor review is still needed for theme
+changes, resizing, pointer placement, and visual legibility.
 
 ## Build and run
 

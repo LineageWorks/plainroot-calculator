@@ -478,3 +478,51 @@ msgstr "הסתרת פונקציות מדעיות"
 
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr "לא ניתן לחשב את הביטוי. בדוק את התחביר."
+
+#: src/calculator_graph_view.cpp:326
+msgid "Unable to add a function."
+msgstr "לא ניתן להוסיף פונקציה."
+
+#: src/calculator_graph_view.cpp:329
+msgid "Function added. Enter it and choose Plot."
+msgstr "הפונקציה נוספה. הזינו אותה ובחרו „שרטט”."
+
+#: src/calculator_graph_view.cpp:389
+msgid "Functions"
+msgstr "פונקציות"
+
+#: src/calculator_graph_view.cpp:393
+msgid "Add function"
+msgstr "הוספת פונקציה"
+
+#: src/calculator_graph_view.cpp:482
+msgid "A graph can show up to six functions."
+msgstr "ניתן להציג בגרף עד שש פונקציות."
+
+#: src/calculator_graph_view.cpp:489
+#, c-format
+msgid "Function %u"
+msgstr "פונקציה %u"
+
+#: src/calculator_graph_view.cpp:494
+#, c-format
+msgid "Remove function %u"
+msgstr "הסרת פונקציה %u"
+
+#: src/calculator_graph_view.cpp:579
+msgid "Function removed."
+msgstr "הפונקציה הוסרה."
+
+#: src/calculator_graph_view.cpp:687
+#, c-format
+msgid "Function %u: %s"
+msgstr "פונקציה %u: %s"
+
+#: src/calculator_graph_view.cpp:701
+msgid "Enter at least one function and choose Plot."
+msgstr "הזינו לפחות פונקציה אחת ובחרו „שרטט”."
+
+#: src/calculator_graph_view.cpp:1306
+#, c-format
+msgid "Selected point: x = %s, y = %s (function %u)"
+msgstr "נקודה נבחרת: x = %s, y = %s (פונקציה %u)"

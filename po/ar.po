@@ -480,3 +480,51 @@ msgstr "إخفاء الدوال العلمية"
 
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr "تعذّر حساب هذا التعبير. تحقّق من صياغته."
+
+#: src/calculator_graph_view.cpp:326
+msgid "Unable to add a function."
+msgstr "تعذّرت إضافة دالة."
+
+#: src/calculator_graph_view.cpp:329
+msgid "Function added. Enter it and choose Plot."
+msgstr "أُضيفت الدالة. أدخلها ثم اختر «ارسم»."
+
+#: src/calculator_graph_view.cpp:389
+msgid "Functions"
+msgstr "الدوال"
+
+#: src/calculator_graph_view.cpp:393
+msgid "Add function"
+msgstr "إضافة دالة"
+
+#: src/calculator_graph_view.cpp:482
+msgid "A graph can show up to six functions."
+msgstr "يمكن عرض ما يصل إلى ست دوال في الرسم البياني."
+
+#: src/calculator_graph_view.cpp:489
+#, c-format
+msgid "Function %u"
+msgstr "الدالة %u"
+
+#: src/calculator_graph_view.cpp:494
+#, c-format
+msgid "Remove function %u"
+msgstr "إزالة الدالة %u"
+
+#: src/calculator_graph_view.cpp:579
+msgid "Function removed."
+msgstr "أُزيلت الدالة."
+
+#: src/calculator_graph_view.cpp:687
+#, c-format
+msgid "Function %u: %s"
+msgstr "الدالة %u: %s"
+
+#: src/calculator_graph_view.cpp:701
+msgid "Enter at least one function and choose Plot."
+msgstr "أدخل دالة واحدة على الأقل ثم اختر «ارسم»."
+
+#: src/calculator_graph_view.cpp:1306
+#, c-format
+msgid "Selected point: x = %s, y = %s (function %u)"
+msgstr "النقطة المحددة: x = %s، y = %s (الدالة %u)"

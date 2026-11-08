@@ -485,3 +485,51 @@ msgstr "Скрыть научные функции"
 
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr "Не удалось вычислить выражение. Проверьте его синтаксис."
+
+#: src/calculator_graph_view.cpp:326
+msgid "Unable to add a function."
+msgstr "Не удалось добавить функцию."
+
+#: src/calculator_graph_view.cpp:329
+msgid "Function added. Enter it and choose Plot."
+msgstr "Функция добавлена. Введите выражение и нажмите «Построить»."
+
+#: src/calculator_graph_view.cpp:389
+msgid "Functions"
+msgstr "Функции"
+
+#: src/calculator_graph_view.cpp:393
+msgid "Add function"
+msgstr "Добавить функцию"
+
+#: src/calculator_graph_view.cpp:482
+msgid "A graph can show up to six functions."
+msgstr "На графике можно отобразить до шести функций."
+
+#: src/calculator_graph_view.cpp:489
+#, c-format
+msgid "Function %u"
+msgstr "Функция %u"
+
+#: src/calculator_graph_view.cpp:494
+#, c-format
+msgid "Remove function %u"
+msgstr "Удалить функцию %u"
+
+#: src/calculator_graph_view.cpp:579
+msgid "Function removed."
+msgstr "Функция удалена."
+
+#: src/calculator_graph_view.cpp:687
+#, c-format
+msgid "Function %u: %s"
+msgstr "Функция %u: %s"
+
+#: src/calculator_graph_view.cpp:701
+msgid "Enter at least one function and choose Plot."
+msgstr "Введите хотя бы одну функцию и нажмите «Построить»."
+
+#: src/calculator_graph_view.cpp:1306
+#, c-format
+msgid "Selected point: x = %s, y = %s (function %u)"
+msgstr "Выбрана точка: x = %s, y = %s (функция %u)"

@@ -484,3 +484,51 @@ msgstr "Wissenschaftliche Funktionen ausblenden"
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr ""
 #~ "Dieser Ausdruck konnte nicht berechnet werden. Prüfe die Schreibweise."
+
+#: src/calculator_graph_view.cpp:326
+msgid "Unable to add a function."
+msgstr "Eine Funktion kann nicht hinzugefügt werden."
+
+#: src/calculator_graph_view.cpp:329
+msgid "Function added. Enter it and choose Plot."
+msgstr "Funktion hinzugefügt. Geben Sie sie ein und wählen Sie „Zeichnen“."
+
+#: src/calculator_graph_view.cpp:389
+msgid "Functions"
+msgstr "Funktionen"
+
+#: src/calculator_graph_view.cpp:393
+msgid "Add function"
+msgstr "Funktion hinzufügen"
+
+#: src/calculator_graph_view.cpp:482
+msgid "A graph can show up to six functions."
+msgstr "Der Graph kann bis zu sechs Funktionen anzeigen."
+
+#: src/calculator_graph_view.cpp:489
+#, c-format
+msgid "Function %u"
+msgstr "Funktion %u"
+
+#: src/calculator_graph_view.cpp:494
+#, c-format
+msgid "Remove function %u"
+msgstr "Funktion %u entfernen"
+
+#: src/calculator_graph_view.cpp:579
+msgid "Function removed."
+msgstr "Funktion entfernt."
+
+#: src/calculator_graph_view.cpp:687
+#, c-format
+msgid "Function %u: %s"
+msgstr "Funktion %u: %s"
+
+#: src/calculator_graph_view.cpp:701
+msgid "Enter at least one function and choose Plot."
+msgstr "Geben Sie mindestens eine Funktion ein und wählen Sie „Zeichnen“."
+
+#: src/calculator_graph_view.cpp:1306
+#, c-format
+msgid "Selected point: x = %s, y = %s (function %u)"
+msgstr "Ausgewählter Punkt: x = %s, y = %s (Funktion %u)"
