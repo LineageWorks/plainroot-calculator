@@ -55,7 +55,7 @@ calculator_graph_view_tests = executable(
   dependencies: [toolkit_dep, ui_dep, core_dep, i18n_dep, qalculate_dep,
                  graph_dep, render_dep],
 )
-test('calculator graph view responsive layout, RTL, and keyboard inspection',
+test('calculator graph view responsive layout, RTL, keyboard, and pointer inspection',
      calculator_graph_view_tests, timeout: 15)
 
 install_data(

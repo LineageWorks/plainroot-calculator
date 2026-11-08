@@ -43,8 +43,8 @@ meson test -C build/plainroot-calculator --print-errorlogs
 
 The suite covers bounded function sampling and the graph view's layout at
 phone, tablet, and laptop widths. It checks RTL range-field ordering and
-keyboard sample inspection. Interactive compositor review is still needed for
-pointer behavior, theme changes, resizing, and visual legibility.
+keyboard and pointer sample inspection. Interactive compositor review is still
+needed for theme changes, resizing, pointer placement, and visual legibility.
 
 ## Build and run
 

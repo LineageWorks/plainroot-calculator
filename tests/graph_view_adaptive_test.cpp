@@ -2,6 +2,7 @@
 #include "calculator_graph_view.hpp"
 
 #include <plainroot/i18n/i18n.h>
+#include <plainroot/render/render.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/widgets.h>
 
@@ -257,9 +258,71 @@ bool test_language(const char* language, bool rtl) {
     if (!layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, &nodes))
       return expect(false, "relayouts after keyboard graph inspection");
     const auto* selection_after = find_selection(nodes);
-    return expect(selection_after != nullptr &&
-                      selection_after->name != selection_before_text,
-                  "updates the accessible sample summary after arrow input");
+    if (!expect(selection_after != nullptr &&
+                    selection_after->name != selection_before_text,
+                "updates the accessible sample summary after arrow input"))
+      return false;
+    const std::string keyboard_selection_text = selection_after->name;
+
+    auto* commands = plainroot_render_command_list_v2_create();
+    if (!expect(commands != nullptr &&
+                    plainroot_ui_context_emit_v1(context, commands) ==
+                        PLAINROOT_UI_RESULT_OK,
+                "emits graph geometry before pointer inspection")) {
+      if (commands != nullptr)
+        plainroot_render_command_list_v2_destroy(commands);
+      return false;
+    }
+    plainroot_graph_point_v1 pointer_target{};
+    bool found_curve_segment = false;
+    const auto command_count =
+        plainroot_render_command_list_v2_count(commands);
+    for (std::size_t index = 0; index < command_count; ++index) {
+      plainroot_render_command_v2 command{};
+      command.struct_size = sizeof(command);
+      if (!plainroot_render_command_list_v2_get(commands, index, &command) ||
+          command.base.type != PLAINROOT_RENDER_COMMAND_PATH_STROKE ||
+          std::abs(command.base.corner_radius - 2.5F) > 0.01F ||
+          command.base.spectrum == nullptr || command.base.bar_count < 2)
+        continue;
+      const double* path = command.base.spectrum;
+      if (static_cast<std::uint32_t>(path[0]) !=
+              PLAINROOT_RENDER_PATH_MOVE_TO ||
+          static_cast<std::uint32_t>(path[7]) !=
+              PLAINROOT_RENDER_PATH_LINE_TO)
+        continue;
+      pointer_target.x = command.base.x + (path[1] + path[8]) * 0.5;
+      pointer_target.y = command.base.y + (path[2] + path[9]) * 0.5;
+      found_curve_segment = true;
+      break;
+    }
+    plainroot_render_command_list_v2_destroy(commands);
+    if (!expect(found_curve_segment,
+                "finds a rendered function segment for pointer hit testing"))
+      return false;
+
+    for (const auto event_type : {PLAINROOT_UI_EVENT_POINTER_DOWN,
+                                  PLAINROOT_UI_EVENT_POINTER_UP}) {
+      plainroot_ui_event_v1 pointer_event{};
+      pointer_event.struct_size = sizeof(pointer_event);
+      pointer_event.type = event_type;
+      pointer_event.x = static_cast<float>(pointer_target.x);
+      pointer_event.y = static_cast<float>(pointer_target.y);
+      handled = 0;
+      if (!expect(plainroot_ui_context_handle_event_v2(
+                      context, &pointer_event, &handled) ==
+                          PLAINROOT_UI_RESULT_OK &&
+                      handled != 0,
+                  "dispatches pointer input to the graph view"))
+        return false;
+    }
+
+    if (!layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, &nodes))
+      return expect(false, "relayouts after pointer graph inspection");
+    const auto* pointer_selection = find_selection(nodes);
+    return expect(pointer_selection != nullptr &&
+                      pointer_selection->name != keyboard_selection_text,
+                  "updates the accessible sample summary after pointer selection");
   }();
 
   plainroot_ui_context_destroy(context);

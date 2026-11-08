@@ -840,8 +840,10 @@ plainroot_ui_result_v1 CalculatorGraphView::handle_graph_input(
   if (!self->drag_moved_ && !self->samples_.empty()) {
     plainroot_graph_hit_result_v1 hit{};
     hit.struct_size = sizeof(hit);
-    if (plainroot::graph::hit_test(self->data_geometry_, event->x, event->y,
-                                   10.0, &hit) == PLAINROOT_GRAPH_RESULT_OK) {
+    const std::span<const plainroot_graph_geometry_v1> geometry(
+        self->data_geometry_.data(), self->data_geometry_count_);
+    if (plainroot::graph::hit_test(geometry, event->x, event->y, 10.0,
+                                   &hit) == PLAINROOT_GRAPH_RESULT_OK) {
       std::uint64_t selected = hit.datum_id;
       if (hit.geometry_index < self->data_geometry_count_) {
         const auto& segment = self->data_geometry_[hit.geometry_index];
