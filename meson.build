@@ -38,6 +38,15 @@ executable(
   install: true,
 )
 
+calculator_graph_tests = executable(
+  'plainroot-calculator-graph-tests',
+  ['tests/graph_engine_test.cpp', 'src/calculator_engine.cpp'],
+  include_directories: include_directories('src'),
+  dependencies: [i18n_dep, qalculate_dep],
+)
+test('calculator bounded function sampling', calculator_graph_tests,
+     timeout: 15)
+
 install_data(
   'data/org.plainroot.Calculator.desktop',
   install_dir: get_option('datadir') / 'applications',

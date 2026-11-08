@@ -21,6 +21,27 @@ The application is localized in English, German, Russian, Arabic, and Hebrew.
 The interface uses Material 3 semantic color roles and follows locale text
 direction.
 
+## Function graphs
+
+The Graph view plots `y = f(x)` using bounded samples from libqalculate. It
+accepts 2–257 samples per plot, limits function expressions to 256 bytes, and
+applies an 8 ms per-sample timeout within a 350 ms overall evaluation budget.
+Undefined or non-real values become gaps. A failed plot request leaves the last
+successful graph visible. Blank both y limits to fit the vertical domain
+automatically; set both to choose an explicit range.
+
+Focus the plot to inspect samples with Left/Right, Home, and End. Shift+Arrow
+pans, plus/minus and the zoom buttons change scale, and Reset restores the
+initial range. Drag to pan with the pointer, click near a segment to select its
+nearest sample, or use the scroll wheel to zoom.
+
+From the `plainroot-desktop` workspace root, run the engine-level sampling
+tests with:
+
+```sh
+meson test -C build/plainroot-calculator --print-errorlogs
+```
+
 ## Build and run
 
 From `plainroot-desktop`, use its locale selector:
