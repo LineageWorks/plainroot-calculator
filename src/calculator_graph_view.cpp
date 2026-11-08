@@ -78,26 +78,6 @@ plainroot_ui_widget* make_button(plainroot_ui_context* context,
   return button;
 }
 
-void clamp_domain(Scale* scale, double reset_min, double reset_max) {
-  if (scale == nullptr) return;
-  const double reset_span = reset_max - reset_min;
-  const double span = scale->domain_max - scale->domain_min;
-  if (!std::isfinite(reset_span) || !std::isfinite(span) || reset_span <= 0.0 ||
-      span >= reset_span) {
-    scale->domain_min = reset_min;
-    scale->domain_max = reset_max;
-    return;
-  }
-  if (scale->domain_min < reset_min) {
-    scale->domain_max += reset_min - scale->domain_min;
-    scale->domain_min = reset_min;
-  }
-  if (scale->domain_max > reset_max) {
-    scale->domain_min -= scale->domain_max - reset_max;
-    scale->domain_max = reset_max;
-  }
-}
-
 void mark_discontinuities(
     std::vector<CalculatorEngine::FunctionSample>* values,
     bool extend_auto_scale_poles) {
@@ -169,6 +149,28 @@ void mark_discontinuities(
   for (std::size_t index = 0; index < values->size(); ++index) {
     if (invalid[index] != 0) (*values)[index].valid = false;
   }
+}
+
+bool fit_y_to_visible_samples(
+    const std::vector<plainroot_graph_sample_v1>& samples, double x_min,
+    double x_max, const std::vector<double>* fallback_values, Scale* output) {
+  if (output == nullptr) return false;
+  std::vector<double> visible_values;
+  visible_values.reserve(samples.size());
+  for (const auto& sample : samples) {
+    if (sample.valid != 0 && sample.x >= x_min && sample.x <= x_max)
+      visible_values.push_back(sample.y);
+  }
+  if (visible_values.empty() && fallback_values != nullptr)
+    visible_values = *fallback_values;
+  if (visible_values.empty()) return false;
+
+  Scale fitted{ScaleType::linear, -1.0, 1.0, 1.0, 0.0};
+  if (fitted.fit_values(visible_values, 0.12, false) !=
+      PLAINROOT_GRAPH_RESULT_OK)
+    return false;
+  *output = fitted;
+  return true;
 }
 
 }  // namespace
@@ -457,7 +459,8 @@ bool CalculatorGraphView::sample_graph_domain(
   return true;
 }
 
-bool CalculatorGraphView::refresh_samples_for_x_view(bool force) {
+bool CalculatorGraphView::refresh_samples_for_x_view(bool force,
+                                                     bool refit_y) {
   if (samples_.empty()) return true;
 
   const double view_min = x_scale_.domain_min;
@@ -476,8 +479,19 @@ bool CalculatorGraphView::refresh_samples_for_x_view(bool force) {
   }
   constexpr std::size_t kMinimumVisibleSamples = 96;
   if (!force && !extends_sample_domain &&
-      visible_samples >= kMinimumVisibleSamples)
+      visible_samples >= kMinimumVisibleSamples) {
+    if (refit_y) {
+      Scale fitted_y;
+      if (!fit_y_to_visible_samples(samples_, view_min, view_max, nullptr,
+                                    &fitted_y))
+        return false;
+      y_scale_.domain_min = fitted_y.domain_min;
+      y_scale_.domain_max = fitted_y.domain_max;
+      reset_y_min_ = y_scale_.domain_min;
+      reset_y_max_ = y_scale_.domain_max;
+    }
     return true;
+  }
 
   // Resample around the visible window with spare domain on both sides. This
   // keeps panning and zooming continuous without imposing a fixed x boundary,
@@ -508,21 +522,12 @@ bool CalculatorGraphView::refresh_samples_for_x_view(bool force) {
     return false;
   }
 
-  Scale fitted_y{ScaleType::linear, -1.0, 1.0, 1.0, 0.0};
-  const bool refit_y = force || extends_sample_domain;
-  if (refit_y) {
-    std::vector<double> visible_y_values;
-    visible_y_values.reserve(candidate_samples.size());
-    for (const auto& sample : candidate_samples) {
-      if (sample.valid != 0 && sample.x >= view_min && sample.x <= view_max)
-        visible_y_values.push_back(sample.y);
-    }
-    const auto& fit_values =
-        visible_y_values.empty() ? y_values : visible_y_values;
-    if (fitted_y.fit_values(fit_values, 0.12, false) !=
-        PLAINROOT_GRAPH_RESULT_OK)
-      return false;
-  }
+  Scale fitted_y;
+  const bool should_refit_y = force || refit_y || extends_sample_domain;
+  if (should_refit_y &&
+      !fit_y_to_visible_samples(candidate_samples, view_min, view_max,
+                                &y_values, &fitted_y))
+    return false;
 
   double selected_x = view_min * 0.5 + view_max * 0.5;
   for (const auto& sample : samples_) {
@@ -532,7 +537,7 @@ bool CalculatorGraphView::refresh_samples_for_x_view(bool force) {
     }
   }
   samples_.swap(candidate_samples);
-  if (refit_y) {
+  if (should_refit_y) {
     y_scale_.domain_min = fitted_y.domain_min;
     y_scale_.domain_max = fitted_y.domain_max;
     reset_y_min_ = y_scale_.domain_min;
@@ -984,16 +989,11 @@ void CalculatorGraphView::zoom(double factor) {
   const auto previous_y = y_scale_;
   const double x_anchor =
       x_scale_.domain_min * 0.5 + x_scale_.domain_max * 0.5;
-  const double y_anchor =
-      y_scale_.domain_min * 0.5 + y_scale_.domain_max * 0.5;
-  if (x_scale_.zoom(x_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK ||
-      y_scale_.zoom(y_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK) {
+  if (x_scale_.zoom(x_anchor, factor) != PLAINROOT_GRAPH_RESULT_OK) {
     x_scale_ = previous_x;
-    y_scale_ = previous_y;
     return;
   }
-  clamp_domain(&y_scale_, reset_y_min_, reset_y_max_);
-  if (!refresh_samples_for_x_view()) {
+  if (!refresh_samples_for_x_view(false, true)) {
     x_scale_ = previous_x;
     y_scale_ = previous_y;
   }
@@ -1004,18 +1004,22 @@ void CalculatorGraphView::pan(double x_fraction, double y_fraction) {
   if (samples_.empty()) return;
   const auto previous_x = x_scale_;
   const auto previous_y = y_scale_;
-  if ((x_fraction != 0.0 &&
-       x_scale_.pan(x_fraction) != PLAINROOT_GRAPH_RESULT_OK) ||
-      (y_fraction != 0.0 &&
-       y_scale_.pan(y_fraction) != PLAINROOT_GRAPH_RESULT_OK)) {
+  if (x_fraction != 0.0 &&
+      x_scale_.pan(x_fraction) != PLAINROOT_GRAPH_RESULT_OK) {
+    x_scale_ = previous_x;
+    return;
+  }
+  if (x_fraction != 0.0 && !refresh_samples_for_x_view(false, true)) {
     x_scale_ = previous_x;
     y_scale_ = previous_y;
     return;
   }
-  clamp_domain(&y_scale_, reset_y_min_, reset_y_max_);
-  if (!refresh_samples_for_x_view()) {
-    x_scale_ = previous_x;
-    y_scale_ = previous_y;
+  if (y_fraction != 0.0) {
+    if (y_scale_.pan(y_fraction) != PLAINROOT_GRAPH_RESULT_OK) {
+      x_scale_ = previous_x;
+      y_scale_ = previous_y;
+      return;
+    }
   }
   request_redraw();
 }
