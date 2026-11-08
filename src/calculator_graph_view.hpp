@@ -105,8 +105,8 @@ class CalculatorGraphView final {
   std::uint32_t axis_geometry_count_ = 0;
   plainroot::graph::Scale x_scale_{};
   plainroot::graph::Scale y_scale_{};
-  double reset_x_min_ = -20.0;
-  double reset_x_max_ = 20.0;
+  double reset_x_min_ = -1000.0;
+  double reset_x_max_ = 1000.0;
   double reset_y_min_ = -1.0;
   double reset_y_max_ = 1.0;
   std::uint64_t selected_datum_id_ = 0;
