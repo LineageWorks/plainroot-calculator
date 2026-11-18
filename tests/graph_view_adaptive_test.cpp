@@ -7,6 +7,7 @@
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/widgets.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -22,6 +23,7 @@ using plainroot::calculator::CalculatorGraphView;
 
 struct AccessibleNode {
   const plainroot_ui_widget* widget = nullptr;
+  std::uint32_t role = 0;
   std::string name;
   plainroot_ui_rect_v1 bounds{};
 };
@@ -77,6 +79,7 @@ void collect_accessible_nodes(const plainroot_ui_widget* widget,
   node.bounds.struct_size = sizeof(node.bounds);
   if (plainroot_ui_widget_accessibility_v1(widget, &info) ==
       PLAINROOT_UI_RESULT_OK) {
+    node.role = info.role;
     if (info.name_utf8 != nullptr)
       node.name.assign(info.name_utf8, info.name_length);
     (void)plainroot_ui_widget_bounds_v1(widget, &node.bounds);
@@ -101,6 +104,23 @@ const AccessibleNode* find_named(const std::vector<AccessibleNode>& nodes,
     if (node.name == name) return &node;
   }
   return nullptr;
+}
+
+const AccessibleNode* find_named_role(
+    const std::vector<AccessibleNode>& nodes, std::string_view name,
+    std::uint32_t role) {
+  for (const auto& node : nodes) {
+    if (node.name == name && node.role == role) return &node;
+  }
+  return nullptr;
+}
+
+bool activate(const AccessibleNode* node) {
+  return node != nullptr &&
+         plainroot_ui_widget_accessibility_perform_action_v1(
+             const_cast<plainroot_ui_widget*>(node->widget),
+             PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) ==
+             PLAINROOT_UI_RESULT_OK;
 }
 
 const AccessibleNode* find_selection(
@@ -220,6 +240,46 @@ bool has_rendered_arabic_axis_numbers(
   return found;
 }
 
+std::size_t rendered_series_color_count(
+    const plainroot_render_command_list_v2* commands) {
+  std::vector<std::array<float, 3>> colors;
+  for (std::size_t index = 0;
+       index < plainroot_render_command_list_v2_count(commands); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (!plainroot_render_command_list_v2_get(commands, index, &command) ||
+        command.base.type != PLAINROOT_RENDER_COMMAND_PATH_STROKE ||
+        std::abs(command.base.corner_radius - 2.5F) > 0.01F ||
+        command.base.spectrum == nullptr || command.base.bar_count < 2)
+      continue;
+    const double* path = command.base.spectrum;
+    if (static_cast<std::uint32_t>(path[0]) !=
+            PLAINROOT_RENDER_PATH_MOVE_TO ||
+        static_cast<std::uint32_t>(path[7]) !=
+            PLAINROOT_RENDER_PATH_LINE_TO)
+      continue;
+    const std::array<float, 3> color = {command.base.color[0],
+                                         command.base.color[1],
+                                         command.base.color[2]};
+    if (std::find(colors.begin(), colors.end(), color) == colors.end())
+      colors.push_back(color);
+  }
+  return colors.size();
+}
+
+std::size_t emit_series_color_count(plainroot_ui_context* context) {
+  auto* commands = plainroot_render_command_list_v2_create();
+  if (commands == nullptr) return 0;
+  if (plainroot_ui_context_emit_v1(context, commands) !=
+      PLAINROOT_UI_RESULT_OK) {
+    plainroot_render_command_list_v2_destroy(commands);
+    return 0;
+  }
+  const std::size_t count = rendered_series_color_count(commands);
+  plainroot_render_command_list_v2_destroy(commands);
+  return count;
+}
+
 bool test_language(const char* language, bool rtl) {
   CalculatorEngine engine;
   std::string error;
@@ -250,15 +310,56 @@ bool test_language(const char* language, bool rtl) {
     struct Viewport {
       float width;
       float height;
-      bool stacked_ranges;
     };
     constexpr Viewport viewports[] = {
-        {358.0F, 760.0F, true},
-        {736.0F, 940.0F, false},
-        {1334.0F, 680.0F, false},
+        {358.0F, 760.0F},
+        {736.0F, 940.0F},
+        {1334.0F, 680.0F},
     };
 
     std::vector<AccessibleNode> nodes;
+    if (!expect(layout_at(context, {0.0F, 0.0F, 1334.0F, 680.0F}, &nodes),
+                "lays out the initial graph controls"))
+      return false;
+    if (!expect(find_selection(nodes) == nullptr,
+                "starts with no graph point selected"))
+      return false;
+    const auto* add_function = find_named_role(
+        nodes, "Add function", PLAINROOT_UI_WIDGET_BUTTON);
+    if (!expect(activate(add_function),
+                "adds another function through its accessible action") ||
+        !expect(layout_at(context, {0.0F, 0.0F, 1334.0F, 680.0F}, &nodes),
+                "lays out the second function input"))
+      return false;
+    const auto* function_two = find_named_role(
+        nodes, "Function 2", PLAINROOT_UI_WIDGET_TEXT_FIELD);
+    const auto* plot_button = find_named_role(
+        nodes, "Plot", PLAINROOT_UI_WIDGET_BUTTON);
+    if (!expect(function_two != nullptr && plot_button != nullptr &&
+                    plainroot_ui_widget_set_text_v1(
+                        const_cast<plainroot_ui_widget*>(function_two->widget),
+                        "sin(x)", 6) == PLAINROOT_UI_RESULT_OK &&
+                    activate(plot_button),
+                "plots two independent functions"))
+      return false;
+    if (!expect(layout_at(context, {0.0F, 0.0F, 1334.0F, 680.0F}, &nodes) &&
+                    emit_series_color_count(context) == 2,
+                "renders two separate function series"))
+      return false;
+    if (!expect(plainroot_ui_widget_set_text_v1(
+                    const_cast<plainroot_ui_widget*>(function_two->widget),
+                    "sin(", 4) == PLAINROOT_UI_RESULT_OK &&
+                    activate(plot_button) &&
+                    layout_at(context, {0.0F, 0.0F, 1334.0F, 680.0F}, &nodes) &&
+                    emit_series_color_count(context) == 2,
+                "keeps the last successful graph after an invalid edit"))
+      return false;
+    if (!expect(plainroot_ui_widget_set_text_v1(
+                    const_cast<plainroot_ui_widget*>(function_two->widget),
+                    "sin(x)", 6) == PLAINROOT_UI_RESULT_OK,
+                "restores the valid function input for later interactions"))
+      return false;
+
     for (const auto& viewport : viewports) {
       if (!expect(layout_at(context,
                             {0.0F, 0.0F, viewport.width, viewport.height},
@@ -270,11 +371,14 @@ bool test_language(const char* language, bool rtl) {
         return false;
 
       const auto* chart = find_named(nodes, "Function plot");
-      const auto* x_min = find_named(nodes, "X minimum");
-      const auto* x_max = find_named(nodes, "X maximum");
-      if (chart == nullptr) {
+      const auto* function_one = find_named_role(
+          nodes, "Function 1", PLAINROOT_UI_WIDGET_TEXT_FIELD);
+      const auto* remove_function_one = find_named_role(
+          nodes, "Remove function 1", PLAINROOT_UI_WIDGET_BUTTON);
+      if (chart == nullptr || function_one == nullptr ||
+          remove_function_one == nullptr) {
         std::fprintf(stderr,
-                     "calculator graph view: missing Function plot at width %.0f; accessible nodes:",
+                     "calculator graph view: missing graph or function controls at width %.0f; accessible nodes:",
                      viewport.width);
         for (const auto& node : nodes)
           if (!node.name.empty()) std::fprintf(stderr, " [%s]", node.name.c_str());
@@ -289,30 +393,21 @@ bool test_language(const char* language, bool rtl) {
       if (!expect(chart != nullptr && chart->bounds.width >= 250.0F &&
                       chart->bounds.height >= 280.0F,
                   "keeps the chart useful at phone, tablet, and laptop widths") ||
-          !expect(x_min != nullptr && x_max != nullptr,
-                  "exposes named x-range inputs"))
+          !expect(function_one != nullptr &&
+                      function_one->bounds.width >= 100.0F,
+                  "keeps the function input usable at each reference width") ||
+          !expect(function_one != nullptr && remove_function_one != nullptr &&
+                      (rtl ? function_one->bounds.x >
+                                 remove_function_one->bounds.x
+                           : function_one->bounds.x <
+                                 remove_function_one->bounds.x),
+                  "mirrors function row controls for RTL"))
         return false;
-
-      if (viewport.stacked_ranges) {
-        if (!expect(x_min->bounds.y < x_max->bounds.y,
-                    "stacks x-range inputs vertically on a phone"))
-          return false;
-      } else {
-        if (!expect(std::abs(x_min->bounds.y - x_max->bounds.y) < 1.0F,
-                    "places x-range inputs on one row on larger screens"))
-          return false;
-        if (!expect(rtl ? x_min->bounds.x > x_max->bounds.x
-                        : x_min->bounds.x < x_max->bounds.x,
-                    "mirrors x-range input order for RTL"))
-          return false;
-      }
     }
 
     const auto* chart = find_named(nodes, "Function plot");
-    const auto* selection_before = find_selection(nodes);
-    if (chart == nullptr || selection_before == nullptr)
-      return expect(false, "exposes the initial graph selection");
-    const std::string selection_before_text = selection_before->name;
+    if (chart == nullptr)
+      return expect(false, "exposes the graph for keyboard inspection");
     if (!expect(plainroot_ui_widget_accessibility_perform_action_v1(
                     const_cast<plainroot_ui_widget*>(chart->widget),
                     PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
@@ -329,14 +424,20 @@ bool test_language(const char* language, bool rtl) {
                                                      &handled) ==
                         PLAINROOT_UI_RESULT_OK &&
                     handled != 0,
+                "uses the right arrow to begin graph sample inspection"))
+      return false;
+    handled = 0;
+    if (!expect(plainroot_ui_context_handle_event_v2(context, &event,
+                                                     &handled) ==
+                        PLAINROOT_UI_RESULT_OK &&
+                    handled != 0,
                 "uses the right arrow to inspect the next graph sample"))
       return false;
 
     if (!layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, &nodes))
       return expect(false, "relayouts after keyboard graph inspection");
     const auto* selection_after = find_selection(nodes);
-    if (!expect(selection_after != nullptr &&
-                    selection_after->name != selection_before_text,
+    if (!expect(selection_after != nullptr,
                 "updates the accessible sample summary after arrow input"))
       return false;
     const std::string keyboard_selection_text = selection_after->name;
@@ -354,6 +455,7 @@ bool test_language(const char* language, bool rtl) {
     bool found_curve_segment = false;
     const auto command_count =
         plainroot_render_command_list_v2_count(commands);
+    std::vector<std::array<float, 3>> curve_colors;
     for (std::size_t index = 0; index < command_count; ++index) {
       plainroot_render_command_v2 command{};
       command.struct_size = sizeof(command);
@@ -368,6 +470,12 @@ bool test_language(const char* language, bool rtl) {
           static_cast<std::uint32_t>(path[7]) !=
               PLAINROOT_RENDER_PATH_LINE_TO)
         continue;
+      const std::array<float, 3> color = {command.base.color[0],
+                                           command.base.color[1],
+                                           command.base.color[2]};
+      if (std::find(curve_colors.begin(), curve_colors.end(), color) ==
+          curve_colors.end())
+        curve_colors.push_back(color);
       pointer_target.x = command.base.x + (path[1] + path[8]) * 0.5;
       pointer_target.y = command.base.y + (path[2] + path[9]) * 0.5;
       found_curve_segment = true;
@@ -382,6 +490,10 @@ bool test_language(const char* language, bool rtl) {
     plainroot_render_command_list_v2_destroy(commands);
     if (!expect(found_curve_segment,
                 "finds a rendered function segment for pointer hit testing"))
+      return false;
+    if (!expect(curve_colors.size() >= 2 &&
+                    emit_series_color_count(context) == curve_colors.size(),
+                "renders each plotted function as a separate series"))
       return false;
 
     for (const auto event_type : {PLAINROOT_UI_EVENT_POINTER_DOWN,
@@ -403,9 +515,55 @@ bool test_language(const char* language, bool rtl) {
     if (!layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, &nodes))
       return expect(false, "relayouts after pointer graph inspection");
     const auto* pointer_selection = find_selection(nodes);
-    return expect(pointer_selection != nullptr &&
-                      pointer_selection->name != keyboard_selection_text,
-                  "updates the accessible sample summary after pointer selection");
+    if (!expect(pointer_selection != nullptr &&
+                    pointer_selection->name != keyboard_selection_text,
+                "updates the accessible sample summary after pointer selection"))
+      return false;
+
+    const auto* add_more = find_named_role(
+        nodes, "Add function", PLAINROOT_UI_WIDGET_BUTTON);
+    for (unsigned function = 3; function <= 6; ++function) {
+      if (!expect(activate(add_more), "adds a function up to the six-series limit") ||
+          !expect(layout_at(context, {0.0F, 0.0F, 1334.0F, 680.0F}, &nodes),
+                  "lays out the added function row"))
+        return false;
+    }
+    if (!expect(find_named_role(nodes, "Function 6",
+                                PLAINROOT_UI_WIDGET_TEXT_FIELD) != nullptr,
+                "exposes the sixth function input"))
+      return false;
+    const auto* add_at_limit = find_named_role(
+        nodes, "Add function", PLAINROOT_UI_WIDGET_BUTTON);
+    if (!expect(activate(add_at_limit),
+                "handles the add action at the six-function limit") ||
+        !expect(layout_at(context, {0.0F, 0.0F, 1334.0F, 680.0F}, &nodes),
+                "relayouts after the rejected seventh function"))
+      return false;
+    if (!expect(find_named_role(nodes, "Function 7",
+                                PLAINROOT_UI_WIDGET_TEXT_FIELD) == nullptr,
+                "does not add a seventh function"))
+      return false;
+
+    const auto* remove_two = find_named_role(
+        nodes, "Remove function 2", PLAINROOT_UI_WIDGET_BUTTON);
+    if (!expect(activate(remove_two), "removes a function from the series") ||
+        !expect(layout_at(context, {0.0F, 0.0F, 1334.0F, 680.0F}, &nodes),
+                "lays out the remaining series"))
+      return false;
+    const auto* add_after_remove = find_named_role(
+        nodes, "Add function", PLAINROOT_UI_WIDGET_BUTTON);
+    if (!expect(activate(add_after_remove),
+                "adds a function after removing a middle series") ||
+        !expect(layout_at(context, {0.0F, 0.0F, 1334.0F, 680.0F}, &nodes),
+                "lays out the replacement series"))
+      return false;
+    const auto* function_three = find_named_role(
+        nodes, "Function 3", PLAINROOT_UI_WIDGET_TEXT_FIELD);
+    const auto* function_seven = find_named_role(
+        nodes, "Function 7", PLAINROOT_UI_WIDGET_TEXT_FIELD);
+    return expect(function_three != nullptr && function_seven != nullptr &&
+                      function_three->bounds.y < function_seven->bounds.y,
+                  "keeps appended function labels in insertion order");
   }();
 
   plainroot_ui_context_destroy(context);

@@ -1,5 +1,6 @@
 #include "calculator_engine.hpp"
 
+#include <chrono>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -54,6 +55,16 @@ int main() {
     return 3;
 
   const auto previous_samples = samples;
+  const auto expired_deadline = std::chrono::steady_clock::now() -
+                                std::chrono::milliseconds(1);
+  if (!expect(!engine.sample_function(
+                  "x", -1.0, 1.0, 5, &samples, &error,
+                  CalculatorEngine::AngleUnit::radians, expired_deadline),
+              "rejects an expired shared graph deadline", error) ||
+      !expect(same_samples(samples, previous_samples),
+              "preserves prior samples when the graph deadline has expired"))
+    return 4;
+
   if (!expect(!engine.sample_function(
                   "x", -1.0, 1.0,
                   CalculatorEngine::kMaximumFunctionSamples + 1U, &samples,
@@ -61,13 +72,13 @@ int main() {
               "rejects a request above the sample ceiling", error) ||
       !expect(same_samples(samples, previous_samples),
               "preserves the previous plot after a rejected request"))
-    return 4;
+    return 5;
 
   if (!expect(!engine.sample_function("x", 2.0, -2.0, 5, &samples, &error),
               "rejects a reversed domain", error) ||
       !expect(same_samples(samples, previous_samples),
               "preserves the previous plot after an invalid domain"))
-    return 5;
+    return 6;
 
   if (!expect(engine.sample_function("1/x", -1.0, 1.0, 5, &samples, &error,
                                      CalculatorEngine::AngleUnit::radians),
@@ -75,7 +86,7 @@ int main() {
       !expect(samples.size() == 5 && samples[0].valid && samples[1].valid &&
                   !samples[2].valid && samples[3].valid && samples[4].valid,
               "represents the singularity as an explicit gap"))
-    return 6;
+    return 7;
 
   if (!expect(engine.sample_function(
                   "x", -1.0, 1.0, CalculatorEngine::kMaximumFunctionSamples,
@@ -84,7 +95,7 @@ int main() {
       !expect(samples.size() == CalculatorEngine::kMaximumFunctionSamples &&
                   samples.front().x == -1.0 && samples.back().x == 1.0,
               "covers the complete requested domain at the limit"))
-    return 7;
+    return 8;
 
   return 0;
 }

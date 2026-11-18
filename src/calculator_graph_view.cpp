@@ -497,7 +497,7 @@ bool CalculatorGraphView::append_function(std::string_view initial,
   const auto color_index = static_cast<std::uint32_t>(
       std::distance(used_colors.begin(), available_color));
   const std::uint64_t id = static_cast<std::uint64_t>(color_index) + 1U;
-  const unsigned ordinal = static_cast<unsigned>(id);
+  const unsigned ordinal = next_function_ordinal_;
   std::array<char, 64> label_buffer{};
   std::snprintf(label_buffer.data(), label_buffer.size(), _("Function %u"),
                 ordinal);
@@ -512,6 +512,7 @@ bool CalculatorGraphView::append_function(std::string_view initial,
   series->owner = this;
   series->id = id;
   series->color_index = color_index;
+  series->ordinal = ordinal;
   series->row = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
   auto* swatch = plainroot_ui_label_create_v1(
@@ -552,6 +553,7 @@ bool CalculatorGraphView::append_function(std::string_view initial,
   }
 
   function_series_.push_back(std::move(series));
+  ++next_function_ordinal_;
   return true;
 }
 
@@ -625,7 +627,7 @@ bool CalculatorGraphView::plot() {
 
 bool CalculatorGraphView::sample_graph_domain(
     std::string_view expression, std::uint64_t series_id, double x_min,
-    double x_max,
+    double x_max, std::chrono::steady_clock::time_point deadline,
     std::vector<plainroot_graph_sample_v1>* graph_samples,
     std::vector<double>* y_values, std::string* error) {
   if (engine_ == nullptr || graph_samples == nullptr || y_values == nullptr)
@@ -637,7 +639,7 @@ bool CalculatorGraphView::sample_graph_domain(
   const std::string owned_expression(expression);
   if (!engine_->sample_function(
           owned_expression, x_min, x_max, sample_count, &function_samples, error,
-          angle_unit_))
+          angle_unit_, deadline))
     return false;
   mark_discontinuities(&function_samples);
 
@@ -668,6 +670,8 @@ bool CalculatorGraphView::sample_all_graph_domain(
     std::vector<std::vector<plainroot_graph_sample_v1>>* series_samples,
     std::vector<double>* y_values, std::string* error) {
   if (series_samples == nullptr || y_values == nullptr) return false;
+  const auto deadline = std::chrono::steady_clock::now() +
+                        CalculatorEngine::kGraphEvaluationBudget;
   std::vector<std::vector<plainroot_graph_sample_v1>> candidate_series;
   std::vector<double> candidate_y_values;
   candidate_series.reserve(function_series_.size());
@@ -693,11 +697,11 @@ bool CalculatorGraphView::sample_all_graph_domain(
                                    static_cast<std::size_t>(last - first));
     std::vector<plainroot_graph_sample_v1> samples;
     std::vector<double> function_y_values;
-    if (!sample_graph_domain(trimmed, series->id, x_min, x_max, &samples,
-                             &function_y_values, error)) {
+    if (!sample_graph_domain(trimmed, series->id, x_min, x_max, deadline,
+                             &samples, &function_y_values, error)) {
       if (error != nullptr && !error->empty()) {
         std::array<char, 640> message{};
-        const auto ordinal = static_cast<unsigned>(series->id);
+        const auto ordinal = series->ordinal;
         std::snprintf(message.data(), message.size(), _("Function %u: %s"),
                       ordinal, error->c_str());
         *error = message.data();
@@ -1322,7 +1326,7 @@ void CalculatorGraphView::update_selection_text() {
   const unsigned ordinal = static_cast<unsigned>(
       series == function_series_.end()
           ? 0U
-          : (*series)->id);
+          : (*series)->ordinal);
   std::array<char, 320> message{};
   std::snprintf(message.data(), message.size(),
                 _("Selected point: x = %s, y = %s (function %u)"),

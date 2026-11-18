@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-08 13:52+0200\n"
+"POT-Creation-Date: 2026-11-18 19:21+0200\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Hebrew\n"
@@ -33,154 +33,191 @@ msgstr "לא ניתן להגדיר קיצורי מקשים למחשבון."
 msgid "Unable to create the calculator interface."
 msgstr "לא ניתן ליצור את ממשק המחשבון."
 
-#: src/calculator_engine.cpp:55
+#: src/calculator_engine.cpp:94
 msgid "Not enough memory to initialize the calculator."
 msgstr "אין מספיק זיכרון להפעלת המחשבון."
 
-#: src/calculator_engine.cpp:62
+#: src/calculator_engine.cpp:101
 msgid "Unable to load calculator definitions."
 msgstr "לא ניתן לטעון את הגדרות המחשבון."
 
-#: src/calculator_engine.cpp:75 src/calculator_engine.cpp:101
-#: src/calculator_engine.cpp:140
+#: src/calculator_engine.cpp:114 src/calculator_engine.cpp:140
+#: src/calculator_engine.cpp:180
 msgid "The calculator is not initialized."
 msgstr "המחשבון לא אותחל."
 
-#: src/calculator_engine.cpp:79 src/calculator_ui.cpp:234
+#: src/calculator_engine.cpp:118 src/calculator_ui.cpp:234
 msgid "Enter an expression first."
 msgstr "יש להזין ביטוי תחילה."
 
-#: src/calculator_engine.cpp:91
+#: src/calculator_engine.cpp:130
 msgid "No result was produced."
 msgstr "לא התקבלה תוצאה."
 
-#: src/calculator_engine.cpp:105
+#: src/calculator_engine.cpp:144
 msgid "Enter a valid real number."
 msgstr "יש להזין מספר ממשי תקין."
 
-#: src/calculator_engine.cpp:122 src/calculator_engine.cpp:128
+#: src/calculator_engine.cpp:155
+msgid "Unable to evaluate the number."
+msgstr "לא ניתן לחשב את המספר."
+
+#: src/calculator_engine.cpp:161 src/calculator_engine.cpp:167
 msgid "Enter a finite real number."
 msgstr "יש להזין מספר ממשי סופי."
 
-#: src/calculator_engine.cpp:147
+#: src/calculator_engine.cpp:187
 msgid "Enter a valid function and x range."
 msgstr "יש להזין פונקציה תקינה וטווח x תקין."
 
-#: src/calculator_engine.cpp:159
-msgid "The function must use the variable x."
-msgstr "הפונקציה חייבת להשתמש במשתנה x."
-
-#: src/calculator_engine.cpp:181 src/calculator_engine.cpp:200
+#: src/calculator_engine.cpp:198 src/calculator_engine.cpp:207
+#: src/calculator_engine.cpp:219 src/calculator_engine.cpp:245
+#: src/calculator_engine.cpp:263
 msgid "Function plotting exceeded its time limit."
 msgstr "שרטוט הפונקציה חרג ממגבלת הזמן."
 
-#: src/calculator_engine.cpp:219 src/calculator_graph_view.cpp:488
+#: src/calculator_engine.cpp:225
+msgid "The function must use the variable x."
+msgstr "הפונקציה חייבת להשתמש במשתנה x."
+
+#: src/calculator_engine.cpp:233
+msgid "Not enough memory to sample the function."
+msgstr "אין מספיק זיכרון לחישוב ערכי הפונקציה."
+
+#: src/calculator_engine.cpp:289 src/calculator_graph_view.cpp:659
 msgid "The function has no real values in this x range."
 msgstr "לפונקציה אין ערכים ממשיים בטווח x הזה."
 
-#: src/calculator_graph_view.cpp:203
+#: src/calculator_graph_view.cpp:286
+msgid "Unable to resolve fonts for the graph view."
+msgstr "לא ניתן לאתר גופנים לתצוגת הגרף."
+
+#: src/calculator_graph_view.cpp:304
 msgid "Unable to prepare graph labels."
 msgstr "לא ניתן להכין את תוויות הגרף."
 
-#: src/calculator_graph_view.cpp:223 src/calculator_graph_view.cpp:799
-#: src/calculator_graph_view.cpp:871
+#: src/calculator_graph_view.cpp:325
+msgid "Unable to add a function."
+msgstr "לא ניתן להוסיף פונקציה."
+
+#: src/calculator_graph_view.cpp:328
+msgid "Function added. Enter it and choose Plot."
+msgstr "הפונקציה נוספה. הזינו אותה ובחרו „שרטט”."
+
+#: src/calculator_graph_view.cpp:343 src/calculator_graph_view.cpp:1213
+#: src/calculator_graph_view.cpp:1292
 msgid "Graph zoomed in."
 msgstr "הגרף הוגדל."
 
-#: src/calculator_graph_view.cpp:231 src/calculator_graph_view.cpp:802
-#: src/calculator_graph_view.cpp:872
+#: src/calculator_graph_view.cpp:351 src/calculator_graph_view.cpp:1219
+#: src/calculator_graph_view.cpp:1293
 msgid "Graph zoomed out."
 msgstr "הגרף הוקטן."
 
-#: src/calculator_graph_view.cpp:242
+#: src/calculator_graph_view.cpp:364
 msgid "Graph view reset."
 msgstr "תצוגת הגרף אופסה."
 
-#: src/calculator_graph_view.cpp:271
-msgid "Function"
-msgstr "פונקציה"
+#: src/calculator_graph_view.cpp:372 src/calculator_graph_view.cpp:468
+#: src/calculator_graph_view.cpp:551
+msgid "Unable to assemble the graph view."
+msgstr "לא ניתן להרכיב את תצוגת הגרף."
 
-#: src/calculator_graph_view.cpp:273
-msgid "Enter a function of x, such as x^2 or sin(x)."
-msgstr "יש להזין פונקציה של x, למשל x^2 או sin(x)."
+#: src/calculator_graph_view.cpp:388
+msgid "Functions"
+msgstr "פונקציות"
 
-#: src/calculator_graph_view.cpp:274
-msgid "For example: x^2"
-msgstr "לדוגמה: x^2"
+#: src/calculator_graph_view.cpp:392
+msgid "Add function"
+msgstr "הוספת פונקציה"
 
-#: src/calculator_graph_view.cpp:275
-msgid "X minimum"
-msgstr "ערך X מינימלי"
-
-#: src/calculator_graph_view.cpp:276
-msgid "X maximum"
-msgstr "ערך X מרבי"
-
-#: src/calculator_graph_view.cpp:279
-msgid "Auto"
-msgstr "אוטומטי"
-
-#: src/calculator_graph_view.cpp:281
-msgid "Leave both blank to fit the y range automatically."
-msgstr "יש להשאיר את שני השדות ריקים כדי להתאים את טווח y אוטומטית."
-
-#: src/calculator_graph_view.cpp:307
+#: src/calculator_graph_view.cpp:396
 msgid "Plot"
 msgstr "שרטט"
 
-#: src/calculator_graph_view.cpp:308
+#: src/calculator_graph_view.cpp:397
 msgid "Zoom in"
 msgstr "הגדלה"
 
-#: src/calculator_graph_view.cpp:309
+#: src/calculator_graph_view.cpp:398
 msgid "Zoom out"
 msgstr "הקטנה"
 
-#: src/calculator_graph_view.cpp:310
+#: src/calculator_graph_view.cpp:399
 msgid "Reset graph view"
 msgstr "איפוס תצוגת הגרף"
 
-#: src/calculator_graph_view.cpp:320
+#: src/calculator_graph_view.cpp:409
 msgid "Reset"
 msgstr "איפוס"
 
-#: src/calculator_graph_view.cpp:330 src/calculator_graph_view.cpp:331
-#: src/calculator_graph_view.cpp:631
+#: src/calculator_graph_view.cpp:419 src/calculator_graph_view.cpp:420
+#: src/calculator_graph_view.cpp:992
 msgid "Enter a function and choose Plot."
 msgstr "יש להזין פונקציה ולבחור „שרטט”."
 
-#: src/calculator_graph_view.cpp:334
+#: src/calculator_graph_view.cpp:423
 msgid "Function plot"
 msgstr "גרף הפונקציה"
 
-#: src/calculator_graph_view.cpp:336
+#: src/calculator_graph_view.cpp:425
 msgid ""
 "A graph of y as a function of x. Use left and right arrows to inspect "
-"samples, Shift with the arrow keys to pan, plus or minus to zoom both "
-"axes, Alt with plus or minus to zoom x, and Alt+Shift with plus or "
-"minus to zoom y."
+"samples, Shift with the arrow keys to pan, plus or minus to zoom both axes, "
+"Alt with plus or minus to zoom x, and Alt+Shift with plus or minus to zoom y."
 msgstr ""
 "גרף של y כפונקציה של x. משתמשים בחצים שמאלה וימינה כדי לעבור בין נקודות. "
 "משתמשים ב-Shift יחד עם החצים כדי להזיז את הגרף. פלוס ומינוס משנים את קנה "
 "המידה של שני הצירים. Alt יחד עם פלוס או מינוס משנה את קנה המידה של ציר x, "
 "ו-Alt+Shift יחד עם פלוס או מינוס משנה את קנה המידה של ציר y."
 
-#: src/calculator_graph_view.cpp:437
-msgid "Enter a valid x range."
-msgstr "יש להזין טווח x תקין."
+#: src/calculator_graph_view.cpp:481 src/calculator_graph_view.cpp:494
+msgid "A graph can show up to six functions."
+msgstr "ניתן להציג בגרף עד שש פונקציות."
 
-#: src/calculator_graph_view.cpp:441
-msgid "X minimum must be less than X maximum."
-msgstr "ערך X המינימלי חייב להיות קטן מהערך המרבי."
-
-#: src/calculator_graph_view.cpp:449
-msgid "Enter both y limits or leave both blank for automatic fitting."
-msgstr "יש להזין את שני גבולות y או להשאיר את שניהם ריקים להתאמה אוטומטית."
-
-#: src/calculator_graph_view.cpp:899
+#: src/calculator_graph_view.cpp:502
 #, c-format
-msgid "Selected point: x = %s, y = %s"
-msgstr "הנקודה שנבחרה: x = %s, y = %s"
+msgid "Function %u"
+msgstr "פונקציה %u"
+
+#: src/calculator_graph_view.cpp:507
+#, c-format
+msgid "Remove function %u"
+msgstr "הסרת פונקציה %u"
+
+#: src/calculator_graph_view.cpp:509
+msgid "Enter a function of x, such as x^2 or sin(x)."
+msgstr "יש להזין פונקציה של x, למשל x^2 או sin(x)."
+
+#: src/calculator_graph_view.cpp:510
+msgid "For example: x^2"
+msgstr "לדוגמה: x^2"
+
+#: src/calculator_graph_view.cpp:595
+msgid "Function removed."
+msgstr "הפונקציה הוסרה."
+
+#: src/calculator_graph_view.cpp:610 src/calculator_graph_view.cpp:806
+msgid "Unable to plot this function."
+msgstr "לא ניתן לשרטט את הפונקציה."
+
+#: src/calculator_graph_view.cpp:624
+msgid "Graph updated."
+msgstr "הגרף עודכן."
+
+#: src/calculator_graph_view.cpp:705
+#, c-format
+msgid "Function %u: %s"
+msgstr "פונקציה %u: %s"
+
+#: src/calculator_graph_view.cpp:719
+msgid "Enter at least one function and choose Plot."
+msgstr "הזינו לפחות פונקציה אחת ובחרו „שרטט”."
+
+#: src/calculator_graph_view.cpp:1332
+#, c-format
+msgid "Selected point: x = %s, y = %s (function %u)"
+msgstr "נקודה נבחרת: x = %s, y = %s (פונקציה %u)"
 
 #: src/calculator_ui.cpp:69
 msgid "Unable to load the default Material theme."
@@ -260,6 +297,24 @@ msgstr "זיכרון"
 #: src/calculator_ui.cpp:373 src/calculator_ui_layout.cpp:458
 msgid "Memory is empty"
 msgstr "הזיכרון ריק"
+
+#: src/calculator_history_view.cpp:34
+msgid "No calculations yet."
+msgstr "עדיין אין חישובים."
+
+#: src/calculator_history_view.cpp:38
+msgid "Expression"
+msgstr "ביטוי"
+
+#: src/calculator_history_view.cpp:39 src/calculator_ui_layout.cpp:235
+msgid "Result"
+msgstr "תוצאה"
+
+#: src/calculator_history_view.cpp:64 src/calculator_history_view.cpp:83
+#: src/calculator_ui_layout.cpp:192 src/calculator_ui_layout.cpp:205
+#: src/calculator_ui_layout.cpp:263
+msgid "Unable to assemble the calculator interface."
+msgstr "לא ניתן להרכיב את ממשק המחשבון."
 
 #: src/calculator_ui_layout.cpp:43
 msgid "Clear expression"
@@ -393,18 +448,9 @@ msgstr "החסרת התוצאה מהזיכרון"
 msgid "Store result in memory"
 msgstr "שמירת התוצאה בזיכרון"
 
-#: src/calculator_ui_layout.cpp:192 src/calculator_ui_layout.cpp:205
-#: src/calculator_ui_layout.cpp:263
-msgid "Unable to assemble the calculator interface."
-msgstr "לא ניתן להרכיב את ממשק המחשבון."
-
 #: src/calculator_ui_layout.cpp:234
 msgid "Calculation expression"
 msgstr "ביטוי לחישוב"
-
-#: src/calculator_ui_layout.cpp:235
-msgid "Result"
-msgstr "תוצאה"
 
 #: src/calculator_ui_layout.cpp:390
 msgid "History"
@@ -438,17 +484,39 @@ msgstr "לא ניתן להגדיר את ממשק המחשבון כתוכן הח�
 msgid "Hide scientific functions"
 msgstr "הסתרת פונקציות מדעיות"
 
+#~ msgid "Function"
+#~ msgstr "פונקציה"
+
+#~ msgid "X minimum"
+#~ msgstr "ערך X מינימלי"
+
+#~ msgid "X maximum"
+#~ msgstr "ערך X מרבי"
+
+#~ msgid "Auto"
+#~ msgstr "אוטומטי"
+
+#~ msgid "Leave both blank to fit the y range automatically."
+#~ msgstr "יש להשאיר את שני השדות ריקים כדי להתאים את טווח y אוטומטית."
+
+#~ msgid "Enter a valid x range."
+#~ msgstr "יש להזין טווח x תקין."
+
+#~ msgid "X minimum must be less than X maximum."
+#~ msgstr "ערך X המינימלי חייב להיות קטן מהערך המרבי."
+
+#~ msgid "Enter both y limits or leave both blank for automatic fitting."
+#~ msgstr "יש להזין את שני גבולות y או להשאיר את שניהם ריקים להתאמה אוטומטית."
+
+#, c-format
+#~ msgid "Selected point: x = %s, y = %s"
+#~ msgstr "הנקודה שנבחרה: x = %s, y = %s"
+
 #~ msgid "Switch to the calculator view"
 #~ msgstr "מעבר לתצוגת המחשבון"
 
 #~ msgid "Switch to the history view"
 #~ msgstr "מעבר לתצוגת ההיסטוריה"
-
-#~ msgid "Expression"
-#~ msgstr "ביטוי"
-
-#~ msgid "No calculations yet."
-#~ msgstr "עדיין אין חישובים."
 
 #~ msgid "Basic keypad"
 #~ msgstr "לוח המקשים הבסיסי"
@@ -478,51 +546,3 @@ msgstr "הסתרת פונקציות מדעיות"
 
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr "לא ניתן לחשב את הביטוי. בדוק את התחביר."
-
-#: src/calculator_graph_view.cpp:326
-msgid "Unable to add a function."
-msgstr "לא ניתן להוסיף פונקציה."
-
-#: src/calculator_graph_view.cpp:329
-msgid "Function added. Enter it and choose Plot."
-msgstr "הפונקציה נוספה. הזינו אותה ובחרו „שרטט”."
-
-#: src/calculator_graph_view.cpp:389
-msgid "Functions"
-msgstr "פונקציות"
-
-#: src/calculator_graph_view.cpp:393
-msgid "Add function"
-msgstr "הוספת פונקציה"
-
-#: src/calculator_graph_view.cpp:482
-msgid "A graph can show up to six functions."
-msgstr "ניתן להציג בגרף עד שש פונקציות."
-
-#: src/calculator_graph_view.cpp:489
-#, c-format
-msgid "Function %u"
-msgstr "פונקציה %u"
-
-#: src/calculator_graph_view.cpp:494
-#, c-format
-msgid "Remove function %u"
-msgstr "הסרת פונקציה %u"
-
-#: src/calculator_graph_view.cpp:579
-msgid "Function removed."
-msgstr "הפונקציה הוסרה."
-
-#: src/calculator_graph_view.cpp:687
-#, c-format
-msgid "Function %u: %s"
-msgstr "פונקציה %u: %s"
-
-#: src/calculator_graph_view.cpp:701
-msgid "Enter at least one function and choose Plot."
-msgstr "הזינו לפחות פונקציה אחת ובחרו „שרטט”."
-
-#: src/calculator_graph_view.cpp:1306
-#, c-format
-msgid "Selected point: x = %s, y = %s (function %u)"
-msgstr "נקודה נבחרת: x = %s, y = %s (פונקציה %u)"

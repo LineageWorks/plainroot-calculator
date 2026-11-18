@@ -17,7 +17,6 @@ namespace {
 #define _(message) plainroot_i18n_gettext_v1("plainroot-calculator", message)
 
 constexpr std::size_t kMaximumGraphExpressionBytes = 256;
-constexpr auto kGraphEvaluationBudget = std::chrono::milliseconds(350);
 
 EvaluationOptions options_for_angle(CalculatorEngine::AngleUnit angle_unit) {
   auto options = default_user_evaluation_options;
@@ -175,7 +174,8 @@ bool CalculatorEngine::evaluate_real(const std::string& expression,
 bool CalculatorEngine::sample_function(
     const std::string& expression, double x_min, double x_max,
     std::size_t sample_count, std::vector<FunctionSample>* samples,
-    std::string* error, AngleUnit angle_unit) {
+    std::string* error, AngleUnit angle_unit,
+    std::chrono::steady_clock::time_point deadline) {
   if (state_ == nullptr || samples == nullptr) {
     if (error != nullptr) *error = _("The calculator is not initialized.");
     return false;
@@ -190,9 +190,35 @@ bool CalculatorEngine::sample_function(
 
   auto& calculator = state_->calculator;
   calculator.clearMessages();
+  const auto now = std::chrono::steady_clock::now();
+  if (deadline == std::chrono::steady_clock::time_point{})
+    deadline = now + kGraphEvaluationBudget;
+  if (now >= deadline) {
+    if (error != nullptr)
+      *error = _("Function plotting exceeded its time limit.");
+    return false;
+  }
+
+  const auto timeout = std::chrono::duration_cast<std::chrono::milliseconds>(
+                           deadline - now)
+                           .count();
+  if (timeout <= 0) {
+    if (error != nullptr)
+      *error = _("Function plotting exceeded its time limit.");
+    return false;
+  }
+  ScopedCalculatorControl evaluation_control(
+      calculator,
+      static_cast<int>(std::min<std::int64_t>(
+          timeout, std::numeric_limits<int>::max())));
   const auto options = options_for_angle(angle_unit);
   MathStructure parsed_expression = calculator.parse(
       calculator.unlocalizeExpression(expression), options.parse_options);
+  if (calculator.aborted() || std::chrono::steady_clock::now() >= deadline) {
+    if (error != nullptr)
+      *error = _("Function plotting exceeded its time limit.");
+    return false;
+  }
   if (copy_error_message(calculator, error)) return false;
   Variable* x_variable = calculator.getVariable("x");
   if (x_variable == nullptr) {
@@ -208,10 +234,6 @@ bool CalculatorEngine::sample_function(
     return false;
   }
 
-  const auto deadline = std::chrono::steady_clock::now() +
-                        kGraphEvaluationBudget;
-  ScopedCalculatorControl evaluation_control(
-      calculator, static_cast<int>(kGraphEvaluationBudget.count()));
   std::size_t valid_sample_count = 0;
   const double x_span = x_max - x_min;
   for (std::size_t index = 0; index < sample_count; ++index) {

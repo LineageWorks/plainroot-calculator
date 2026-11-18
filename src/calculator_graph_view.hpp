@@ -8,6 +8,7 @@
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/widgets.h>
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -53,6 +54,7 @@ class CalculatorGraphView final {
     CalculatorGraphView* owner = nullptr;
     std::uint64_t id = 0;
     std::uint32_t color_index = 0;
+    std::uint32_t ordinal = 0;
     plainroot_ui_widget* row = nullptr;
     plainroot_ui_widget* field = nullptr;
     std::vector<plainroot_graph_sample_v1> samples;
@@ -87,7 +89,7 @@ class CalculatorGraphView final {
   bool plot();
   bool sample_graph_domain(
       std::string_view expression, std::uint64_t series_id, double x_min,
-      double x_max,
+      double x_max, std::chrono::steady_clock::time_point deadline,
       std::vector<plainroot_graph_sample_v1>* graph_samples,
       std::vector<double>* y_values, std::string* error);
   bool sample_all_graph_domain(
@@ -121,6 +123,7 @@ class CalculatorGraphView final {
   plainroot_render_text_context* text_context_ = nullptr;
   std::vector<CachedText> text_cache_;
   std::vector<std::unique_ptr<FunctionSeries>> function_series_;
+  std::uint32_t next_function_ordinal_ = 1;
   std::vector<plainroot_graph_sample_v1> samples_;
   std::vector<plainroot_graph_geometry_v1> data_geometry_;
   std::vector<plainroot_graph_geometry_v1> grid_geometry_;

@@ -29,6 +29,8 @@ then choose **Plot** to update the curves. Each function has its own color and
 can be removed independently. Empty inputs are ignored; undefined or non-real
 values become gaps. A failed plot request leaves the last successful graph
 visible, and the y range fits the visible values from all plotted functions.
+Each plot and resample shares a 350 ms evaluation deadline across its functions;
+if it expires, the last successful graph remains visible.
 
 Focus the plot to inspect samples with Left/Right, Home, and End. Shift+Arrow
 pans, plus/minus and the zoom buttons change scale, and Reset restores the
@@ -41,10 +43,12 @@ From the `plainroot-desktop` workspace root, run the Calculator tests with:
 meson test -C build/plainroot-calculator --print-errorlogs
 ```
 
-The suite covers bounded function sampling and the graph view's layout at
-phone, tablet, and laptop widths. It checks RTL layout and keyboard and pointer
-sample inspection. Interactive compositor review is still needed for theme
-changes, resizing, pointer placement, and visual legibility.
+The suite covers bounded function sampling, the shared graph-evaluation
+deadline, and the graph view's layout at phone, tablet, and laptop widths. It
+checks multi-function plotting, the six-function limit, remove-and-add ordering,
+invalid-plot preservation, RTL layout, and keyboard and pointer sample
+inspection. Interactive compositor review is still needed for theme changes,
+resizing, pointer placement, and visual legibility.
 
 ## Build and run
 

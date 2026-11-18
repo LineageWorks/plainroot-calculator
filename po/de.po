@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-08 13:52+0200\n"
+"POT-Creation-Date: 2026-11-18 19:21+0200\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: German\n"
@@ -33,156 +33,192 @@ msgstr "Die Tastenkürzel des Rechners können nicht eingerichtet werden."
 msgid "Unable to create the calculator interface."
 msgstr "Die Rechneroberfläche kann nicht erstellt werden."
 
-#: src/calculator_engine.cpp:55
+#: src/calculator_engine.cpp:94
 msgid "Not enough memory to initialize the calculator."
 msgstr "Nicht genügend Arbeitsspeicher zum Starten des Rechners."
 
-#: src/calculator_engine.cpp:62
+#: src/calculator_engine.cpp:101
 msgid "Unable to load calculator definitions."
 msgstr "Die Rechnerdefinitionen können nicht geladen werden."
 
-#: src/calculator_engine.cpp:75 src/calculator_engine.cpp:101
-#: src/calculator_engine.cpp:140
+#: src/calculator_engine.cpp:114 src/calculator_engine.cpp:140
+#: src/calculator_engine.cpp:180
 msgid "The calculator is not initialized."
 msgstr "Der Rechner wurde nicht initialisiert."
 
-#: src/calculator_engine.cpp:79 src/calculator_ui.cpp:234
+#: src/calculator_engine.cpp:118 src/calculator_ui.cpp:234
 msgid "Enter an expression first."
 msgstr "Gib zuerst einen Ausdruck ein."
 
-#: src/calculator_engine.cpp:91
+#: src/calculator_engine.cpp:130
 msgid "No result was produced."
 msgstr "Es wurde kein Ergebnis berechnet."
 
-#: src/calculator_engine.cpp:105
+#: src/calculator_engine.cpp:144
 msgid "Enter a valid real number."
 msgstr "Gib eine gültige reelle Zahl ein."
 
-#: src/calculator_engine.cpp:122 src/calculator_engine.cpp:128
+#: src/calculator_engine.cpp:155
+msgid "Unable to evaluate the number."
+msgstr "Die Zahl kann nicht ausgewertet werden."
+
+#: src/calculator_engine.cpp:161 src/calculator_engine.cpp:167
 msgid "Enter a finite real number."
 msgstr "Gib eine endliche reelle Zahl ein."
 
-#: src/calculator_engine.cpp:147
+#: src/calculator_engine.cpp:187
 msgid "Enter a valid function and x range."
 msgstr "Gib eine gültige Funktion und einen gültigen x-Bereich ein."
 
-#: src/calculator_engine.cpp:159
-msgid "The function must use the variable x."
-msgstr "Die Funktion muss die Variable x verwenden."
-
-#: src/calculator_engine.cpp:181 src/calculator_engine.cpp:200
+#: src/calculator_engine.cpp:198 src/calculator_engine.cpp:207
+#: src/calculator_engine.cpp:219 src/calculator_engine.cpp:245
+#: src/calculator_engine.cpp:263
 msgid "Function plotting exceeded its time limit."
 msgstr "Das Zeichnen der Funktion hat das Zeitlimit überschritten."
 
-#: src/calculator_engine.cpp:219 src/calculator_graph_view.cpp:488
+#: src/calculator_engine.cpp:225
+msgid "The function must use the variable x."
+msgstr "Die Funktion muss die Variable x verwenden."
+
+#: src/calculator_engine.cpp:233
+msgid "Not enough memory to sample the function."
+msgstr "Nicht genügend Arbeitsspeicher zum Berechnen der Funktionswerte."
+
+#: src/calculator_engine.cpp:289 src/calculator_graph_view.cpp:659
 msgid "The function has no real values in this x range."
 msgstr "Die Funktion hat in diesem x-Bereich keine reellen Werte."
 
-#: src/calculator_graph_view.cpp:203
+#: src/calculator_graph_view.cpp:286
+msgid "Unable to resolve fonts for the graph view."
+msgstr "Die Schriftarten für die Graphansicht können nicht ermittelt werden."
+
+#: src/calculator_graph_view.cpp:304
 msgid "Unable to prepare graph labels."
 msgstr "Die Beschriftungen des Graphen können nicht vorbereitet werden."
 
-#: src/calculator_graph_view.cpp:223 src/calculator_graph_view.cpp:799
-#: src/calculator_graph_view.cpp:871
+#: src/calculator_graph_view.cpp:325
+msgid "Unable to add a function."
+msgstr "Eine Funktion kann nicht hinzugefügt werden."
+
+#: src/calculator_graph_view.cpp:328
+msgid "Function added. Enter it and choose Plot."
+msgstr "Funktion hinzugefügt. Geben Sie sie ein und wählen Sie „Zeichnen“."
+
+#: src/calculator_graph_view.cpp:343 src/calculator_graph_view.cpp:1213
+#: src/calculator_graph_view.cpp:1292
 msgid "Graph zoomed in."
 msgstr "Graph vergrößert."
 
-#: src/calculator_graph_view.cpp:231 src/calculator_graph_view.cpp:802
-#: src/calculator_graph_view.cpp:872
+#: src/calculator_graph_view.cpp:351 src/calculator_graph_view.cpp:1219
+#: src/calculator_graph_view.cpp:1293
 msgid "Graph zoomed out."
 msgstr "Graph verkleinert."
 
-#: src/calculator_graph_view.cpp:242
+#: src/calculator_graph_view.cpp:364
 msgid "Graph view reset."
 msgstr "Graphansicht zurückgesetzt."
 
-#: src/calculator_graph_view.cpp:271
-msgid "Function"
-msgstr "Funktion"
+#: src/calculator_graph_view.cpp:372 src/calculator_graph_view.cpp:468
+#: src/calculator_graph_view.cpp:551
+msgid "Unable to assemble the graph view."
+msgstr "Die Graphansicht kann nicht zusammengesetzt werden."
 
-#: src/calculator_graph_view.cpp:273
-msgid "Enter a function of x, such as x^2 or sin(x)."
-msgstr "Gib eine Funktion von x ein, zum Beispiel x^2 oder sin(x)."
+#: src/calculator_graph_view.cpp:388
+msgid "Functions"
+msgstr "Funktionen"
 
-#: src/calculator_graph_view.cpp:274
-msgid "For example: x^2"
-msgstr "Zum Beispiel: x^2"
+#: src/calculator_graph_view.cpp:392
+msgid "Add function"
+msgstr "Funktion hinzufügen"
 
-#: src/calculator_graph_view.cpp:275
-msgid "X minimum"
-msgstr "X-Minimum"
-
-#: src/calculator_graph_view.cpp:276
-msgid "X maximum"
-msgstr "X-Maximum"
-
-#: src/calculator_graph_view.cpp:279
-msgid "Auto"
-msgstr "Automatisch"
-
-#: src/calculator_graph_view.cpp:281
-msgid "Leave both blank to fit the y range automatically."
-msgstr "Lass beide Felder leer, um den y-Bereich automatisch anzupassen."
-
-#: src/calculator_graph_view.cpp:307
+#: src/calculator_graph_view.cpp:396
 msgid "Plot"
 msgstr "Zeichnen"
 
-#: src/calculator_graph_view.cpp:308
+#: src/calculator_graph_view.cpp:397
 msgid "Zoom in"
 msgstr "Vergrößern"
 
-#: src/calculator_graph_view.cpp:309
+#: src/calculator_graph_view.cpp:398
 msgid "Zoom out"
 msgstr "Verkleinern"
 
-#: src/calculator_graph_view.cpp:310
+#: src/calculator_graph_view.cpp:399
 msgid "Reset graph view"
 msgstr "Graphansicht zurücksetzen"
 
-#: src/calculator_graph_view.cpp:320
+#: src/calculator_graph_view.cpp:409
 msgid "Reset"
 msgstr "Zurücksetzen"
 
-#: src/calculator_graph_view.cpp:330 src/calculator_graph_view.cpp:331
-#: src/calculator_graph_view.cpp:631
+#: src/calculator_graph_view.cpp:419 src/calculator_graph_view.cpp:420
+#: src/calculator_graph_view.cpp:992
 msgid "Enter a function and choose Plot."
 msgstr "Gib eine Funktion ein und wähle „Zeichnen“."
 
-#: src/calculator_graph_view.cpp:334
+#: src/calculator_graph_view.cpp:423
 msgid "Function plot"
 msgstr "Funktionsgraph"
 
-#: src/calculator_graph_view.cpp:336
+#: src/calculator_graph_view.cpp:425
 msgid ""
 "A graph of y as a function of x. Use left and right arrows to inspect "
-"samples, Shift with the arrow keys to pan, plus or minus to zoom both "
-"axes, Alt with plus or minus to zoom x, and Alt+Shift with plus or "
-"minus to zoom y."
+"samples, Shift with the arrow keys to pan, plus or minus to zoom both axes, "
+"Alt with plus or minus to zoom x, and Alt+Shift with plus or minus to zoom y."
 msgstr ""
 "Graph von y als Funktion von x. Mit den Pfeiltasten links und rechts kannst "
 "du die Messpunkte durchgehen. Mit Umschalt und den Pfeiltasten verschiebst "
 "du den Graphen. Mit Plus oder Minus zoomst du beide Achsen. Mit Alt und Plus "
-"oder Minus zoomst du die x-Achse, mit Alt+Umschalt und Plus oder Minus die "
-"y-Achse."
+"oder Minus zoomst du die x-Achse, mit Alt+Umschalt und Plus oder Minus die y-"
+"Achse."
 
-#: src/calculator_graph_view.cpp:437
-msgid "Enter a valid x range."
-msgstr "Gib einen gültigen x-Bereich ein."
+#: src/calculator_graph_view.cpp:481 src/calculator_graph_view.cpp:494
+msgid "A graph can show up to six functions."
+msgstr "Der Graph kann bis zu sechs Funktionen anzeigen."
 
-#: src/calculator_graph_view.cpp:441
-msgid "X minimum must be less than X maximum."
-msgstr "Das X-Minimum muss kleiner als das X-Maximum sein."
-
-#: src/calculator_graph_view.cpp:449
-msgid "Enter both y limits or leave both blank for automatic fitting."
-msgstr ""
-"Gib beide y-Grenzen ein oder lass beide leer, um sie automatisch anzupassen."
-
-#: src/calculator_graph_view.cpp:899
+#: src/calculator_graph_view.cpp:502
 #, c-format
-msgid "Selected point: x = %s, y = %s"
-msgstr "Ausgewählter Punkt: x = %s, y = %s"
+msgid "Function %u"
+msgstr "Funktion %u"
+
+#: src/calculator_graph_view.cpp:507
+#, c-format
+msgid "Remove function %u"
+msgstr "Funktion %u entfernen"
+
+#: src/calculator_graph_view.cpp:509
+msgid "Enter a function of x, such as x^2 or sin(x)."
+msgstr "Gib eine Funktion von x ein, zum Beispiel x^2 oder sin(x)."
+
+#: src/calculator_graph_view.cpp:510
+msgid "For example: x^2"
+msgstr "Zum Beispiel: x^2"
+
+#: src/calculator_graph_view.cpp:595
+msgid "Function removed."
+msgstr "Funktion entfernt."
+
+#: src/calculator_graph_view.cpp:610 src/calculator_graph_view.cpp:806
+msgid "Unable to plot this function."
+msgstr "Diese Funktion kann nicht gezeichnet werden."
+
+#: src/calculator_graph_view.cpp:624
+msgid "Graph updated."
+msgstr "Graph aktualisiert."
+
+#: src/calculator_graph_view.cpp:705
+#, c-format
+msgid "Function %u: %s"
+msgstr "Funktion %u: %s"
+
+#: src/calculator_graph_view.cpp:719
+msgid "Enter at least one function and choose Plot."
+msgstr "Geben Sie mindestens eine Funktion ein und wählen Sie „Zeichnen“."
+
+#: src/calculator_graph_view.cpp:1332
+#, c-format
+msgid "Selected point: x = %s, y = %s (function %u)"
+msgstr "Ausgewählter Punkt: x = %s, y = %s (Funktion %u)"
 
 #: src/calculator_ui.cpp:69
 msgid "Unable to load the default Material theme."
@@ -262,6 +298,24 @@ msgstr "Speicher"
 #: src/calculator_ui.cpp:373 src/calculator_ui_layout.cpp:458
 msgid "Memory is empty"
 msgstr "Der Speicher ist leer"
+
+#: src/calculator_history_view.cpp:34
+msgid "No calculations yet."
+msgstr "Noch keine Berechnungen."
+
+#: src/calculator_history_view.cpp:38
+msgid "Expression"
+msgstr "Ausdruck"
+
+#: src/calculator_history_view.cpp:39 src/calculator_ui_layout.cpp:235
+msgid "Result"
+msgstr "Ergebnis"
+
+#: src/calculator_history_view.cpp:64 src/calculator_history_view.cpp:83
+#: src/calculator_ui_layout.cpp:192 src/calculator_ui_layout.cpp:205
+#: src/calculator_ui_layout.cpp:263
+msgid "Unable to assemble the calculator interface."
+msgstr "Die Rechneroberfläche kann nicht zusammengesetzt werden."
 
 #: src/calculator_ui_layout.cpp:43
 msgid "Clear expression"
@@ -395,18 +449,9 @@ msgstr "Ergebnis vom Speicher subtrahieren"
 msgid "Store result in memory"
 msgstr "Ergebnis im Speicher ablegen"
 
-#: src/calculator_ui_layout.cpp:192 src/calculator_ui_layout.cpp:205
-#: src/calculator_ui_layout.cpp:263
-msgid "Unable to assemble the calculator interface."
-msgstr "Die Rechneroberfläche kann nicht zusammengesetzt werden."
-
 #: src/calculator_ui_layout.cpp:234
 msgid "Calculation expression"
 msgstr "Berechnungsausdruck"
-
-#: src/calculator_ui_layout.cpp:235
-msgid "Result"
-msgstr "Ergebnis"
 
 #: src/calculator_ui_layout.cpp:390
 msgid "History"
@@ -441,17 +486,41 @@ msgstr "Die Rechneroberfläche kann nicht als Fensterinhalt festgelegt werden."
 msgid "Hide scientific functions"
 msgstr "Wissenschaftliche Funktionen ausblenden"
 
+#~ msgid "Function"
+#~ msgstr "Funktion"
+
+#~ msgid "X minimum"
+#~ msgstr "X-Minimum"
+
+#~ msgid "X maximum"
+#~ msgstr "X-Maximum"
+
+#~ msgid "Auto"
+#~ msgstr "Automatisch"
+
+#~ msgid "Leave both blank to fit the y range automatically."
+#~ msgstr "Lass beide Felder leer, um den y-Bereich automatisch anzupassen."
+
+#~ msgid "Enter a valid x range."
+#~ msgstr "Gib einen gültigen x-Bereich ein."
+
+#~ msgid "X minimum must be less than X maximum."
+#~ msgstr "Das X-Minimum muss kleiner als das X-Maximum sein."
+
+#~ msgid "Enter both y limits or leave both blank for automatic fitting."
+#~ msgstr ""
+#~ "Gib beide y-Grenzen ein oder lass beide leer, um sie automatisch "
+#~ "anzupassen."
+
+#, c-format
+#~ msgid "Selected point: x = %s, y = %s"
+#~ msgstr "Ausgewählter Punkt: x = %s, y = %s"
+
 #~ msgid "Switch to the calculator view"
 #~ msgstr "Zur Rechneransicht wechseln"
 
 #~ msgid "Switch to the history view"
 #~ msgstr "Zur Verlaufsansicht wechseln"
-
-#~ msgid "Expression"
-#~ msgstr "Ausdruck"
-
-#~ msgid "No calculations yet."
-#~ msgstr "Noch keine Berechnungen."
 
 #~ msgid "Basic keypad"
 #~ msgstr "Zahlen und Grundrechenarten"
@@ -484,51 +553,3 @@ msgstr "Wissenschaftliche Funktionen ausblenden"
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr ""
 #~ "Dieser Ausdruck konnte nicht berechnet werden. Prüfe die Schreibweise."
-
-#: src/calculator_graph_view.cpp:326
-msgid "Unable to add a function."
-msgstr "Eine Funktion kann nicht hinzugefügt werden."
-
-#: src/calculator_graph_view.cpp:329
-msgid "Function added. Enter it and choose Plot."
-msgstr "Funktion hinzugefügt. Geben Sie sie ein und wählen Sie „Zeichnen“."
-
-#: src/calculator_graph_view.cpp:389
-msgid "Functions"
-msgstr "Funktionen"
-
-#: src/calculator_graph_view.cpp:393
-msgid "Add function"
-msgstr "Funktion hinzufügen"
-
-#: src/calculator_graph_view.cpp:482
-msgid "A graph can show up to six functions."
-msgstr "Der Graph kann bis zu sechs Funktionen anzeigen."
-
-#: src/calculator_graph_view.cpp:489
-#, c-format
-msgid "Function %u"
-msgstr "Funktion %u"
-
-#: src/calculator_graph_view.cpp:494
-#, c-format
-msgid "Remove function %u"
-msgstr "Funktion %u entfernen"
-
-#: src/calculator_graph_view.cpp:579
-msgid "Function removed."
-msgstr "Funktion entfernt."
-
-#: src/calculator_graph_view.cpp:687
-#, c-format
-msgid "Function %u: %s"
-msgstr "Funktion %u: %s"
-
-#: src/calculator_graph_view.cpp:701
-msgid "Enter at least one function and choose Plot."
-msgstr "Geben Sie mindestens eine Funktion ein und wählen Sie „Zeichnen“."
-
-#: src/calculator_graph_view.cpp:1306
-#, c-format
-msgid "Selected point: x = %s, y = %s (function %u)"
-msgstr "Ausgewählter Punkt: x = %s, y = %s (Funktion %u)"

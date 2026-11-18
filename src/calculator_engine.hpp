@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <chrono>
 #include <string>
 #include <vector>
 
@@ -9,6 +10,8 @@ namespace plainroot::calculator {
 class CalculatorEngine final {
  public:
   enum class AngleUnit { radians, degrees };
+
+  static constexpr std::chrono::milliseconds kGraphEvaluationBudget{350};
 
   struct FunctionSample {
     double x = 0.0;
@@ -34,7 +37,8 @@ class CalculatorEngine final {
                        double x_max, std::size_t sample_count,
                        std::vector<FunctionSample>* samples,
                        std::string* error,
-                       AngleUnit angle_unit = AngleUnit::degrees);
+                       AngleUnit angle_unit = AngleUnit::degrees,
+                       std::chrono::steady_clock::time_point deadline = {});
 
  private:
   class State;

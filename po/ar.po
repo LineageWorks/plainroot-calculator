@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-calculator 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-08 13:52+0200\n"
+"POT-Creation-Date: 2026-11-18 19:21+0200\n"
 "PO-Revision-Date: 2026-10-18 20:00+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Arabic\n"
@@ -34,154 +34,191 @@ msgstr "تعذّر إعداد اختصارات لوحة مفاتيح الآلة 
 msgid "Unable to create the calculator interface."
 msgstr "تعذّر إنشاء واجهة الآلة الحاسبة."
 
-#: src/calculator_engine.cpp:55
+#: src/calculator_engine.cpp:94
 msgid "Not enough memory to initialize the calculator."
 msgstr "لا توجد ذاكرة كافية لتهيئة الآلة الحاسبة."
 
-#: src/calculator_engine.cpp:62
+#: src/calculator_engine.cpp:101
 msgid "Unable to load calculator definitions."
 msgstr "تعذّر تحميل تعريفات الآلة الحاسبة."
 
-#: src/calculator_engine.cpp:75 src/calculator_engine.cpp:101
-#: src/calculator_engine.cpp:140
+#: src/calculator_engine.cpp:114 src/calculator_engine.cpp:140
+#: src/calculator_engine.cpp:180
 msgid "The calculator is not initialized."
 msgstr "لم تتم تهيئة الآلة الحاسبة."
 
-#: src/calculator_engine.cpp:79 src/calculator_ui.cpp:234
+#: src/calculator_engine.cpp:118 src/calculator_ui.cpp:234
 msgid "Enter an expression first."
 msgstr "أدخل تعبيرًا أولًا."
 
-#: src/calculator_engine.cpp:91
+#: src/calculator_engine.cpp:130
 msgid "No result was produced."
 msgstr "لم يتم إنتاج نتيجة."
 
-#: src/calculator_engine.cpp:105
+#: src/calculator_engine.cpp:144
 msgid "Enter a valid real number."
 msgstr "أدخل عددًا حقيقيًا صالحًا."
 
-#: src/calculator_engine.cpp:122 src/calculator_engine.cpp:128
+#: src/calculator_engine.cpp:155
+msgid "Unable to evaluate the number."
+msgstr "تعذّر تقييم العدد."
+
+#: src/calculator_engine.cpp:161 src/calculator_engine.cpp:167
 msgid "Enter a finite real number."
 msgstr "أدخل عددًا حقيقيًا محدودًا."
 
-#: src/calculator_engine.cpp:147
+#: src/calculator_engine.cpp:187
 msgid "Enter a valid function and x range."
 msgstr "أدخل دالة صالحة ونطاقًا صالحًا لـ x."
 
-#: src/calculator_engine.cpp:159
-msgid "The function must use the variable x."
-msgstr "يجب أن تستخدم الدالة المتغير x."
-
-#: src/calculator_engine.cpp:181 src/calculator_engine.cpp:200
+#: src/calculator_engine.cpp:198 src/calculator_engine.cpp:207
+#: src/calculator_engine.cpp:219 src/calculator_engine.cpp:245
+#: src/calculator_engine.cpp:263
 msgid "Function plotting exceeded its time limit."
 msgstr "تجاوز رسم الدالة الحد الزمني المسموح."
 
-#: src/calculator_engine.cpp:219 src/calculator_graph_view.cpp:488
+#: src/calculator_engine.cpp:225
+msgid "The function must use the variable x."
+msgstr "يجب أن تستخدم الدالة المتغير x."
+
+#: src/calculator_engine.cpp:233
+msgid "Not enough memory to sample the function."
+msgstr "لا توجد ذاكرة كافية لحساب قيم الدالة."
+
+#: src/calculator_engine.cpp:289 src/calculator_graph_view.cpp:659
 msgid "The function has no real values in this x range."
 msgstr "لا تملك الدالة قيمًا حقيقية في نطاق x هذا."
 
-#: src/calculator_graph_view.cpp:203
+#: src/calculator_graph_view.cpp:286
+msgid "Unable to resolve fonts for the graph view."
+msgstr "تعذّر تحديد الخطوط لعرض الرسم البياني."
+
+#: src/calculator_graph_view.cpp:304
 msgid "Unable to prepare graph labels."
 msgstr "تعذّر إعداد تسميات الرسم البياني."
 
-#: src/calculator_graph_view.cpp:223 src/calculator_graph_view.cpp:799
-#: src/calculator_graph_view.cpp:871
+#: src/calculator_graph_view.cpp:325
+msgid "Unable to add a function."
+msgstr "تعذّرت إضافة دالة."
+
+#: src/calculator_graph_view.cpp:328
+msgid "Function added. Enter it and choose Plot."
+msgstr "أُضيفت الدالة. أدخلها ثم اختر «ارسم»."
+
+#: src/calculator_graph_view.cpp:343 src/calculator_graph_view.cpp:1213
+#: src/calculator_graph_view.cpp:1292
 msgid "Graph zoomed in."
 msgstr "تم تكبير الرسم البياني."
 
-#: src/calculator_graph_view.cpp:231 src/calculator_graph_view.cpp:802
-#: src/calculator_graph_view.cpp:872
+#: src/calculator_graph_view.cpp:351 src/calculator_graph_view.cpp:1219
+#: src/calculator_graph_view.cpp:1293
 msgid "Graph zoomed out."
 msgstr "تم تصغير الرسم البياني."
 
-#: src/calculator_graph_view.cpp:242
+#: src/calculator_graph_view.cpp:364
 msgid "Graph view reset."
 msgstr "تمت إعادة ضبط عرض الرسم البياني."
 
-#: src/calculator_graph_view.cpp:271
-msgid "Function"
-msgstr "الدالة"
+#: src/calculator_graph_view.cpp:372 src/calculator_graph_view.cpp:468
+#: src/calculator_graph_view.cpp:551
+msgid "Unable to assemble the graph view."
+msgstr "تعذّر إنشاء عرض الرسم البياني."
 
-#: src/calculator_graph_view.cpp:273
-msgid "Enter a function of x, such as x^2 or sin(x)."
-msgstr "أدخل دالة في x، مثل x^2 أو sin(x)."
+#: src/calculator_graph_view.cpp:388
+msgid "Functions"
+msgstr "الدوال"
 
-#: src/calculator_graph_view.cpp:274
-msgid "For example: x^2"
-msgstr "مثال: x^2"
+#: src/calculator_graph_view.cpp:392
+msgid "Add function"
+msgstr "إضافة دالة"
 
-#: src/calculator_graph_view.cpp:275
-msgid "X minimum"
-msgstr "الحد الأدنى لـ X"
-
-#: src/calculator_graph_view.cpp:276
-msgid "X maximum"
-msgstr "الحد الأقصى لـ X"
-
-#: src/calculator_graph_view.cpp:279
-msgid "Auto"
-msgstr "تلقائي"
-
-#: src/calculator_graph_view.cpp:281
-msgid "Leave both blank to fit the y range automatically."
-msgstr "اترك الحقلين فارغين لضبط نطاق y تلقائيًا."
-
-#: src/calculator_graph_view.cpp:307
+#: src/calculator_graph_view.cpp:396
 msgid "Plot"
 msgstr "ارسم"
 
-#: src/calculator_graph_view.cpp:308
+#: src/calculator_graph_view.cpp:397
 msgid "Zoom in"
 msgstr "تكبير"
 
-#: src/calculator_graph_view.cpp:309
+#: src/calculator_graph_view.cpp:398
 msgid "Zoom out"
 msgstr "تصغير"
 
-#: src/calculator_graph_view.cpp:310
+#: src/calculator_graph_view.cpp:399
 msgid "Reset graph view"
 msgstr "إعادة ضبط الرسم البياني"
 
-#: src/calculator_graph_view.cpp:320
+#: src/calculator_graph_view.cpp:409
 msgid "Reset"
 msgstr "إعادة الضبط"
 
-#: src/calculator_graph_view.cpp:330 src/calculator_graph_view.cpp:331
-#: src/calculator_graph_view.cpp:631
+#: src/calculator_graph_view.cpp:419 src/calculator_graph_view.cpp:420
+#: src/calculator_graph_view.cpp:992
 msgid "Enter a function and choose Plot."
 msgstr "أدخل دالة ثم اختر «ارسم»."
 
-#: src/calculator_graph_view.cpp:334
+#: src/calculator_graph_view.cpp:423
 msgid "Function plot"
 msgstr "رسم الدالة"
 
-#: src/calculator_graph_view.cpp:336
+#: src/calculator_graph_view.cpp:425
 msgid ""
 "A graph of y as a function of x. Use left and right arrows to inspect "
-"samples, Shift with the arrow keys to pan, plus or minus to zoom both "
-"axes, Alt with plus or minus to zoom x, and Alt+Shift with plus or "
-"minus to zoom y."
+"samples, Shift with the arrow keys to pan, plus or minus to zoom both axes, "
+"Alt with plus or minus to zoom x, and Alt+Shift with plus or minus to zoom y."
 msgstr ""
 "رسم يوضح y بدلالة x. استخدم السهمين الأيمن والأيسر للتنقل بين النقاط. استخدم "
 "Shift مع الأسهم لتحريك الرسم. يغيّر الجمع والطرح التكبير على المحورين معًا. "
-"يغيّر Alt مع الجمع أو الطرح التكبير على محور x، ويغيّر Alt+Shift مع الجمع "
-"أو الطرح التكبير على محور y."
+"يغيّر Alt مع الجمع أو الطرح التكبير على محور x، ويغيّر Alt+Shift مع الجمع أو "
+"الطرح التكبير على محور y."
 
-#: src/calculator_graph_view.cpp:437
-msgid "Enter a valid x range."
-msgstr "أدخل نطاقًا صالحًا لـ x."
+#: src/calculator_graph_view.cpp:481 src/calculator_graph_view.cpp:494
+msgid "A graph can show up to six functions."
+msgstr "يمكن عرض ما يصل إلى ست دوال في الرسم البياني."
 
-#: src/calculator_graph_view.cpp:441
-msgid "X minimum must be less than X maximum."
-msgstr "يجب أن يكون الحد الأدنى لـ X أقل من الحد الأقصى."
-
-#: src/calculator_graph_view.cpp:449
-msgid "Enter both y limits or leave both blank for automatic fitting."
-msgstr "أدخل حدي y أو اتركهما فارغين للضبط التلقائي."
-
-#: src/calculator_graph_view.cpp:899
+#: src/calculator_graph_view.cpp:502
 #, c-format
-msgid "Selected point: x = %s, y = %s"
-msgstr "النقطة المحددة: x = %s، y = %s"
+msgid "Function %u"
+msgstr "الدالة %u"
+
+#: src/calculator_graph_view.cpp:507
+#, c-format
+msgid "Remove function %u"
+msgstr "إزالة الدالة %u"
+
+#: src/calculator_graph_view.cpp:509
+msgid "Enter a function of x, such as x^2 or sin(x)."
+msgstr "أدخل دالة في x، مثل x^2 أو sin(x)."
+
+#: src/calculator_graph_view.cpp:510
+msgid "For example: x^2"
+msgstr "مثال: x^2"
+
+#: src/calculator_graph_view.cpp:595
+msgid "Function removed."
+msgstr "أُزيلت الدالة."
+
+#: src/calculator_graph_view.cpp:610 src/calculator_graph_view.cpp:806
+msgid "Unable to plot this function."
+msgstr "تعذّر رسم هذه الدالة."
+
+#: src/calculator_graph_view.cpp:624
+msgid "Graph updated."
+msgstr "تم تحديث الرسم البياني."
+
+#: src/calculator_graph_view.cpp:705
+#, c-format
+msgid "Function %u: %s"
+msgstr "الدالة %u: %s"
+
+#: src/calculator_graph_view.cpp:719
+msgid "Enter at least one function and choose Plot."
+msgstr "أدخل دالة واحدة على الأقل ثم اختر «ارسم»."
+
+#: src/calculator_graph_view.cpp:1332
+#, c-format
+msgid "Selected point: x = %s, y = %s (function %u)"
+msgstr "النقطة المحددة: x = %s، y = %s (الدالة %u)"
 
 #: src/calculator_ui.cpp:69
 msgid "Unable to load the default Material theme."
@@ -261,6 +298,24 @@ msgstr "الذاكرة"
 #: src/calculator_ui.cpp:373 src/calculator_ui_layout.cpp:458
 msgid "Memory is empty"
 msgstr "الذاكرة فارغة"
+
+#: src/calculator_history_view.cpp:34
+msgid "No calculations yet."
+msgstr "لا توجد حسابات بعد."
+
+#: src/calculator_history_view.cpp:38
+msgid "Expression"
+msgstr "التعبير"
+
+#: src/calculator_history_view.cpp:39 src/calculator_ui_layout.cpp:235
+msgid "Result"
+msgstr "النتيجة"
+
+#: src/calculator_history_view.cpp:64 src/calculator_history_view.cpp:83
+#: src/calculator_ui_layout.cpp:192 src/calculator_ui_layout.cpp:205
+#: src/calculator_ui_layout.cpp:263
+msgid "Unable to assemble the calculator interface."
+msgstr "تعذّر تركيب واجهة الآلة الحاسبة."
 
 #: src/calculator_ui_layout.cpp:43
 msgid "Clear expression"
@@ -394,18 +449,9 @@ msgstr "طرح النتيجة من الذاكرة"
 msgid "Store result in memory"
 msgstr "حفظ النتيجة في الذاكرة"
 
-#: src/calculator_ui_layout.cpp:192 src/calculator_ui_layout.cpp:205
-#: src/calculator_ui_layout.cpp:263
-msgid "Unable to assemble the calculator interface."
-msgstr "تعذّر تركيب واجهة الآلة الحاسبة."
-
 #: src/calculator_ui_layout.cpp:234
 msgid "Calculation expression"
 msgstr "التعبير الحسابي"
-
-#: src/calculator_ui_layout.cpp:235
-msgid "Result"
-msgstr "النتيجة"
 
 #: src/calculator_ui_layout.cpp:390
 msgid "History"
@@ -440,17 +486,39 @@ msgstr "تعذّر تعيين واجهة الآلة الحاسبة محتوىً 
 msgid "Hide scientific functions"
 msgstr "إخفاء الدوال العلمية"
 
+#~ msgid "Function"
+#~ msgstr "الدالة"
+
+#~ msgid "X minimum"
+#~ msgstr "الحد الأدنى لـ X"
+
+#~ msgid "X maximum"
+#~ msgstr "الحد الأقصى لـ X"
+
+#~ msgid "Auto"
+#~ msgstr "تلقائي"
+
+#~ msgid "Leave both blank to fit the y range automatically."
+#~ msgstr "اترك الحقلين فارغين لضبط نطاق y تلقائيًا."
+
+#~ msgid "Enter a valid x range."
+#~ msgstr "أدخل نطاقًا صالحًا لـ x."
+
+#~ msgid "X minimum must be less than X maximum."
+#~ msgstr "يجب أن يكون الحد الأدنى لـ X أقل من الحد الأقصى."
+
+#~ msgid "Enter both y limits or leave both blank for automatic fitting."
+#~ msgstr "أدخل حدي y أو اتركهما فارغين للضبط التلقائي."
+
+#, c-format
+#~ msgid "Selected point: x = %s, y = %s"
+#~ msgstr "النقطة المحددة: x = %s، y = %s"
+
 #~ msgid "Switch to the calculator view"
 #~ msgstr "التبديل إلى عرض الآلة الحاسبة"
 
 #~ msgid "Switch to the history view"
 #~ msgstr "التبديل إلى عرض السجل"
-
-#~ msgid "Expression"
-#~ msgstr "التعبير"
-
-#~ msgid "No calculations yet."
-#~ msgstr "لا توجد حسابات بعد."
 
 #~ msgid "Basic keypad"
 #~ msgstr "لوحة الأرقام الأساسية"
@@ -480,51 +548,3 @@ msgstr "إخفاء الدوال العلمية"
 
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr "تعذّر حساب هذا التعبير. تحقّق من صياغته."
-
-#: src/calculator_graph_view.cpp:326
-msgid "Unable to add a function."
-msgstr "تعذّرت إضافة دالة."
-
-#: src/calculator_graph_view.cpp:329
-msgid "Function added. Enter it and choose Plot."
-msgstr "أُضيفت الدالة. أدخلها ثم اختر «ارسم»."
-
-#: src/calculator_graph_view.cpp:389
-msgid "Functions"
-msgstr "الدوال"
-
-#: src/calculator_graph_view.cpp:393
-msgid "Add function"
-msgstr "إضافة دالة"
-
-#: src/calculator_graph_view.cpp:482
-msgid "A graph can show up to six functions."
-msgstr "يمكن عرض ما يصل إلى ست دوال في الرسم البياني."
-
-#: src/calculator_graph_view.cpp:489
-#, c-format
-msgid "Function %u"
-msgstr "الدالة %u"
-
-#: src/calculator_graph_view.cpp:494
-#, c-format
-msgid "Remove function %u"
-msgstr "إزالة الدالة %u"
-
-#: src/calculator_graph_view.cpp:579
-msgid "Function removed."
-msgstr "أُزيلت الدالة."
-
-#: src/calculator_graph_view.cpp:687
-#, c-format
-msgid "Function %u: %s"
-msgstr "الدالة %u: %s"
-
-#: src/calculator_graph_view.cpp:701
-msgid "Enter at least one function and choose Plot."
-msgstr "أدخل دالة واحدة على الأقل ثم اختر «ارسم»."
-
-#: src/calculator_graph_view.cpp:1306
-#, c-format
-msgid "Selected point: x = %s, y = %s (function %u)"
-msgstr "النقطة المحددة: x = %s، y = %s (الدالة %u)"

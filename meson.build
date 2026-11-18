@@ -44,7 +44,7 @@ calculator_graph_tests = executable(
   include_directories: include_directories('src'),
   dependencies: [i18n_dep, qalculate_dep],
 )
-test('calculator bounded function sampling', calculator_graph_tests,
+test('calculator bounded function sampling and deadlines', calculator_graph_tests,
      timeout: 15)
 
 calculator_graph_view_tests = executable(
@@ -55,7 +55,7 @@ calculator_graph_view_tests = executable(
   dependencies: [toolkit_dep, ui_dep, core_dep, i18n_dep, qalculate_dep,
                  graph_dep, render_dep],
 )
-test('calculator graph view responsive layout, RTL, keyboard, and pointer inspection',
+test('calculator graph view responsive layout, RTL, multi-function plotting, keyboard, and pointer inspection',
      calculator_graph_view_tests, timeout: 15)
 
 install_data(
