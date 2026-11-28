@@ -43,6 +43,7 @@ calculator_graph_tests = executable(
   ['tests/graph_engine_test.cpp', 'src/calculator_engine.cpp'],
   include_directories: include_directories('src'),
   dependencies: [i18n_dep, qalculate_dep],
+  build_by_default: get_option('build_tests'),
 )
 test('calculator bounded function sampling and deadlines', calculator_graph_tests,
      timeout: 15)
@@ -54,6 +55,7 @@ calculator_graph_view_tests = executable(
   include_directories: include_directories('src'),
   dependencies: [toolkit_dep, ui_dep, core_dep, i18n_dep, qalculate_dep,
                  graph_dep, render_dep],
+  build_by_default: get_option('build_tests'),
 )
 test('calculator graph view responsive layout, RTL, multi-function plotting, keyboard, and pointer inspection',
      calculator_graph_view_tests, timeout: 15)
