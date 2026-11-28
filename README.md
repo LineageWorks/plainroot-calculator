@@ -37,7 +37,8 @@ pans, plus/minus and the zoom buttons change scale, and Reset restores the
 initial range. Drag to pan with the pointer, click near a segment to select its
 nearest sample, or use the scroll wheel to zoom.
 
-From the `plainroot-desktop` workspace root, run the Calculator tests with:
+From the `plainroot-desktop-consumers` workspace root, run the Calculator tests
+with:
 
 ```sh
 meson test -C build/plainroot-calculator --print-errorlogs
@@ -52,7 +53,7 @@ resizing, pointer placement, and visual legibility.
 
 ## Build and run
 
-From `plainroot-desktop`, use its locale selector:
+From `plainroot-desktop-consumers`, use the Consumers locale selector:
 
 ```sh
 just build-calculator
@@ -60,8 +61,8 @@ just --set locale en run-calculator
 ```
 
 Supported locale values are `system`, `en`, `de`, `ru`, `ar`, and `he`.
-The consumer build uses the uninstalled Plainroot libraries from the adjacent
-`plainroot-desktop/build` workspace and the system `libqalculate` development
+The consumer build uses the uninstalled Plainroot libraries from the sibling
+`plainroot-api/build` workspace and the system `libqalculate` development
 package.
 
 You can also invoke the consumer scripts directly:
