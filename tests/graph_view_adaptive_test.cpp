@@ -455,7 +455,7 @@ bool test_language(const char* language, bool rtl) {
     bool found_curve_segment = false;
     const auto command_count =
         plainroot_render_command_list_v2_count(commands);
-    std::vector<std::array<float, 3>> curve_colors;
+    const auto series_count = rendered_series_color_count(commands);
     for (std::size_t index = 0; index < command_count; ++index) {
       plainroot_render_command_v2 command{};
       command.struct_size = sizeof(command);
@@ -470,12 +470,6 @@ bool test_language(const char* language, bool rtl) {
           static_cast<std::uint32_t>(path[7]) !=
               PLAINROOT_RENDER_PATH_LINE_TO)
         continue;
-      const std::array<float, 3> color = {command.base.color[0],
-                                           command.base.color[1],
-                                           command.base.color[2]};
-      if (std::find(curve_colors.begin(), curve_colors.end(), color) ==
-          curve_colors.end())
-        curve_colors.push_back(color);
       pointer_target.x = command.base.x + (path[1] + path[8]) * 0.5;
       pointer_target.y = command.base.y + (path[2] + path[9]) * 0.5;
       found_curve_segment = true;
@@ -491,8 +485,8 @@ bool test_language(const char* language, bool rtl) {
     if (!expect(found_curve_segment,
                 "finds a rendered function segment for pointer hit testing"))
       return false;
-    if (!expect(curve_colors.size() >= 2 &&
-                    emit_series_color_count(context) == curve_colors.size(),
+    if (!expect(series_count >= 2 &&
+                    emit_series_color_count(context) == series_count,
                 "renders each plotted function as a separate series"))
       return false;
 
@@ -520,9 +514,9 @@ bool test_language(const char* language, bool rtl) {
                 "updates the accessible sample summary after pointer selection"))
       return false;
 
-    const auto* add_more = find_named_role(
-        nodes, "Add function", PLAINROOT_UI_WIDGET_BUTTON);
     for (unsigned function = 3; function <= 6; ++function) {
+      const auto* add_more = find_named_role(
+          nodes, "Add function", PLAINROOT_UI_WIDGET_BUTTON);
       if (!expect(activate(add_more), "adds a function up to the six-series limit") ||
           !expect(layout_at(context, {0.0F, 0.0F, 1334.0F, 680.0F}, &nodes),
                   "lays out the added function row"))

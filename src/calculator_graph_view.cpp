@@ -271,34 +271,32 @@ bool CalculatorGraphView::initialize(
 
   plainroot_toolkit_font_resolver_options_v1 font_options{};
   font_options.struct_size = sizeof(font_options);
-  // The graph renderer owns a single-face text context. Passing a full
-  // language-region tag such as ar-EG to Fontconfig can put a Latin-only face
-  // first in the fallback list. Use the primary language to choose the face,
-  // while keeping the complete tag for shaping and locale-aware formatting.
-  const std::size_t language_end = language_tag_.find_first_of("-_");
-  const std::string font_language = language_tag_.substr(0, language_end);
-  font_options.language = font_language.c_str();
+  font_options.language = language_tag_.c_str();
   font_options.font_file_utf8 = font_path.empty() ? nullptr : font_path.c_str();
-  auto* fonts = plainroot_toolkit_font_set_create_v1(&font_options);
-  if (fonts == nullptr || plainroot_toolkit_font_set_face_count(fonts) == 0) {
-    if (fonts != nullptr) plainroot_toolkit_font_set_destroy(fonts);
+  const std::unique_ptr<plainroot_toolkit_font_set,
+                        decltype(&plainroot_toolkit_font_set_destroy)> fonts{
+      plainroot_toolkit_font_set_create_v1(&font_options),
+      plainroot_toolkit_font_set_destroy};
+  if (fonts == nullptr || plainroot_toolkit_font_set_face_count(fonts.get()) == 0) {
     if (error != nullptr)
       *error = _("Unable to resolve fonts for the graph view.");
     return false;
   }
 
-  plainroot_toolkit_font_face_info_v1 face{};
-  face.struct_size = sizeof(face);
-  const bool face_ready = plainroot_toolkit_font_set_face_v1(fonts, 0, &face);
-  if (face_ready) {
-    plainroot_render_text_context_options_v1 text_options{};
-    text_options.struct_size = sizeof(text_options);
-    text_options.font_data = face.font_data;
-    text_options.font_data_size = face.font_data_size;
-    text_options.face_index = face.face_index;
-    text_context_ = plainroot_render_text_context_create_v1(&text_options);
+  std::vector<plainroot_render_text_font_source_v1> sources;
+  const auto count = plainroot_toolkit_font_set_face_count(fonts.get());
+  sources.reserve(count);
+  for (std::size_t index = 0; index < count; ++index) {
+    plainroot_toolkit_font_face_info_v1 face{};
+    face.struct_size = sizeof(face);
+    if (plainroot_toolkit_font_set_face_v1(fonts.get(), index, &face))
+      sources.push_back({sizeof(plainroot_render_text_font_source_v1),
+                         face.font_data, face.font_data_size, face.face_index,
+                         nullptr, 0});
   }
-  plainroot_toolkit_font_set_destroy(fonts);
+  plainroot_render_text_context_options_v3 text_options{
+      sizeof(text_options), sources.data(), sources.size()};
+  text_context_ = plainroot_render_text_context_create_v3(&text_options);
   if (text_context_ == nullptr) {
     if (error != nullptr)
       *error = _("Unable to prepare graph labels.");
