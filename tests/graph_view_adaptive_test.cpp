@@ -555,9 +555,27 @@ bool test_language(const char* language, bool rtl) {
         nodes, "Function 3", PLAINROOT_UI_WIDGET_TEXT_FIELD);
     const auto* function_seven = find_named_role(
         nodes, "Function 7", PLAINROOT_UI_WIDGET_TEXT_FIELD);
-    return expect(function_three != nullptr && function_seven != nullptr &&
-                      function_three->bounds.y < function_seven->bounds.y,
-                  "keeps appended function labels in insertion order");
+    if (!expect(function_three != nullptr && function_seven != nullptr &&
+                    function_three->bounds.y < function_seven->bounds.y,
+                "keeps appended function labels in insertion order"))
+      return false;
+
+    const auto* plot = find_named_role(nodes, "Plot", PLAINROOT_UI_WIDGET_BUTTON);
+    const auto* reset = find_named_role(nodes, "Reset graph view", PLAINROOT_UI_WIDGET_BUTTON);
+    constexpr std::string_view translated_plot = "Zeichnen";
+    constexpr std::string_view translated_reset = "Zurücksetzen";
+    if (!expect(plot != nullptr && reset != nullptr &&
+                    plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(plot->widget),
+                        translated_plot.data(), translated_plot.size()) == PLAINROOT_UI_RESULT_OK &&
+                    plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(reset->widget),
+                        translated_reset.data(), translated_reset.size()) == PLAINROOT_UI_RESULT_OK &&
+                    layout_at(context, {0.0F, 0.0F, 328.0F, 760.0F}, &nodes),
+                "lays out longer translated graph actions in a narrow viewport"))
+      return false;
+    reset = find_named_role(nodes, "Reset graph view", PLAINROOT_UI_WIDGET_BUTTON);
+    return expect(reset != nullptr && reset->bounds.width > 0.0F &&
+                      reset->bounds.x + reset->bounds.width <= 328.0F,
+                  "keeps the translated reset button within the viewport");
   }();
 
   plainroot_ui_context_destroy(context);

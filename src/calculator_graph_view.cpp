@@ -377,8 +377,7 @@ bool CalculatorGraphView::build(std::string* error) {
   auto* controls = plainroot_ui_adaptive_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
       600.0F, 12.0F, 0.0F);
-  auto* graph_actions = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
+  auto* graph_actions = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
   function_list_ = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 1.0F);
   auto* function_list_header = plainroot_ui_box_create_v1(
