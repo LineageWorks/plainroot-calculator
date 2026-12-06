@@ -6,6 +6,7 @@
 
 #include <charconv>
 #include <cstdint>
+#include <limits>
 #include <string_view>
 
 namespace plainroot::calculator {
@@ -44,6 +45,32 @@ void set_error(std::string* error, const char* text) {
 bool is_continuation_key(const std::string_view token) {
   return token == "+" || token == "-" || token == "*" || token == "/" ||
          token == "^2" || token == "!" || token == "%";
+}
+
+std::string with_opposite_sign(std::string_view expression) {
+  if (expression.empty()) return "-";
+  if (expression == "-") return {};
+  if (expression.starts_with("-(") && expression.ends_with(')')) {
+    std::size_t depth = 1;
+    for (std::size_t index = 2; index < expression.size(); ++index) {
+      if (expression[index] == '(') ++depth;
+      if (expression[index] == ')' && --depth == 0) {
+        if (index == expression.size() - 1)
+          return std::string(expression.substr(2, index - 2));
+        break;
+      }
+    }
+  }
+  return "-(" + std::string(expression) + ")";
+}
+
+void set_display_text(plainroot_ui_widget* label, plainroot_ui_widget* scroll,
+                      std::string_view text) {
+  if (label == nullptr) return;
+  (void)plainroot_ui_widget_set_text_v1(label, text.data(),
+                                       static_cast<std::uint32_t>(text.size()));
+  // Layout clamps this offset to the new horizontal range after the text changes.
+  (void)plainroot_ui_scroll_area_set_offset_v1(scroll, std::numeric_limits<float>::max(), 0.0F);
 }
 
 }  // namespace
@@ -114,6 +141,7 @@ bool CalculatorUi::initialize(const std::string& font_path,
 }
 
 void CalculatorUi::set_window(plainroot_toolkit_window* window) {
+  window_ = window;
   if (graph_view_ != nullptr) graph_view_->set_window(window);
 }
 
@@ -134,11 +162,8 @@ void CalculatorUi::activate(const KeyBinding& binding) {
     case KeyAction::erase:
       erase_character();
       return;
-    case KeyAction::toggle_history_view:
-      toggle_history_view();
-      return;
-    case KeyAction::toggle_scientific_view:
-      toggle_scientific_view();
+    case KeyAction::negate:
+      negate_expression();
       return;
     case KeyAction::toggle_angle_unit:
       angle_unit_ = angle_unit_ == CalculatorEngine::AngleUnit::degrees
@@ -153,7 +178,6 @@ void CalculatorUi::activate(const KeyBinding& binding) {
     case KeyAction::memory_clear:
       has_memory_ = false;
       memory_value_.clear();
-      update_memory_status();
       set_status(_("Memory cleared."));
       return;
     case KeyAction::memory_recall:
@@ -181,7 +205,6 @@ void CalculatorUi::activate(const KeyBinding& binding) {
         }
         memory_value_ = std::move(result);
       }
-      update_memory_status();
       set_status(_("Memory updated."));
       return;
     case KeyAction::memory_subtract:
@@ -209,7 +232,6 @@ void CalculatorUi::activate(const KeyBinding& binding) {
         }
         memory_value_ = std::move(result);
       }
-      update_memory_status();
       set_status(_("Memory updated."));
       return;
     case KeyAction::memory_store:
@@ -219,7 +241,6 @@ void CalculatorUi::activate(const KeyBinding& binding) {
       }
       memory_value_ = last_result_;
       has_memory_ = true;
-      update_memory_status();
       set_status(_("Memory stored."));
       return;
     case KeyAction::insert:
@@ -251,7 +272,7 @@ void CalculatorUi::calculate() {
   history_.insert(history_.begin(), {expression_, result});
   if (history_.size() > kHistoryLimit) history_.resize(kHistoryLimit);
   update_history_view();
-  set_status(_("Calculation complete."));
+  set_status("");
 }
 
 void CalculatorUi::insert_text(const char* text, std::size_t text_length) {
@@ -265,7 +286,7 @@ void CalculatorUi::insert_text(const char* text, std::size_t text_length) {
   }
   expression_.append(text, text_length);
   update_expression_display();
-  set_status(_("Ready to calculate."));
+  set_status("");
 }
 
 void CalculatorUi::clear_expression() {
@@ -273,7 +294,7 @@ void CalculatorUi::clear_expression() {
   last_result_.clear();
   result_shown_ = false;
   set_result_display("—", 3);
-  set_status(_("Ready to calculate."));
+  set_status("");
 }
 
 void CalculatorUi::erase_character() {
@@ -286,7 +307,18 @@ void CalculatorUi::erase_character() {
   result_shown_ = false;
   update_expression_display();
   set_result_display("—", 3);
-  set_status(_("Ready to calculate."));
+  set_status("");
+}
+
+void CalculatorUi::negate_expression() {
+  const bool had_result = result_shown_;
+  set_expression(with_opposite_sign(had_result ? last_result_ : expression_));
+  if (had_result) {
+    calculate();
+  } else {
+    set_result_display("—", 3);
+    set_status("");
+  }
 }
 
 void CalculatorUi::update_angle_button() {
@@ -305,16 +337,6 @@ void CalculatorUi::update_angle_button() {
       angle_button_, label, length(label));
   (void)plainroot_ui_widget_set_accessible_description_v1(
       angle_button_, description, length(description));
-}
-
-void CalculatorUi::update_view_mode() {
-  if (view_switcher_ == nullptr || view_mode_group_ == nullptr) return;
-  std::uint32_t active_view = 0;
-  if (plainroot_ui_view_switcher_get_active_v1(view_switcher_, &active_view) !=
-      PLAINROOT_UI_RESULT_OK)
-    return;
-  (void)plainroot_ui_button_group_set_value_v1(
-      view_mode_group_, static_cast<std::int32_t>(active_view));
 }
 
 void CalculatorUi::update_history_view() {
@@ -344,40 +366,10 @@ void CalculatorUi::update_history_view() {
       history_empty_label_, static_cast<std::uint8_t>(!has_history));
 }
 
-void CalculatorUi::toggle_history_view() {
-  if (view_switcher_ == nullptr) return;
-  std::uint32_t active_view = 0;
-  if (plainroot_ui_view_switcher_get_active_v1(view_switcher_, &active_view) !=
-      PLAINROOT_UI_RESULT_OK)
-    return;
-
-  const auto next_view = active_view == 1 ? 0U : 1U;
-  if (plainroot_ui_view_switcher_set_active_v1(view_switcher_, next_view) ==
-      PLAINROOT_UI_RESULT_OK)
-    update_view_mode();
-}
-
-void CalculatorUi::toggle_scientific_view() {
-  if (scientific_toggle_button_ == nullptr) return;
-  const bool currently_expanded =
-      scientific_override_ ? scientific_expanded_ : expanded_layout_;
-  scientific_override_ = true;
-  scientific_expanded_ = !currently_expanded;
-  update_responsive_layout();
-}
-
-void CalculatorUi::update_memory_status() {
-  if (memory_status_ == nullptr) return;
-  const std::string text = has_memory_
-                               ? std::string(_("Memory")) + ": " + memory_value_
-                               : _("Memory is empty");
-  (void)plainroot_ui_widget_set_text_v1(
-      memory_status_, text.c_str(), static_cast<std::uint32_t>(text.size()));
-}
-
 void CalculatorUi::set_status(const char* message) {
-  if (status_label_ != nullptr)
-    (void)plainroot_ui_widget_set_text_v1(status_label_, message, length(message));
+  if (status_label_ == nullptr) return;
+  (void)plainroot_ui_widget_set_text_v1(status_label_, message, length(message));
+  (void)plainroot_ui_widget_set_visible_v1(status_label_, *message != '\0');
 }
 
 void CalculatorUi::set_expression(const std::string& text) {
@@ -387,18 +379,13 @@ void CalculatorUi::set_expression(const std::string& text) {
 }
 
 void CalculatorUi::update_expression_display() {
-  if (expression_display_ == nullptr) return;
-  const std::string_view text = expression_.empty()
-                                    ? std::string_view("—")
-                                    : std::string_view(expression_);
-  (void)plainroot_ui_widget_set_text_v1(
-      expression_display_, text.data(), static_cast<std::uint32_t>(text.size()));
+  const std::string_view text = expression_.empty() ? "—" : std::string_view(expression_);
+  set_display_text(expression_display_, expression_scroll_, text);
 }
 
 void CalculatorUi::set_result_display(const char* text,
                                       std::uint32_t text_length) {
-  if (result_display_ != nullptr)
-    (void)plainroot_ui_widget_set_text_v1(result_display_, text, text_length);
+  set_display_text(result_display_, result_scroll_, std::string_view(text, text_length));
 }
 
 void CalculatorUi::keyboard_shortcut(void* user_data,
@@ -408,6 +395,9 @@ void CalculatorUi::keyboard_shortcut(void* user_data,
   auto* self = static_cast<CalculatorUi*>(user_data);
   if (self == nullptr || action_id == nullptr) return;
   const std::string_view id(action_id);
+  if (self->workspace_ == Workspace::history ||
+      (self->workspace_ == Workspace::graph && !id.starts_with("insert-")))
+    return;
   if (id.starts_with("calculate-")) {
     self->calculate();
   } else if (id.starts_with("clear-")) {
@@ -424,13 +414,7 @@ void CalculatorUi::keyboard_shortcut(void* user_data,
     const auto parsed = std::from_chars(begin, end, codepoint);
     if (parsed.ec == std::errc{} && parsed.ptr == end) {
       const auto text = encode_utf8(codepoint);
-      std::uint32_t active_view = 0;
-      const bool graph_view_active =
-          self->view_switcher_ != nullptr &&
-          plainroot_ui_view_switcher_get_active_v1(
-              self->view_switcher_, &active_view) == PLAINROOT_UI_RESULT_OK &&
-          active_view == 2;
-      if (graph_view_active) {
+      if (self->workspace_ == Workspace::graph) {
         (void)plainroot_ui_context_insert_text_v1(
             self->context_, text.data(), static_cast<std::uint32_t>(text.size()));
       } else {

@@ -548,3 +548,18 @@ msgstr "إخفاء الدوال العلمية"
 
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr "تعذّر حساب هذا التعبير. تحقّق من صياغته."
+
+msgid "Change sign"
+msgstr "تغيير الإشارة"
+
+msgid "Close Calculator"
+msgstr "إغلاق الحاسبة"
+
+msgid "Calculator workspace"
+msgstr "وضع الحاسبة"
+
+msgid "Standard"
+msgstr "قياسي"
+
+msgid "Scientific"
+msgstr "علمي"

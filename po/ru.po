@@ -554,3 +554,18 @@ msgstr "Скрыть научные функции"
 
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr "Не удалось вычислить выражение. Проверьте его синтаксис."
+
+msgid "Change sign"
+msgstr "Изменить знак"
+
+msgid "Close Calculator"
+msgstr "Закрыть калькулятор"
+
+msgid "Calculator workspace"
+msgstr "Режим калькулятора"
+
+msgid "Standard"
+msgstr "Обычный"
+
+msgid "Scientific"
+msgstr "Инженерный"

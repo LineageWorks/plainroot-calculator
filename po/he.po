@@ -546,3 +546,18 @@ msgstr "הסתרת פונקציות מדעיות"
 
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr "לא ניתן לחשב את הביטוי. בדוק את התחביר."
+
+msgid "Change sign"
+msgstr "שינוי סימן"
+
+msgid "Close Calculator"
+msgstr "סגירת המחשבון"
+
+msgid "Calculator workspace"
+msgstr "מצב המחשבון"
+
+msgid "Standard"
+msgstr "רגיל"
+
+msgid "Scientific"
+msgstr "מדעי"

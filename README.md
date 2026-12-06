@@ -6,11 +6,18 @@ It evaluates calculations with libqalculate. Use the on-screen keypad or the
 matching keyboard keys, then press **Enter**, **=**, or **Ctrl+Enter** to
 calculate. The expression and result stay together in the display.
 
-The calculator keeps its controls together in one view. The number and basic
-arithmetic keypad stays on the right, while advanced functions, angle units,
-and memory stay in the scrollable panel on the left. Trigonometry starts in
-degrees; the angle button switches to radians. Memory can store a result, add
-to or subtract from it, and insert it back into the calculation.
+Calculator opens in **Standard**, with the expression and result above a
+four-column keypad. **AC** clears the calculation, **⌫** deletes the last
+character, and **±** negates the current expression or result. Long expressions
+and results scroll horizontally. Focus an overflowing readout and use the
+arrow keys, Home, or End to inspect it.
+
+The workspace selector opens **Scientific**, **Graph**, and **History**.
+Standard and Scientific share the current expression and result. Scientific
+adds functions, parentheses, and the angle selector. Trigonometry starts in
+degrees, and the angle button switches to radians. The **Memory** menu in both
+calculation workspaces can store a result, add or subtract a result, and recall
+it into an expression.
 
 The keypad uses a period as its decimal separator in every interface language.
 The scientific controls include libqalculate functions and constants.
@@ -20,6 +27,8 @@ the calculation. Arabic and Persian digits are accepted from the keyboard.
 The application is localized in English, German, Russian, Arabic, and Hebrew.
 The interface uses Material 3 semantic color roles and follows locale text
 direction.
+
+The Standard layout follows the [Calculator v1.0 design studies](https://github.com/LineageWorks/plainroot-art/tree/d545fc8/design-system/applications/calculator/v1.0).
 
 ## Function graphs
 

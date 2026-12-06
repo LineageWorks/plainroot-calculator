@@ -170,8 +170,8 @@ int main(int argc, char** argv) {
   window_options.struct_size = sizeof(window_options);
   window_options.title = _("Calculator");
   window_options.app_id = "org.plainroot.Calculator";
-  window_options.initial_width = 980;
-  window_options.initial_height = 760;
+  window_options.initial_width = 440;
+  window_options.initial_height = 620;
   window_options.minimum_width = 360;
   window_options.minimum_height = 520;
   window_options.ui_context = ui.context();

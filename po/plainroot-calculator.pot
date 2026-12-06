@@ -483,3 +483,18 @@ msgstr ""
 #: src/calculator_ui_layout.cpp:533
 msgid "Hide scientific functions"
 msgstr ""
+
+msgid "Change sign"
+msgstr ""
+
+msgid "Close Calculator"
+msgstr ""
+
+msgid "Calculator workspace"
+msgstr ""
+
+msgid "Standard"
+msgstr ""
+
+msgid "Scientific"
+msgstr ""

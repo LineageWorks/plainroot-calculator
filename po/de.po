@@ -553,3 +553,18 @@ msgstr "Wissenschaftliche Funktionen ausblenden"
 #~ msgid "Could not calculate this expression. Check its syntax."
 #~ msgstr ""
 #~ "Dieser Ausdruck konnte nicht berechnet werden. Prüfe die Schreibweise."
+
+msgid "Change sign"
+msgstr "Vorzeichen wechseln"
+
+msgid "Close Calculator"
+msgstr "Rechner schließen"
+
+msgid "Calculator workspace"
+msgstr "Rechner-Arbeitsbereich"
+
+msgid "Standard"
+msgstr "Standard"
+
+msgid "Scientific"
+msgstr "Wissenschaftlich"
