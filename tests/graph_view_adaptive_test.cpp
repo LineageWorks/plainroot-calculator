@@ -220,7 +220,8 @@ bool has_no_missing_glyphs(const plainroot_render_text_layout* layout) {
 }
 
 bool has_rendered_arabic_axis_numbers(
-    const plainroot_render_command_list_v2* commands) {
+    const plainroot_render_command_list_v2* commands,
+    const plainroot_ui_rect_v1& plot) {
   bool found = false;
   for (std::size_t index = 0;
        index < plainroot_render_command_list_v2_count(commands); ++index) {
@@ -228,7 +229,8 @@ bool has_rendered_arabic_axis_numbers(
     command.struct_size = sizeof(command);
     if (!plainroot_render_command_list_v2_get(commands, index, &command) ||
         command.base.type != PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT ||
-        command.layout == nullptr)
+        command.layout == nullptr || command.base.y < plot.y ||
+        command.base.y >= plot.y + plot.height)
       continue;
     std::uint32_t text_length = 0;
     const char* text = plainroot_render_text_layout_utf8(
@@ -477,8 +479,10 @@ bool test_language(const char* language, bool rtl) {
       found_curve_segment = true;
       break;
     }
+    const auto* current_plot = find_named(nodes, "Function plot");
     if (std::string_view(language) == "ar-EG" &&
-        !expect(has_rendered_arabic_axis_numbers(commands),
+        !expect(current_plot != nullptr &&
+                    has_rendered_arabic_axis_numbers(commands, current_plot->bounds),
                 "renders Arabic-Indic axis labels with a supporting font")) {
       plainroot_render_command_list_v2_destroy(commands);
       return false;

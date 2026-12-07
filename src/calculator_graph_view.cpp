@@ -2,6 +2,7 @@
 
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/render/canvas.hpp>
+#include <plainroot/ui/content.h>
 #include <plainroot/ui/theme.h>
 
 #include <algorithm>
@@ -410,8 +411,7 @@ bool CalculatorGraphView::build(std::string* error) {
 
   chart_ = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
-  selection_label_ = plainroot_ui_label_create_v1(
-      context_, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  selection_label_ = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
   status_label_ = plainroot_ui_label_create_v1(
       context_, _("Enter a function and choose Plot."),
       length(_("Enter a function and choose Plot.")),
@@ -1310,7 +1310,7 @@ void CalculatorGraphView::update_selection_text() {
         return candidate.datum_id == selected_datum_id_ && candidate.valid != 0;
       });
   if (sample == samples_.end()) {
-    (void)plainroot_ui_widget_set_text_v1(selection_label_, "", 0);
+    (void)plainroot_ui_rich_text_set_plain_text_v1(selection_label_, nullptr, 0);
     return;
   }
   const std::string x_text = format_number(sample->x);
@@ -1328,8 +1328,8 @@ void CalculatorGraphView::update_selection_text() {
   std::snprintf(message.data(), message.size(),
                 _("Selected point: x = %s, y = %s (function %u)"),
                 x_text.c_str(), y_text.c_str(), ordinal);
-  (void)plainroot_ui_widget_set_text_v1(selection_label_, message.data(),
-                                        length(message.data()));
+  (void)plainroot_ui_rich_text_set_plain_text_v1(selection_label_, message.data(),
+                                                length(message.data()));
 }
 
 void CalculatorGraphView::set_status(const char* message) {
