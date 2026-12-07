@@ -74,6 +74,7 @@ class CalculatorUi final {
               std::string* error);
   void calculate();
   void insert_text(const char* text, std::size_t text_length);
+  void route_graph_printable(std::uint32_t codepoint);
   void clear_expression();
   void erase_character();
   void negate_expression();

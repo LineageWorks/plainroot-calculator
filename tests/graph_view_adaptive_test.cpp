@@ -1,5 +1,6 @@
 #include "calculator_engine.hpp"
 #include "calculator_graph_view.hpp"
+#include "calculator_ui.hpp"
 
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/render/render.h>
@@ -20,6 +21,7 @@ namespace {
 
 using plainroot::calculator::CalculatorEngine;
 using plainroot::calculator::CalculatorGraphView;
+using plainroot::calculator::CalculatorUi;
 
 struct AccessibleNode {
   const plainroot_ui_widget* widget = nullptr;
@@ -582,13 +584,70 @@ bool test_language(const char* language, bool rtl) {
   return passed;
 }
 
+bool test_graph_shortcut_routing() {
+  CalculatorEngine engine;
+  CalculatorUi ui;
+  std::string error;
+  if (!expect(engine.initialize(&error) && ui.initialize({}, "en", &engine, &error),
+              "constructs the calculator for shortcut routing"))
+    return false;
+
+  constexpr std::array<float, 4> viewport{0, 0, 768, 1024};
+  std::vector<AccessibleNode> nodes;
+  const auto focus = [](const AccessibleNode* node) {
+    return node != nullptr && plainroot_ui_widget_accessibility_perform_action_v1(
+        const_cast<plainroot_ui_widget*>(node->widget),
+        PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) == PLAINROOT_UI_RESULT_OK;
+  };
+  if (!expect(layout_at(ui.context(), viewport, &nodes) &&
+                  focus(find_named(nodes, "Calculator workspace")),
+              "focuses the calculator workspace selector"))
+    return false;
+
+  const auto key_down = [&ui](plainroot_ui_key_v1 key) {
+    plainroot_ui_event_v1 event{};
+    event.struct_size = sizeof(event);
+    event.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+    event.key = key;
+    (void)plainroot_ui_context_handle_event_v1(ui.context(), &event);
+  };
+  key_down(PLAINROOT_UI_KEY_ENTER);
+  key_down(PLAINROOT_UI_KEY_DOWN);
+  key_down(PLAINROOT_UI_KEY_DOWN);
+  key_down(PLAINROOT_UI_KEY_ENTER);
+  if (!expect(layout_at(ui.context(), viewport, &nodes) &&
+                  focus(find_named(nodes, "Function plot")),
+              "focuses the graph after selecting its workspace"))
+    return false;
+
+  CalculatorUi::keyboard_shortcut(&ui, nullptr, nullptr, "insert-43-1");
+  if (!expect(layout_at(ui.context(), viewport, &nodes) &&
+                  find_named(nodes, "Graph zoomed in.") != nullptr,
+              "routes the captured plus key to the focused graph"))
+    return false;
+
+  const auto* field = find_named_role(nodes, "Function 1", PLAINROOT_UI_WIDGET_TEXT_FIELD);
+  if (!expect(focus(field), "focuses the function expression")) return false;
+  auto* widget = const_cast<plainroot_ui_widget*>(field->widget);
+  if (plainroot_ui_widget_set_text_v1(widget, "2", 1) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  key_down(PLAINROOT_UI_KEY_END);
+  CalculatorUi::keyboard_shortcut(&ui, nullptr, nullptr, "insert-43-1");
+  const char* text = nullptr;
+  std::uint32_t length = 0;
+  return expect(plainroot_ui_text_field_get_text_v1(widget, &text, &length) ==
+                    PLAINROOT_UI_RESULT_OK && std::string_view(text, length) == "2+",
+                "keeps the captured plus key as text in the function expression");
+}
+
 }  // namespace
 
 int main() {
   if (!expect(plainroot_i18n_get_layout_direction_for_tag_v1("ar") ==
                   PLAINROOT_I18N_LAYOUT_DIRECTION_RTL,
               "recognizes Arabic as RTL") ||
-      !test_language("en", false) || !test_language("ar-EG", true))
+      !test_language("en", false) || !test_language("ar-EG", true) ||
+      !test_graph_shortcut_routing())
     return 1;
   return 0;
 }

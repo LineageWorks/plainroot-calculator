@@ -51,7 +51,8 @@ test('calculator bounded function sampling and deadlines', calculator_graph_test
 calculator_graph_view_tests = executable(
   'plainroot-calculator-graph-view-tests',
   ['tests/graph_view_adaptive_test.cpp', 'src/calculator_engine.cpp',
-   'src/calculator_graph_view.cpp'],
+   'src/calculator_graph_view.cpp', 'src/calculator_ui.cpp',
+   'src/calculator_history_view.cpp', 'src/calculator_ui_layout.cpp'],
   include_directories: include_directories('src'),
   dependencies: [toolkit_dep, ui_dep, core_dep, i18n_dep, qalculate_dep,
                  graph_dep, render_dep],

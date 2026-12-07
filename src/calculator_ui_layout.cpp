@@ -282,6 +282,7 @@ bool CalculatorUi::build(std::string* error) {
       !append(root, page_scroll, error) || !append(page_scroll, page_padding_, error) ||
       !append(page_padding_, content, error) || !append(content, toolbar, error) ||
       !append(toolbar, workspace_selector_, error) || !append(content, view_switcher_, error) ||
+      plainroot_ui_scroll_area_set_keyboard_navigation_v1(page_scroll, 1) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_name_v1(
           workspace_selector_, workspace_label, length(workspace_label)) != PLAINROOT_UI_RESULT_OK)
     return false;

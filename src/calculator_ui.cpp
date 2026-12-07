@@ -388,6 +388,24 @@ void CalculatorUi::set_result_display(const char* text,
   set_display_text(result_display_, result_scroll_, std::string_view(text, text_length));
 }
 
+void CalculatorUi::route_graph_printable(std::uint32_t codepoint) {
+  if (codepoint == '+' || codepoint == '-' || codepoint == '=') {
+    // The window captures these keys for the keypad. Give the focused graph
+    // control a chance to handle them before inserting expression text.
+    plainroot_ui_event_v1 event{};
+    event.struct_size = sizeof(event);
+    event.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+    event.key = PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + codepoint;
+    std::uint8_t handled = 0;
+    if (plainroot_ui_context_handle_event_v2(context_, &event, &handled) ==
+            PLAINROOT_UI_RESULT_OK && handled != 0)
+      return;
+  }
+  const auto text = encode_utf8(codepoint);
+  (void)plainroot_ui_context_insert_text_v1(
+      context_, text.data(), static_cast<std::uint32_t>(text.size()));
+}
+
 void CalculatorUi::keyboard_shortcut(void* user_data,
                                     plainroot_toolkit_application*,
                                     plainroot_toolkit_window*,
@@ -395,9 +413,11 @@ void CalculatorUi::keyboard_shortcut(void* user_data,
   auto* self = static_cast<CalculatorUi*>(user_data);
   if (self == nullptr || action_id == nullptr) return;
   const std::string_view id(action_id);
-  if (self->workspace_ == Workspace::history ||
-      (self->workspace_ == Workspace::graph && !id.starts_with("insert-")))
+  if (self->workspace_ == Workspace::history) return;
+  if (self->workspace_ == Workspace::graph && !id.starts_with("insert-")) {
+    if (id == "calculate-equals") self->route_graph_printable('=');
     return;
+  }
   if (id.starts_with("calculate-")) {
     self->calculate();
   } else if (id.starts_with("clear-")) {
@@ -413,11 +433,10 @@ void CalculatorUi::keyboard_shortcut(void* user_data,
                           : id.data() + separator;
     const auto parsed = std::from_chars(begin, end, codepoint);
     if (parsed.ec == std::errc{} && parsed.ptr == end) {
-      const auto text = encode_utf8(codepoint);
       if (self->workspace_ == Workspace::graph) {
-        (void)plainroot_ui_context_insert_text_v1(
-            self->context_, text.data(), static_cast<std::uint32_t>(text.size()));
+        self->route_graph_printable(codepoint);
       } else {
+        const auto text = encode_utf8(codepoint);
         self->insert_text(text.data(), text.size());
       }
     }
