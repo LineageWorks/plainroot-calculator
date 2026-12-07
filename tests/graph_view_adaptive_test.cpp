@@ -407,6 +407,16 @@ bool test_language(const char* language, bool rtl) {
                                  remove_function_one->bounds.x),
                   "mirrors function row controls for RTL"))
         return false;
+      constexpr std::string_view function_hint =
+          "Enter a function of x, such as x^2 or sin(x).";
+      plainroot_ui_accessibility_info_v1 field_info{};
+      field_info.struct_size = sizeof(field_info);
+      if (!expect(find_named_role(nodes, function_hint, PLAINROOT_UI_WIDGET_RICH_TEXT) != nullptr &&
+                      plainroot_ui_widget_accessibility_v1(function_one->widget, &field_info) ==
+                          PLAINROOT_UI_RESULT_OK && field_info.description_utf8 != nullptr &&
+                      std::string_view(field_info.description_utf8) == function_hint,
+                  "exposes the wrapped function hint as the input description"))
+        return false;
     }
 
     const auto* chart = find_named(nodes, "Function plot");

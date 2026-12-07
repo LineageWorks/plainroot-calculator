@@ -516,9 +516,12 @@ bool CalculatorGraphView::append_function(std::string_view initial,
       context_, "●", 3,
       kSeriesColorRoles[series->color_index],
       0.0F);
+  auto* field_column = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 4.0F, 1.0F);
   auto* form = plainroot_ui_form_field_create_v1(
-      context_, label.c_str(), length(label.c_str()), help, length(help), 4.0F,
-      1.0F);
+      context_, label.c_str(), length(label.c_str()), nullptr, 0, 4.0F,
+      0.0F);
+  auto* help_text = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
   series->field = plainroot_ui_text_field_create_v1(
       context_, initial.empty() ? "" : initial.data(),
       static_cast<std::uint32_t>(initial.size()),
@@ -526,20 +529,27 @@ bool CalculatorGraphView::append_function(std::string_view initial,
   auto* remove_button = make_button(
       context_, "−", remove_name.c_str(), PLAINROOT_UI_BUTTON_STYLE_TEXT,
       remove_function_activated, series.get(), 48.0F);
-  if (series->row == nullptr || swatch == nullptr || form == nullptr ||
+  if (series->row == nullptr || swatch == nullptr || field_column == nullptr ||
+      form == nullptr || help_text == nullptr ||
       series->field == nullptr || remove_button == nullptr ||
       plainroot_ui_widget_set_text_direction_v1(
           series->field, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_name_v1(
           series->field, label.c_str(), length(label.c_str())) !=
           PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_accessible_description_v1(
+          series->field, help, length(help)) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_name_v1(
           swatch, label.c_str(), length(label.c_str())) !=
           PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_flex_v1(form, 1.0F) != PLAINROOT_UI_RESULT_OK ||
       !append(form, series->field, error) ||
+      plainroot_ui_rich_text_append_v1(
+          help_text, help, length(help), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3,
+          0, nullptr, 0, nullptr, nullptr) != PLAINROOT_UI_RESULT_OK ||
       !append(series->row, swatch, error) ||
-      !append(series->row, form, error) ||
+      !append(series->row, field_column, error) ||
+      !append(field_column, form, error) ||
+      !append(field_column, help_text, error) ||
       !append(series->row, remove_button, error) ||
       !append(function_list_, series->row, error)) {
     if (series->row != nullptr)
