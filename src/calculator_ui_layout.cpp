@@ -18,6 +18,8 @@ namespace {
 
 constexpr float kButtonHeight = 56.0F;
 constexpr float kKeypadColumnSpacing = 6.0F;
+constexpr float kKeypadInlinePadding = 12.0F;
+constexpr float kKeypadBlockPadding = 8.0F;
 constexpr float kSectionSpacing = 12.0F;
 constexpr float kKeyWidth = 64.0F;
 constexpr float kPageInset = 16.0F;
@@ -238,19 +240,30 @@ bool CalculatorUi::build(std::string* error) {
     return false;
   }
 
+  constexpr char key_class[] = "calculator-key";
   constexpr char digit_class[] = "calculator-digit";
-  plainroot_ui_style_rule_v2 digit_style{};
-  digit_style.struct_size = sizeof(digit_style);
-  digit_style.widget_role = PLAINROOT_UI_WIDGET_BUTTON;
+  plainroot_ui_style_rule_v2 key_style{};
+  key_style.struct_size = sizeof(key_style);
+  key_style.widget_role = PLAINROOT_UI_WIDGET_BUTTON;
+  key_style.classes_utf8 = key_class;
+  key_style.classes_length = length(key_class);
+  key_style.declarations.struct_size = sizeof(key_style.declarations);
+  key_style.declarations.base.struct_size = sizeof(key_style.declarations.base);
+  key_style.declarations.property_mask = PLAINROOT_UI_STYLE_PADDING_V2;
+  key_style.declarations.padding_left = kKeypadInlinePadding;
+  key_style.declarations.padding_top = kKeypadBlockPadding;
+  key_style.declarations.padding_right = kKeypadInlinePadding;
+  key_style.declarations.padding_bottom = kKeypadBlockPadding;
+
+  auto digit_style = key_style;
   digit_style.classes_utf8 = digit_class;
   digit_style.classes_length = length(digit_class);
-  digit_style.declarations.struct_size = sizeof(digit_style.declarations);
-  digit_style.declarations.base.struct_size = sizeof(digit_style.declarations.base);
   digit_style.declarations.base.property_mask = PLAINROOT_UI_STYLE_TEXT_COLOR_ROLE;
   digit_style.declarations.base.text_color_role = PLAINROOT_UI_COLOR_ON_SURFACE_V3;
   digit_style.declarations.property_mask = PLAINROOT_UI_STYLE_SURFACE_COLOR_ROLE_V2;
   digit_style.declarations.surface_color_role = PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3;
-  if (plainroot_ui_context_set_style_rules_v2(context_, &digit_style, 1) != PLAINROOT_UI_RESULT_OK) {
+  const plainroot_ui_style_rule_v2 styles[]{key_style, digit_style};
+  if (plainroot_ui_context_set_style_rules_v2(context_, styles, std::size(styles)) != PLAINROOT_UI_RESULT_OK) {
     set_error(error, _("Unable to assemble the calculator interface."));
     return false;
   }
@@ -313,14 +326,14 @@ bool CalculatorUi::build(std::string* error) {
       binding = {this, key.token, translate_accessible_name(key.accessible_name), key.action};
       auto* button = plainroot_ui_button_create_v1(
           context_, key.face, length(key.face), 0.0F, key_activated, &binding);
+      const auto* classes = key.style == PLAINROOT_UI_BUTTON_STYLE_FILLED &&
+          key.action == KeyAction::insert ? "calculator-key calculator-digit" : key_class;
       if (!append(grid, button, error) ||
           plainroot_ui_button_set_style_v1(button, key.style) != PLAINROOT_UI_RESULT_OK ||
           plainroot_ui_widget_set_minimum_size_v1(button, kKeyWidth, kButtonHeight) != PLAINROOT_UI_RESULT_OK ||
           plainroot_ui_widget_set_accessible_name_v1(
-              button, binding.accessible_name, length(binding.accessible_name)) != PLAINROOT_UI_RESULT_OK)
-        return false;
-      if (key.style == PLAINROOT_UI_BUTTON_STYLE_FILLED && key.action == KeyAction::insert &&
-          plainroot_ui_widget_set_style_classes_v1(button, digit_class, length(digit_class)) != PLAINROOT_UI_RESULT_OK)
+              button, binding.accessible_name, length(binding.accessible_name)) != PLAINROOT_UI_RESULT_OK ||
+          plainroot_ui_widget_set_style_classes_v1(button, classes, length(classes)) != PLAINROOT_UI_RESULT_OK)
         return false;
     }
     return true;
