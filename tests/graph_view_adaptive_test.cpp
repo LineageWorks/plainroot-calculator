@@ -285,6 +285,64 @@ std::size_t emit_series_color_count(plainroot_ui_context* context) {
   return count;
 }
 
+bool chart_text_respects_theme(plainroot_ui_context* context,
+                               const std::array<float, 4>& viewport,
+                               float font_size) {
+  auto commands = std::unique_ptr<plainroot_render_command_list_v2,
+      decltype(&plainroot_render_command_list_v2_destroy)>(
+      plainroot_render_command_list_v2_create(),
+      plainroot_render_command_list_v2_destroy);
+  std::vector<AccessibleNode> nodes;
+  if (!layout_at(context, viewport, &nodes) || commands == nullptr ||
+      plainroot_ui_context_emit_v1(context, commands.get()) !=
+          PLAINROOT_UI_RESULT_OK)
+    return false;
+  const auto* chart = find_named(nodes, "Function plot");
+  if (chart == nullptr) return false;
+
+  const auto& bounds = chart->bounds;
+  std::vector<std::array<float, 4>> label_ink;
+  for (std::size_t index = 0;
+       index < plainroot_render_command_list_v2_count(commands.get()); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (!plainroot_render_command_list_v2_get(commands.get(), index, &command) ||
+        command.base.type != PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT ||
+        command.layout == nullptr || command.base.y < bounds.y ||
+        command.base.y >= bounds.y + bounds.height)
+      continue;
+    plainroot_render_text_metrics_v1 metrics{};
+    metrics.struct_size = sizeof(metrics);
+    if (!plainroot_render_text_layout_metrics_v1(command.layout, &metrics))
+      return false;
+    const float left = command.base.x + metrics.ink_x;
+    const float top = command.base.y + metrics.ink_y;
+    if (!expect(std::abs(metrics.font_size - font_size) <= 0.1F,
+                "uses the configured font size for the chart axes") ||
+        !expect(left >= bounds.x && left + metrics.ink_width <= bounds.x + bounds.width &&
+                    top >= bounds.y && top + metrics.ink_height <= bounds.y + bounds.height,
+                "keeps axis-label ink inside the chart"))
+      return false;
+    const float right = left + metrics.ink_width;
+    const float bottom = top + metrics.ink_height;
+    for (const auto& prior : label_ink) {
+      if (!expect(right <= prior[0] || left >= prior[2] ||
+                      bottom <= prior[1] || top >= prior[3],
+                  "avoids overlapping axis labels"))
+        return false;
+    }
+    label_ink.push_back({left, top, right, bottom});
+  }
+  const bool has_horizontal_ticks = std::any_of(
+      label_ink.begin(), label_ink.end(), [&](const auto& left) {
+        return std::any_of(label_ink.begin(), label_ink.end(), [&](const auto& right) {
+          return left[2] < right[0] && std::abs(left[1] - right[1]) < 3.0F;
+        });
+      });
+  return expect(label_ink.size() >= 4 && has_horizontal_ticks,
+                "keeps multiple labels on both chart axes");
+}
+
 bool test_language(const char* language, bool rtl) {
   CalculatorEngine engine;
   std::string error;
@@ -529,6 +587,29 @@ bool test_language(const char* language, bool rtl) {
     if (!expect(pointer_selection != nullptr &&
                     pointer_selection->name != keyboard_selection_text,
                 "updates the accessible sample summary after pointer selection"))
+      return false;
+
+    plainroot_ui_theme_v1 large_text{};
+    large_text.struct_size = sizeof(large_text);
+    if (!chart_text_respects_theme(context, {0.0F, 0.0F, 358.0F, 760.0F}, 12.0F) ||
+        plainroot_ui_theme_default_v1(PLAINROOT_UI_THEME_DARK, &large_text) !=
+            PLAINROOT_UI_RESULT_OK)
+      return false;
+    large_text.font_size = 24.0F;
+    large_text.focus_width = 4.0F;
+    if (plainroot_ui_context_set_theme_v1(context, &large_text) != PLAINROOT_UI_RESULT_OK ||
+        !chart_text_respects_theme(context, {0.0F, 0.0F, 358.0F, 760.0F}, 18.0F) ||
+        !chart_text_respects_theme(context, {0.0F, 0.0F, 736.0F, 940.0F}, 21.0F))
+      return false;
+    large_text.font_size = 32.0F;
+    if (plainroot_ui_context_set_theme_v1(context, &large_text) != PLAINROOT_UI_RESULT_OK ||
+        !chart_text_respects_theme(context, {0.0F, 0.0F, 358.0F, 760.0F}, 24.0F) ||
+        !chart_text_respects_theme(context, {0.0F, 0.0F, 1334.0F, 680.0F}, 28.0F))
+      return false;
+    large_text.font_size = 16.0F;
+    large_text.focus_width = 2.0F;
+    if (plainroot_ui_context_set_theme_v1(context, &large_text) != PLAINROOT_UI_RESULT_OK ||
+        !layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, &nodes))
       return false;
 
     for (unsigned function = 3; function <= 6; ++function) {

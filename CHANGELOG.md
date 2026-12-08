@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- Scale rendered Graph axis labels with the text preference, space tick labels
+  to avoid overlap, and use the theme's focus outline width.
 - Reflow graph controls instead of failing to lay out enlarged translations
   when the window crosses the compact layout breakpoint.
 - Wrap graph function hints and expose the hint as the input's accessible description.

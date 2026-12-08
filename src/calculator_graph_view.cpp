@@ -31,6 +31,7 @@ using plainroot::render::Point;
 using plainroot::render::Rect;
 
 constexpr std::size_t kMaximumCachedText = 64;
+constexpr double kAxisLabelGap = 8.0;
 constexpr std::size_t kMaximumFunctions = 6;
 constexpr std::uint64_t kDatumIndexMask = 0xffffffffULL;
 constexpr std::array<std::uint32_t, kMaximumFunctions> kSeriesColorRoles = {
@@ -881,22 +882,40 @@ void CalculatorGraphView::set_axis_ranges(
   reset_y_max_ = y_scale_.domain_max;
 }
 
-bool CalculatorGraphView::prepare_frame(Rect bounds, PlotFrame* frame) {
+bool CalculatorGraphView::prepare_frame(Rect bounds, float label_size,
+                                        PlotFrame* frame) {
   if (frame == nullptr || samples_.size() < 2 || bounds.width < 120.0 ||
       bounds.height < 100.0)
     return false;
 
   frame->bounds = bounds;
   const bool compact = bounds.width < 420.0;
-  const double left = compact ? 52.0 : 62.0;
+  const double label_scale =
+      std::max(1.0, label_size / (compact ? 12.0 : 14.0));
+  const double top = std::min(16.0 * label_scale, bounds.height * 0.20);
+  const double bottom = std::min((compact ? 34.0 : 40.0) * label_scale,
+                                 bounds.height * 0.30);
+  const double available_height = bounds.height - top - bottom;
+  const std::uint32_t y_max_ticks = static_cast<std::uint32_t>(
+      std::clamp(available_height / (52.0 * label_scale), 3.0, 6.0));
+  frame->y_ticks.resize(PLAINROOT_GRAPH_MAX_TICKS_V1);
+  if (y_scale_.ticks(y_max_ticks, frame->y_ticks, &frame->y_tick_count) !=
+      PLAINROOT_GRAPH_RESULT_OK)
+    return false;
+
+  // Keep a data region even when a tick has a very long decimal expansion.
+  const double gutter_limit = bounds.width * 0.40;
+  double left = compact ? 52.0 : 62.0;
+  for (std::uint32_t index = 0; index < frame->y_tick_count; ++index) {
+    const auto* label = text_layout(format_number(frame->y_ticks[index]),
+                                    label_size);
+    if (label == nullptr) return false;
+    const double required = label->metrics.ink_width + 2.0 * kAxisLabelGap;
+    if (required <= gutter_limit) left = std::max(left, required);
+  }
+  left = std::min(left, gutter_limit);
   const double right = compact ? 12.0 : 20.0;
-  const double top = 16.0;
-  const double bottom = compact ? 34.0 : 40.0;
-  const double available_width =
-      std::max(0.0, bounds.width - left - right);
-  const double available_height =
-      std::max(0.0, bounds.height - top - bottom);
-  frame->plot = {bounds.x + left, bounds.y + top, available_width,
+  frame->plot = {bounds.x + left, bounds.y + top, bounds.width - left - right,
                  available_height};
   if (frame->plot.width < 24.0 || frame->plot.height < 24.0) return false;
 
@@ -936,17 +955,11 @@ bool CalculatorGraphView::prepare_frame(Rect bounds, PlotFrame* frame) {
     return false;
 
   const std::uint32_t x_max_ticks = static_cast<std::uint32_t>(
-      std::clamp(static_cast<int>(frame->plot.width / 74.0), 3, 12));
-  const std::uint32_t y_max_ticks = static_cast<std::uint32_t>(
-      std::clamp(static_cast<int>(frame->plot.height / 52.0), 3, 6));
+      std::clamp(frame->plot.width / (74.0 * label_scale), 3.0, 12.0));
   frame->x_ticks.resize(PLAINROOT_GRAPH_MAX_TICKS_V1);
-  frame->y_ticks.resize(PLAINROOT_GRAPH_MAX_TICKS_V1);
   if (frame->transform.x.ticks(x_max_ticks, frame->x_ticks,
                                &frame->x_tick_count) !=
-          PLAINROOT_GRAPH_RESULT_OK ||
-      frame->transform.y.ticks(y_max_ticks, frame->y_ticks,
-                               &frame->y_tick_count) !=
-          PLAINROOT_GRAPH_RESULT_OK)
+      PLAINROOT_GRAPH_RESULT_OK)
     return false;
 
   grid_geometry_.resize(frame->x_tick_count + frame->y_tick_count);
@@ -1008,8 +1021,10 @@ int CalculatorGraphView::draw_graph(
         axis);
   }
 
+  const float font_size = theme == nullptr ? 16.0F : theme->font_size;
+  const float label_size = font_size * (bounds.width < 420.0 ? 0.75F : 0.875F);
   PlotFrame frame;
-  if (!self->prepare_frame(bounds, &frame)) return 0;
+  if (!self->prepare_frame(bounds, label_size, &frame)) return 0;
 
   const float grid_width = bounds.width < 420.0 ? 1.0F : 1.25F;
   {
@@ -1046,42 +1061,54 @@ int CalculatorGraphView::draw_graph(
     }
   }
 
-  const float label_size = bounds.width < 420.0 ? 12.0F : 14.0F;
+  const double label_left = bounds.x + kAxisLabelGap;
+  const double label_right = bounds.x + bounds.width - kAxisLabelGap;
+  const double label_top = bounds.y + kAxisLabelGap;
+  const double plot_bottom = frame.plot.y + frame.plot.height;
+  const double x_label_top = plot_bottom + kAxisLabelGap;
+  double previous_right = label_left - kAxisLabelGap;
   for (std::uint32_t index = 0; index < frame.x_tick_count; ++index) {
     double x = 0.0;
     if (frame.transform.x.map(frame.x_ticks[index], &x) !=
         PLAINROOT_GRAPH_RESULT_OK)
       return 0;
-    const std::string text = self->format_number(frame.x_ticks[index]);
-    auto* cached = self->text_layout(text, label_size);
-    if (cached == nullptr) return 0;
-    if (!canvas.draw_text_layout(
-            cached->layout,
-            {x - static_cast<double>(cached->metrics.advance_x) * 0.5,
-             frame.plot.y + frame.plot.height + 17.0},
-            axis))
+    const auto* label = self->text_layout(
+        self->format_number(frame.x_ticks[index]), label_size);
+    if (label == nullptr) return 0;
+    const auto& ink = label->metrics;
+    if (ink.ink_width > label_right - label_left ||
+        x_label_top + ink.ink_height > bounds.y + bounds.height - kAxisLabelGap)
+      continue;
+    const double left = std::clamp(x - ink.ink_width * 0.5, label_left,
+                                   label_right - ink.ink_width);
+    if (left < previous_right + kAxisLabelGap) continue;
+    if (!canvas.draw_text_layout(label->layout,
+                                 {left - ink.ink_x, x_label_top - ink.ink_y},
+                                 axis))
       return 0;
+    previous_right = left + ink.ink_width;
   }
 
+  double previous_top = x_label_top;
   for (std::uint32_t index = 0; index < frame.y_tick_count; ++index) {
     double y = 0.0;
     if (frame.transform.y.map(frame.y_ticks[index], &y) !=
         PLAINROOT_GRAPH_RESULT_OK)
       return 0;
-    const std::string text = self->format_number(frame.y_ticks[index]);
-    auto* cached = self->text_layout(text, label_size);
-    if (cached == nullptr) return 0;
-    const double baseline =
-        y + (static_cast<double>(cached->metrics.ascent) -
-             static_cast<double>(cached->metrics.descent)) *
-                0.5;
-    if (!canvas.draw_text_layout(
-            cached->layout,
-            {frame.plot.x - 8.0 -
-                 static_cast<double>(cached->metrics.advance_x),
-             baseline},
-            axis))
+    const auto* label = self->text_layout(
+        self->format_number(frame.y_ticks[index]), label_size);
+    if (label == nullptr) return 0;
+    const auto& ink = label->metrics;
+    const double left = frame.plot.x - kAxisLabelGap - ink.ink_width;
+    if (left < label_left || ink.ink_height > plot_bottom - label_top)
+      continue;
+    const double top = std::clamp(y - ink.ink_height * 0.5, label_top,
+                                  plot_bottom - ink.ink_height);
+    if (top + ink.ink_height + kAxisLabelGap > previous_top) continue;
+    if (!canvas.draw_text_layout(label->layout,
+                                 {left - ink.ink_x, top - ink.ink_y}, axis))
       return 0;
+    previous_top = top;
   }
 
   {
@@ -1118,17 +1145,18 @@ int CalculatorGraphView::draw_graph(
     }
   }
 
-  if (self->focused_) {
-    constexpr double inset = 3.0;
+  const float focus_width = theme == nullptr ? 2.0F : theme->focus_width;
+  if (self->focused_ && focus_width > 0.0F) {
+    const double inset = 2.0 + focus_width * 0.5;
     const Point top_left{bounds.x + inset, bounds.y + inset};
     const Point top_right{bounds.x + bounds.width - inset, bounds.y + inset};
     const Point bottom_left{bounds.x + inset, bounds.y + bounds.height - inset};
     const Point bottom_right{bounds.x + bounds.width - inset,
                              bounds.y + bounds.height - inset};
-    if (!canvas.stroke_line(top_left, top_right, focus, 2.0F) ||
-        !canvas.stroke_line(top_right, bottom_right, focus, 2.0F) ||
-        !canvas.stroke_line(bottom_right, bottom_left, focus, 2.0F) ||
-        !canvas.stroke_line(bottom_left, top_left, focus, 2.0F))
+    if (!canvas.stroke_line(top_left, top_right, focus, focus_width) ||
+        !canvas.stroke_line(top_right, bottom_right, focus, focus_width) ||
+        !canvas.stroke_line(bottom_right, bottom_left, focus, focus_width) ||
+        !canvas.stroke_line(bottom_left, top_left, focus, focus_width))
       return 0;
   }
   return canvas.finish();

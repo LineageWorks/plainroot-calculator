@@ -98,7 +98,8 @@ class CalculatorGraphView final {
       std::vector<double>* y_values, std::string* error);
   void rebuild_flat_samples();
   bool refresh_samples_for_x_view(bool force = false, bool refit_y = false);
-  bool prepare_frame(plainroot::render::Rect bounds, PlotFrame* frame);
+  bool prepare_frame(plainroot::render::Rect bounds, float label_size,
+                     PlotFrame* frame);
   void update_selection(std::uint64_t datum_id);
   void update_selection_text();
   void set_status(const char* message);
