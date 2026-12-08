@@ -12,6 +12,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -654,9 +655,76 @@ bool test_graph_shortcut_routing() {
                 "keeps the captured plus key as text in the function expression");
 }
 
+bool test_german_layout() {
+  CalculatorEngine engine;
+  std::string error;
+  plainroot_ui_context* raw_context = nullptr;
+  if (!engine.initialize(&error) || !create_context("de-DE", &raw_context))
+    return expect(false, "creates the German graph context");
+  const std::unique_ptr<plainroot_ui_context, decltype(&plainroot_ui_context_destroy)>
+      context(raw_context, plainroot_ui_context_destroy);
+  plainroot_ui_theme_v1 theme{};
+  theme.struct_size = sizeof(theme);
+  if (plainroot_ui_theme_default_v1(PLAINROOT_UI_THEME_DARK, &theme) !=
+      PLAINROOT_UI_RESULT_OK)
+    return false;
+
+  theme.font_size = 24.0F;
+  CalculatorGraphView view;
+  if (!expect(plainroot_ui_context_set_theme_v1(context.get(), &theme) ==
+                  PLAINROOT_UI_RESULT_OK &&
+                  view.initialize(context.get(), &engine, {}, "de-DE",
+                                  CalculatorEngine::AngleUnit::radians, &error),
+              "constructs the graph with enlarged German text"))
+    return false;
+  auto* scroll = plainroot_ui_vertical_scroll_area_create_v1(context.get(), 0, 0, 1);
+  if (!expect(scroll != nullptr &&
+                  plainroot_ui_widget_add_child_v1(scroll, view.widget()) ==
+                      PLAINROOT_UI_RESULT_OK &&
+                  plainroot_ui_context_set_root_v1(context.get(), scroll) ==
+                  PLAINROOT_UI_RESULT_OK,
+              "places the graph in a scroll viewport"))
+    return false;
+
+  std::vector<AccessibleNode> nodes;
+  for (const float width : {358.0F, 736.0F, 1334.0F}) {
+    if (!layout_at(context.get(), {0, 0, width, 940}, &nodes) ||
+        !within_width(nodes, width)) {
+      std::fprintf(stderr, "calculator graph view: German layout failed at %.0f units\n",
+                   width);
+      return false;
+    }
+    const auto* input = find_named_role(
+        nodes, "Funktion 1", PLAINROOT_UI_WIDGET_TEXT_FIELD);
+    const auto* add = find_named_role(
+        nodes, "Funktion hinzufügen", PLAINROOT_UI_WIDGET_BUTTON);
+    if (input == nullptr || input->bounds.width < 100.0F || add == nullptr ||
+        add->bounds.width < 112.0F) {
+      std::fprintf(stderr, "calculator graph view: German controls at %.0f units, "
+                           "field %.1f and Add function %.1f\n", width,
+                   input == nullptr ? 0.0 : input->bounds.width,
+                   add == nullptr ? 0.0 : add->bounds.width);
+      return false;
+    }
+  }
+  return true;
+}
+
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+  if (argc == 3 && std::string_view(argv[1]) == "--german-layout") {
+    const plainroot_i18n_options_v1 options{
+        sizeof(options), "de_DE.UTF-8", "de-DE"};
+    const auto result = plainroot_i18n_initialize_v1(&options, nullptr, 0);
+    if (result == PLAINROOT_I18N_RESULT_UNSUPPORTED_LOCALE) return 77;
+    if (!expect(result == PLAINROOT_I18N_RESULT_OK &&
+                    plainroot_i18n_bind_domain_v1("plainroot-calculator", argv[2],
+                                                nullptr, 0) == PLAINROOT_I18N_RESULT_OK,
+                "loads the German Calculator catalog"))
+      return 1;
+    return test_german_layout() ? 0 : 1;
+  }
   if (!expect(plainroot_i18n_get_layout_direction_for_tag_v1("ar") ==
                   PLAINROOT_I18N_LAYOUT_DIRECTION_RTL,
               "recognizes Arabic as RTL") ||

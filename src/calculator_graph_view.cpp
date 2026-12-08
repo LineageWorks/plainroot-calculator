@@ -381,8 +381,8 @@ bool CalculatorGraphView::build(std::string* error) {
   auto* graph_actions = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
   function_list_ = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 1.0F);
-  auto* function_list_header = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
+  auto* function_list_header =
+      plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
   const char* functions_label = _("Functions");
   auto* functions_heading = plainroot_ui_label_create_v1(
       context_, functions_label, length(functions_label),
@@ -430,6 +430,8 @@ bool CalculatorGraphView::build(std::string* error) {
       zoom_in_button == nullptr || zoom_out_button == nullptr ||
       reset_button == nullptr || chart_ == nullptr ||
       selection_label_ == nullptr || status_label_ == nullptr ||
+      plainroot_ui_adaptive_box_set_fit_v1(controls, 1) !=
+          PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(
           root_, plainroot_i18n_get_layout_direction_for_tag_v1(
                      language_tag_.c_str()) ==

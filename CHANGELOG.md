@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- Reflow graph controls instead of failing to lay out enlarged translations
+  when the window crosses the compact layout breakpoint.
 - Wrap graph function hints and expose the hint as the input's accessible description.
 - Wrap the selected graph coordinates so both values stay visible on narrow windows.
 - Route plus and minus to the focused graph for zooming and keep them available

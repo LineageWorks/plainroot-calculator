@@ -13,7 +13,7 @@ project(
 )
 
 toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.15.0')
-ui_dep = dependency('plainroot-ui', version: '>= 0.21.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.39.0')
 core_dep = dependency('plainroot-core', version: '>= 0.1.0')
 i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
 qalculate_dep = dependency('libqalculate', version: '>= 4.0.0')
@@ -60,6 +60,12 @@ calculator_graph_view_tests = executable(
 )
 test('calculator graph view responsive layout, RTL, multi-function plotting, keyboard, and pointer inspection',
      calculator_graph_view_tests, timeout: 15)
+test('calculator graph controls reflow with enlarged German text',
+     calculator_graph_view_tests,
+     args: ['--german-layout', meson.current_build_dir() / 'po'],
+     env: ['LC_ALL=de_DE.UTF-8', 'LANGUAGE=de'],
+     depends: calculator_catalogs[0],
+     timeout: 15)
 
 install_data(
   'data/org.plainroot.Calculator.desktop',
