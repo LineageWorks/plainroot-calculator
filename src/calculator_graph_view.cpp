@@ -444,6 +444,8 @@ bool CalculatorGraphView::build(std::string* error) {
       plainroot_ui_widget_set_accessible_description_v1(
           chart_, chart_description, length(chart_description)) !=
           PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_accessibility_role_v1(
+          chart_, PLAINROOT_UI_WIDGET_CHART) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_minimum_size_v1(chart_, 0.0F, 520.0F) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_render_callback_v1(
