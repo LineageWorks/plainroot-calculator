@@ -24,7 +24,7 @@ The scientific controls include libqalculate functions and constants.
 **Backspace** and **Delete** remove the last entered character; **Escape** clears
 the calculation. Arabic and Persian digits are accepted from the keyboard.
 
-The application is localized in English, German, Russian, Arabic, and Hebrew.
+The application is localized in English, German, Italian, Russian, Arabic, and Hebrew.
 The interface uses Material 3 semantic color roles and follows locale text
 direction.
 
