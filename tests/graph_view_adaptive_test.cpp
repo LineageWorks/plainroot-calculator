@@ -33,7 +33,7 @@ struct CalculatorGraphViewTestAccess {
                       CalculatorGraphViewTestSnapshot* snapshot) {
     if (snapshot == nullptr) return false;
     CalculatorGraphView::PlotFrame frame{};
-    if (!view.prepare_frame(bounds, bounds.width < 420.0 ? 12.0F : 14.0F, &frame)) return false;
+    if (!view.prepare_frame(bounds, view.last_font_size_ * (bounds.width < 420.0 ? 0.75F : 0.875F), &frame)) return false;
     snapshot->x = frame.transform.x;
     snapshot->y = frame.transform.y;
     snapshot->plot = frame.plot;
@@ -728,6 +728,38 @@ bool test_combined_graph_input(plainroot_ui_context* context,
   return true;
 }
 
+bool scaled_contextual_anchor(plainroot_ui_context* context,
+                              CalculatorGraphView* view,
+                              std::vector<AccessibleNode>* nodes) {
+  if (!layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, nodes) ||
+      emit_series_color_count(context) == 0)
+    return false;
+  GraphSnapshot before{};
+  if (!capture_graph(view, *nodes, &before)) return false;
+  const auto x = before.plot.x + .73 * before.plot.width;
+  const auto y = before.plot.y + .36 * before.plot.height;
+  double wx=0.0, wy=0.0;
+  if (!world_at_point(before, x, y, &wx, &wy)) return false;
+  plainroot_ui_scroll_input_v1 event{};
+  event.struct_size = sizeof(event);
+  event.modifiers = PLAINROOT_UI_MODIFIER_CONTROL;
+  event.x = x;
+  event.y = y;
+  event.delta_y = 5.0F;
+  if (plainroot_ui_context_handle_scroll_v2(context, &event) != PLAINROOT_UI_RESULT_OK ||
+      !layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, nodes))
+    return false;
+  GraphSnapshot after{};
+  double px=0.0, py=0.0;
+  if (!capture_graph(view, *nodes, &after) || !map_world_point(after, wx, wy, &px, &py)) return false;
+  const auto factor = (after.x.domain_max-after.x.domain_min)/(before.x.domain_max-before.x.domain_min);
+  if (std::abs(px-x)>0.5 || std::abs(py-y)>0.5 || std::abs(factor-1.0/1.05)>1e-8)
+    std::fprintf(stderr,"scaled Ctrl zoom: pixel errors %.6f %.6f ratio %.9f, old/new plot x %.6f %.6f\n",
+                 px-x,py-y,factor,before.plot.x,after.plot.x);
+  return expect(std::abs(px-x)<=0.5 && std::abs(py-y)<=0.5 &&
+                std::abs(factor-1.0/1.05)<=1e-8, "scaled text Ctrl zoom preserves rendered anchor");
+}
+
 bool chart_text_respects_theme(plainroot_ui_context* context,
                                const std::array<float, 4>& viewport,
                                float font_size) {
@@ -1045,12 +1077,14 @@ bool test_language(const char* language, bool rtl) {
     large_text.focus_width = 4.0F;
     if (plainroot_ui_context_set_theme_v1(context, &large_text) != PLAINROOT_UI_RESULT_OK ||
         !chart_text_respects_theme(context, {0.0F, 0.0F, 358.0F, 760.0F}, 18.0F) ||
-        !chart_text_respects_theme(context, {0.0F, 0.0F, 736.0F, 940.0F}, 21.0F))
+        !chart_text_respects_theme(context, {0.0F, 0.0F, 736.0F, 940.0F}, 21.0F) ||
+        (!rtl && !scaled_contextual_anchor(context, &view, &nodes)))
       return false;
     large_text.font_size = 32.0F;
     if (plainroot_ui_context_set_theme_v1(context, &large_text) != PLAINROOT_UI_RESULT_OK ||
         !chart_text_respects_theme(context, {0.0F, 0.0F, 358.0F, 760.0F}, 24.0F) ||
-        !chart_text_respects_theme(context, {0.0F, 0.0F, 1334.0F, 680.0F}, 28.0F))
+        !chart_text_respects_theme(context, {0.0F, 0.0F, 1334.0F, 680.0F}, 28.0F) ||
+        (!rtl && !scaled_contextual_anchor(context, &view, &nodes)))
       return false;
     large_text.font_size = 16.0F;
     large_text.focus_width = 2.0F;
