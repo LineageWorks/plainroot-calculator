@@ -730,16 +730,20 @@ bool test_combined_graph_input(plainroot_ui_context* context,
 
 bool scaled_contextual_anchor(plainroot_ui_context* context,
                               CalculatorGraphView* view,
-                              std::vector<AccessibleNode>* nodes) {
-  if (!layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, nodes) ||
-      emit_series_color_count(context) == 0)
-    return false;
+                              std::vector<AccessibleNode>* nodes,
+                              const std::array<float, 4>& viewport) {
+  if (!layout_at(context, viewport, nodes)) return expect(false, "scaled chart layout");
+  auto* commands = plainroot_render_command_list_v2_create();
+  if (commands == nullptr) return false;
+  const auto emitted = plainroot_ui_context_emit_v1(context, commands);
+  plainroot_render_command_list_v2_destroy(commands);
+  if (emitted != PLAINROOT_UI_RESULT_OK) return expect(false, "scaled chart emission");
   GraphSnapshot before{};
-  if (!capture_graph(view, *nodes, &before)) return false;
+  if (!capture_graph(view, *nodes, &before)) return expect(false, "scaled initial snapshot");
   const auto x = before.plot.x + .73 * before.plot.width;
   const auto y = before.plot.y + .36 * before.plot.height;
   double wx=0.0, wy=0.0;
-  if (!world_at_point(before, x, y, &wx, &wy)) return false;
+  if (!world_at_point(before, x, y, &wx, &wy)) return expect(false, "scaled invert");
   plainroot_ui_scroll_input_v1 event{};
   event.struct_size = sizeof(event);
   event.modifiers = PLAINROOT_UI_MODIFIER_CONTROL;
@@ -747,17 +751,22 @@ bool scaled_contextual_anchor(plainroot_ui_context* context,
   event.y = y;
   event.delta_y = 5.0F;
   if (plainroot_ui_context_handle_scroll_v2(context, &event) != PLAINROOT_UI_RESULT_OK ||
-      !layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, nodes))
-    return false;
+      !layout_at(context, viewport, nodes))
+    return expect(false, "scaled scroll dispatch/layout");
   GraphSnapshot after{};
   double px=0.0, py=0.0;
-  if (!capture_graph(view, *nodes, &after) || !map_world_point(after, wx, wy, &px, &py)) return false;
-  const auto factor = (after.x.domain_max-after.x.domain_min)/(before.x.domain_max-before.x.domain_min);
-  if (std::abs(px-x)>0.5 || std::abs(py-y)>0.5 || std::abs(factor-1.0/1.05)>1e-8)
-    std::fprintf(stderr,"scaled Ctrl zoom: pixel errors %.6f %.6f ratio %.9f, old/new plot x %.6f %.6f\n",
-                 px-x,py-y,factor,before.plot.x,after.plot.x);
-  return expect(std::abs(px-x)<=0.5 && std::abs(py-y)<=0.5 &&
-                std::abs(factor-1.0/1.05)<=1e-8, "scaled text Ctrl zoom preserves rendered anchor");
+  if (!capture_graph(view, *nodes, &after) || !map_world_point(after, wx, wy, &px, &py)) return expect(false, "scaled post snapshot");
+  const auto x_factor = (after.x.domain_max - after.x.domain_min) /
+                        (before.x.domain_max - before.x.domain_min);
+  const auto y_factor = (after.y.domain_max - after.y.domain_min) /
+                        (before.y.domain_max - before.y.domain_min);
+  const bool passed = std::abs(px - x) <= 0.5 && std::abs(py - y) <= 0.5 &&
+                      std::abs(x_factor - 1.0 / 1.05) <= 1e-8 &&
+                      std::abs(y_factor - 1.0 / 1.05) <= 1e-8;
+  if (!passed)
+    std::fprintf(stderr, "scaled Ctrl zoom: pixel errors %.6f %.6f ratios %.9f %.9f\n",
+                 px - x, py - y, x_factor, y_factor);
+  return expect(passed, "scaled text Ctrl zoom preserves rendered anchor");
 }
 
 bool chart_text_respects_theme(plainroot_ui_context* context,
@@ -1078,13 +1087,13 @@ bool test_language(const char* language, bool rtl) {
     if (plainroot_ui_context_set_theme_v1(context, &large_text) != PLAINROOT_UI_RESULT_OK ||
         !chart_text_respects_theme(context, {0.0F, 0.0F, 358.0F, 760.0F}, 18.0F) ||
         !chart_text_respects_theme(context, {0.0F, 0.0F, 736.0F, 940.0F}, 21.0F) ||
-        (!rtl && !scaled_contextual_anchor(context, &view, &nodes)))
+        (!rtl && !scaled_contextual_anchor(context, &view, &nodes, {0.0F,0.0F,736.0F,940.0F})))
       return false;
     large_text.font_size = 32.0F;
     if (plainroot_ui_context_set_theme_v1(context, &large_text) != PLAINROOT_UI_RESULT_OK ||
         !chart_text_respects_theme(context, {0.0F, 0.0F, 358.0F, 760.0F}, 24.0F) ||
         !chart_text_respects_theme(context, {0.0F, 0.0F, 1334.0F, 680.0F}, 28.0F) ||
-        (!rtl && !scaled_contextual_anchor(context, &view, &nodes)))
+        (!rtl && !scaled_contextual_anchor(context, &view, &nodes, {0.0F,0.0F,1334.0F,940.0F})))
       return false;
     large_text.font_size = 16.0F;
     large_text.focus_width = 2.0F;
