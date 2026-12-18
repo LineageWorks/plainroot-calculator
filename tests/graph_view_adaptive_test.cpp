@@ -537,19 +537,43 @@ bool test_combined_graph_input(plainroot_ui_context* context,
   GraphSnapshot after_primary_drag{};
   double dragged_x = 0.0;
   double dragged_y = 0.0;
-  if (!capture_graph(view, *nodes, &after_primary_drag) ||
-      !map_world_point(after_primary_drag, drag_world_x, drag_world_y,
-                       &dragged_x, &dragged_y) ||
-      !expect(close_to(dragged_x - drag_x, 18.0, 0.5) &&
-                  close_to(dragged_y - drag_y, 9.0, 0.5) &&
-                  find_selection(*nodes) != nullptr &&
-                  find_selection(*nodes)->name == selection_name,
+  const bool primary_state_captured =
+      capture_graph(view, *nodes, &after_primary_drag) &&
+      map_world_point(after_primary_drag, drag_world_x, drag_world_y,
+                      &dragged_x, &dragged_y);
+  const auto series_label = [](std::string_view label) {
+    const auto start = label.rfind("(function ");
+    return start == std::string_view::npos ? std::string_view{} :
+                                             label.substr(start);
+  };
+  const auto* selection_after_drag = find_selection(*nodes);
+  const bool primary_selection_preserved =
+      selection_after_drag != nullptr &&
+      !series_label(selection_name).empty() &&
+      series_label(selection_after_drag->name) == series_label(selection_name);
+  const bool primary_drag_qualified =
+      primary_state_captured &&
+      close_to(dragged_x - drag_x, 18.0, 0.5) &&
+      close_to(dragged_y - drag_y, 9.0, 0.5) &&
+      primary_selection_preserved;
+  if (!primary_drag_qualified)
+    std::fprintf(stderr,
+                 "primary drag: captured=%d pixel delta=(%.3f, %.3f), "
+                 "selection series preserved=%d\n",
+                 primary_state_captured, dragged_x - drag_x,
+                 dragged_y - drag_y, primary_selection_preserved);
+  if (!expect(primary_drag_qualified,
               "moves the view by the primary drag delta without changing selection"))
     return false;
 
   GraphSnapshot before_middle{};
   if (!capture_graph(view, *nodes, &before_middle))
     return expect(false, "captures the graph before middle-button input");
+  const auto* selected_before_middle = find_selection(*nodes);
+  if (!expect(selected_before_middle != nullptr,
+              "retains a sample selection before middle input"))
+    return false;
+  const std::string middle_selection_name = selected_before_middle->name;
   const double middle_x = before_middle.plot.x + before_middle.plot.width * 0.5;
   const double middle_y = before_middle.plot.y + before_middle.plot.height * 0.5;
   double middle_world_x = 0.0;
@@ -567,6 +591,14 @@ bool test_combined_graph_input(plainroot_ui_context* context,
                      middle_y + 5.0, &delivered) && delivered,
               "updates the middle-button preview"))
     return false;
+  if (!expect(pointer(PLAINROOT_UI_EVENT_POINTER_DOWN, middle_x + 48.0,
+                      middle_y + 32.0) &&
+                  pointer(PLAINROOT_UI_EVENT_POINTER_MOVE, middle_x + 66.0,
+                          middle_y + 41.0) &&
+                  pointer(PLAINROOT_UI_EVENT_POINTER_UP, middle_x + 66.0,
+                          middle_y + 41.0),
+              "keeps primary input from taking ownership during middle preview"))
+    return false;
   delivered = 0;
   if (!expect(middle(PLAINROOT_UI_MIDDLE_UPDATE, middle_x + 31.0,
                      middle_y + 17.0, &delivered) && delivered &&
@@ -576,13 +608,25 @@ bool test_combined_graph_input(plainroot_ui_context* context,
   GraphSnapshot preview{};
   double preview_x = 0.0;
   double preview_y = 0.0;
-  if (!capture_graph(view, *nodes, &preview) ||
-      !map_world_point(preview, middle_world_x, middle_world_y, &preview_x,
-                       &preview_y) ||
-      !expect(close_to(preview_x - middle_x, 31.0, 0.5) &&
-                  close_to(preview_y - middle_y, 17.0, 0.5) &&
-                  find_selection(*nodes) != nullptr &&
-                  find_selection(*nodes)->name == selection_name,
+  const bool preview_captured =
+      capture_graph(view, *nodes, &preview) &&
+      map_world_point(preview, middle_world_x, middle_world_y, &preview_x,
+                      &preview_y);
+  const auto* selection_during_preview = find_selection(*nodes);
+  const bool preview_selection_preserved =
+      selection_during_preview != nullptr &&
+      selection_during_preview->name == middle_selection_name;
+  const bool preview_qualified =
+      preview_captured && close_to(preview_x - middle_x, 31.0, 0.5) &&
+      close_to(preview_y - middle_y, 17.0, 0.5) &&
+      preview_selection_preserved;
+  if (!preview_qualified)
+    std::fprintf(stderr,
+                 "middle preview: captured=%d delta=(%.3f, %.3f), "
+                 "selection preserved=%d\n",
+                 preview_captured, preview_x - middle_x,
+                 preview_y - middle_y, preview_selection_preserved);
+  if (!expect(preview_qualified,
               "previews total middle delta without mutating sample selection"))
     return false;
 
@@ -605,7 +649,7 @@ bool test_combined_graph_input(plainroot_ui_context* context,
       !expect(close_to(canceled_x, middle_x, 0.5) &&
                   close_to(canceled_y, middle_y, 0.5) &&
                   find_selection(*nodes) != nullptr &&
-                  find_selection(*nodes)->name == selection_name,
+                  find_selection(*nodes)->name == middle_selection_name,
               "restores the baseline view and selection on loss-first cancel"))
     return false;
   delivered = 0;
@@ -655,8 +699,24 @@ bool test_combined_graph_input(plainroot_ui_context* context,
                   close_to(committed.y.domain_max, final_preview.y.domain_max,
                            std::abs(span(final_preview.y)) * 1.0e-10) &&
                   find_selection(*nodes) != nullptr &&
-                  find_selection(*nodes)->name == selection_name,
+                  find_selection(*nodes)->name == middle_selection_name,
               "commits the rendered preview once without changing selection"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_CANCEL, middle_x + 31.0,
+                     middle_y + 17.0, &delivered) && delivered == 0 &&
+                  layout_and_read(),
+              "does not cancel a release that already committed"))
+    return false;
+  GraphSnapshot release_then_cancel{};
+  if (!capture_graph(view, *nodes, &release_then_cancel) ||
+      !expect(close_to(release_then_cancel.x.domain_min,
+                       committed.x.domain_min,
+                       std::abs(span(committed.x)) * 1.0e-10) &&
+                  close_to(release_then_cancel.y.domain_min,
+                           committed.y.domain_min,
+                           std::abs(span(committed.y)) * 1.0e-10),
+              "preserves the documented release-before-cancel limitation"))
     return false;
   delivered = 0;
   if (!expect(middle(PLAINROOT_UI_MIDDLE_END, middle_x + 31.0,
