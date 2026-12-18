@@ -17,6 +17,8 @@
 
 namespace plainroot::calculator {
 
+struct CalculatorGraphViewTestAccess;
+
 class CalculatorGraphView final {
  public:
   CalculatorGraphView() = default;
@@ -33,6 +35,8 @@ class CalculatorGraphView final {
   void set_angle_unit(CalculatorEngine::AngleUnit angle_unit);
 
  private:
+  friend struct CalculatorGraphViewTestAccess;
+
   struct CachedText {
     std::string text;
     float font_size = 0.0F;

@@ -13,10 +13,35 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
+
+struct CalculatorGraphViewTestSnapshot {
+  plainroot::graph::Scale x;
+  plainroot::graph::Scale y;
+  plainroot::render::Rect plot;
+};
+
+namespace plainroot::calculator {
+
+struct CalculatorGraphViewTestAccess {
+  static bool capture(CalculatorGraphView& view,
+                      plainroot::render::Rect bounds,
+                      CalculatorGraphViewTestSnapshot* snapshot) {
+    if (snapshot == nullptr) return false;
+    CalculatorGraphView::PlotFrame frame{};
+    if (!view.prepare_frame(bounds, bounds.width < 420.0 ? 12.0F : 14.0F, &frame)) return false;
+    snapshot->x = frame.transform.x;
+    snapshot->y = frame.transform.y;
+    snapshot->plot = frame.plot;
+    return true;
+  }
+};
+
+}  // namespace plainroot::calculator
 
 namespace {
 
@@ -283,6 +308,364 @@ std::size_t emit_series_color_count(plainroot_ui_context* context) {
   const std::size_t count = rendered_series_color_count(commands);
   plainroot_render_command_list_v2_destroy(commands);
   return count;
+}
+
+using GraphSnapshot = ::CalculatorGraphViewTestSnapshot;
+
+bool map_world_point(const GraphSnapshot& snapshot, double world_x,
+                     double world_y, double* pixel_x, double* pixel_y) {
+  return pixel_x != nullptr && pixel_y != nullptr &&
+         snapshot.x.map(world_x, pixel_x) == PLAINROOT_GRAPH_RESULT_OK &&
+         snapshot.y.map(world_y, pixel_y) == PLAINROOT_GRAPH_RESULT_OK;
+}
+
+bool world_at_point(const GraphSnapshot& snapshot, double pixel_x,
+                    double pixel_y, double* world_x, double* world_y) {
+  return world_x != nullptr && world_y != nullptr &&
+         snapshot.x.invert(pixel_x, world_x) == PLAINROOT_GRAPH_RESULT_OK &&
+         snapshot.y.invert(pixel_y, world_y) == PLAINROOT_GRAPH_RESULT_OK;
+}
+
+bool capture_graph(CalculatorGraphView* view,
+                   const std::vector<AccessibleNode>& nodes,
+                   GraphSnapshot* snapshot) {
+  if (view == nullptr || snapshot == nullptr) return false;
+  const auto* chart = find_named(nodes, "Function plot");
+  if (chart == nullptr || chart->role != PLAINROOT_UI_WIDGET_CHART) return false;
+  return plainroot::calculator::CalculatorGraphViewTestAccess::capture(
+      *view,
+      {chart->bounds.x, chart->bounds.y, chart->bounds.width,
+       chart->bounds.height},
+      snapshot);
+}
+
+bool test_combined_graph_input(plainroot_ui_context* context,
+                               plainroot_ui_widget* scroll,
+                               CalculatorGraphView* view,
+                               std::vector<AccessibleNode>* nodes) {
+  if (context == nullptr || scroll == nullptr || view == nullptr ||
+      nodes == nullptr)
+    return false;
+  const auto chart_rect = [nodes]() -> plainroot_ui_rect_v1 {
+    const auto* chart = find_named(*nodes, "Function plot");
+    return chart == nullptr ? plainroot_ui_rect_v1{} : chart->bounds;
+  };
+  const auto layout_and_read = [&]() {
+    return layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, nodes);
+  };
+  const auto scroll_input = [context](float x, float y, std::uint32_t modifiers,
+                                      float dx, float dy) {
+    plainroot_ui_scroll_input_v1 input{};
+    input.struct_size = sizeof(input);
+    input.modifiers = modifiers;
+    input.x = x;
+    input.y = y;
+    input.delta_x = dx;
+    input.delta_y = dy;
+    return plainroot_ui_context_handle_scroll_v2(context, &input) ==
+           PLAINROOT_UI_RESULT_OK;
+  };
+  const auto pointer = [context](std::uint32_t type, float x, float y) {
+    plainroot_ui_event_v1 event{};
+    event.struct_size = sizeof(event);
+    event.type = type;
+    event.x = x;
+    event.y = y;
+    std::uint8_t handled = 0;
+    return plainroot_ui_context_handle_event_v2(context, &event, &handled) ==
+               PLAINROOT_UI_RESULT_OK &&
+           handled != 0;
+  };
+  const auto middle = [context](std::uint32_t phase, float x, float y,
+                                std::uint8_t* delivered) {
+    return plainroot_ui_context_handle_middle_v1(context, phase, x, y,
+                                                  delivered) ==
+           PLAINROOT_UI_RESULT_OK;
+  };
+  const auto close_to = [](double actual, double expected, double tolerance) {
+    return std::isfinite(actual) && std::isfinite(expected) &&
+           std::abs(actual - expected) <= tolerance;
+  };
+  const auto span = [](const plainroot::graph::Scale& scale) {
+    return scale.domain_max - scale.domain_min;
+  };
+  const auto offsets = [scroll](float* x, float* y) {
+    return plainroot_ui_scroll_area_get_offset_v1(scroll, x, y) ==
+           PLAINROOT_UI_RESULT_OK;
+  };
+
+  if (!layout_and_read())
+    return expect(false, "lays out the populated graph before input qualification");
+  if (!expect(plainroot_ui_scroll_area_set_offset_v1(scroll, 0.0F, 24.0F) ==
+                      PLAINROOT_UI_RESULT_OK &&
+                  layout_and_read(),
+              "establishes a nonzero ancestor scroll offset"))
+    return false;
+  float ancestor_before_x = 0.0F;
+  float ancestor_before_y = 0.0F;
+  if (!offsets(&ancestor_before_x, &ancestor_before_y) ||
+      !expect(scroll_input(5.0F, 5.0F, 0, 0.0F, 5.0F) && layout_and_read(),
+              "routes an outside-chart wheel event through its ancestor"))
+    return false;
+  float ancestor_after_x = 0.0F;
+  float ancestor_after_y = 0.0F;
+  if (!expect(offsets(&ancestor_after_x, &ancestor_after_y) &&
+                  (std::abs(ancestor_after_y - ancestor_before_y) > 0.01F ||
+                   std::abs(ancestor_after_x - ancestor_before_x) > 0.01F),
+              "scrolls the ancestor outside the plotted chart"))
+    return false;
+
+  GraphSnapshot initial{};
+  auto rect = chart_rect();
+  if (!expect(rect.width >= 250.0F && rect.height >= 280.0F &&
+                  capture_graph(view, *nodes, &initial),
+              "captures the rendered graph transform and plot bounds"))
+    return false;
+  const double center_x = initial.plot.x + initial.plot.width * 0.5;
+  const double center_y = initial.plot.y + initial.plot.height * 0.5;
+  double center_world_x = 0.0;
+  double center_world_y = 0.0;
+  if (!world_at_point(initial, center_x, center_y, &center_world_x,
+                      &center_world_y))
+    return expect(false, "inverts the graph center through the shared transform");
+  float wheel_before_x = 0.0F;
+  float wheel_before_y = 0.0F;
+  if (!offsets(&wheel_before_x, &wheel_before_y) ||
+      !expect(scroll_input(static_cast<float>(center_x),
+                           static_cast<float>(center_y), 0, 0.0F, 5.0F) &&
+                  layout_and_read(),
+              "dispatches one ordinary vertical wheel event over the plot"))
+    return false;
+  GraphSnapshot centered{};
+  float wheel_after_x = 0.0F;
+  float wheel_after_y = 0.0F;
+  if (!capture_graph(view, *nodes, &centered) ||
+      !offsets(&wheel_after_x, &wheel_after_y) ||
+      !expect(close_to(span(centered.x) / span(initial.x), 1.0 / 1.05,
+                       0.0005) &&
+                  close_to(span(centered.y) / span(initial.y), 1.0 / 1.05,
+                           0.0005) &&
+                  close_to(centered.x.domain_min * 0.5 +
+                               centered.x.domain_max * 0.5,
+                           center_world_x, std::abs(span(initial.x) * 0.001)) &&
+                  close_to(centered.y.domain_min * 0.5 +
+                               centered.y.domain_max * 0.5,
+                           center_world_y, std::abs(span(initial.y) * 0.001)) &&
+                  std::abs(wheel_after_x - wheel_before_x) < 0.01F &&
+                  std::abs(wheel_after_y - wheel_before_y) < 0.01F,
+              "keeps legacy wheel zoom centered and does not scroll its ancestor"))
+    return false;
+
+  const double anchor_x = centered.plot.x + centered.plot.width * 0.73;
+  const double anchor_y = centered.plot.y + centered.plot.height * 0.36;
+  double anchor_world_x = 0.0;
+  double anchor_world_y = 0.0;
+  if (!world_at_point(centered, anchor_x, anchor_y, &anchor_world_x,
+                      &anchor_world_y))
+    return expect(false, "inverts the Ctrl-scroll cursor anchor");
+  if (!expect(scroll_input(static_cast<float>(anchor_x),
+                           static_cast<float>(anchor_y),
+                           PLAINROOT_UI_MODIFIER_CONTROL, 0.0F, 5.0F) &&
+                  layout_and_read(),
+              "dispatches one Ctrl vertical scroll over the plot"))
+    return false;
+  GraphSnapshot anchored{};
+  double anchored_x = 0.0;
+  double anchored_y = 0.0;
+  const bool captured_anchor =
+      capture_graph(view, *nodes, &anchored) &&
+      map_world_point(anchored, anchor_world_x, anchor_world_y, &anchored_x,
+                      &anchored_y);
+  const bool ctrl_zoom_qualified =
+      captured_anchor &&
+      close_to(span(anchored.x) / span(centered.x), 1.0 / 1.05, 0.0005) &&
+      close_to(span(anchored.y) / span(centered.y), 1.0 / 1.05, 0.0005) &&
+      std::abs(anchored_x - anchor_x) <= 0.5 &&
+      std::abs(anchored_y - anchor_y) <= 0.5;
+  if (!ctrl_zoom_qualified)
+    std::fprintf(stderr,
+                 "Ctrl anchor: capture=%d scale ratios x=%.9f y=%.9f, "
+                 "mapped=(%.3f, %.3f), target=(%.3f, %.3f), error=(%.3f, "
+                 "%.3f)\n",
+                 captured_anchor,
+                 captured_anchor ? span(anchored.x) / span(centered.x) : 0.0,
+                 captured_anchor ? span(anchored.y) / span(centered.y) : 0.0,
+                 anchored_x, anchored_y, anchor_x, anchor_y,
+                 captured_anchor ? anchored_x - anchor_x : 0.0,
+                 captured_anchor ? anchored_y - anchor_y : 0.0);
+  if (!expect(ctrl_zoom_qualified,
+              "zooms both axes once with no fallback and at most 0.5 px anchor error"))
+    return false;
+
+  if (!expect(scroll_input(static_cast<float>(anchor_x),
+                           static_cast<float>(anchor_y),
+                           PLAINROOT_UI_MODIFIER_CONTROL, 5.0F, 0.0F) &&
+                  layout_and_read(),
+              "dispatches a horizontal Ctrl scroll over the plot"))
+    return false;
+  GraphSnapshot horizontal{};
+  if (!capture_graph(view, *nodes, &horizontal) ||
+      !expect(close_to(span(horizontal.x), span(anchored.x), 0.000001) &&
+                  close_to(span(horizontal.y), span(anchored.y), 0.000001),
+              "leaves both graph axes unchanged for horizontal Ctrl scrolling"))
+    return false;
+
+  const auto* selection_before_drag = find_selection(*nodes);
+  if (!expect(selection_before_drag != nullptr,
+              "retains the primary-pointer sample selection before drag"))
+    return false;
+  const std::string selection_name = selection_before_drag->name;
+  GraphSnapshot before_primary_drag{};
+  if (!capture_graph(view, *nodes, &before_primary_drag))
+    return expect(false, "captures the graph before primary drag");
+  const double drag_x = before_primary_drag.plot.x +
+                        before_primary_drag.plot.width * 0.5;
+  const double drag_y = before_primary_drag.plot.y +
+                        before_primary_drag.plot.height * 0.5;
+  double drag_world_x = 0.0;
+  double drag_world_y = 0.0;
+  if (!world_at_point(before_primary_drag, drag_x, drag_y, &drag_world_x,
+                      &drag_world_y) ||
+      !expect(pointer(PLAINROOT_UI_EVENT_POINTER_DOWN, drag_x, drag_y) &&
+                  pointer(PLAINROOT_UI_EVENT_POINTER_MOVE, drag_x + 18.0,
+                          drag_y + 9.0) &&
+                  pointer(PLAINROOT_UI_EVENT_POINTER_UP, drag_x + 18.0,
+                          drag_y + 9.0) &&
+                  layout_and_read(),
+              "preserves primary-button graph drag dispatch"))
+    return false;
+  GraphSnapshot after_primary_drag{};
+  double dragged_x = 0.0;
+  double dragged_y = 0.0;
+  if (!capture_graph(view, *nodes, &after_primary_drag) ||
+      !map_world_point(after_primary_drag, drag_world_x, drag_world_y,
+                       &dragged_x, &dragged_y) ||
+      !expect(close_to(dragged_x - drag_x, 18.0, 0.5) &&
+                  close_to(dragged_y - drag_y, 9.0, 0.5) &&
+                  find_selection(*nodes) != nullptr &&
+                  find_selection(*nodes)->name == selection_name,
+              "moves the view by the primary drag delta without changing selection"))
+    return false;
+
+  GraphSnapshot before_middle{};
+  if (!capture_graph(view, *nodes, &before_middle))
+    return expect(false, "captures the graph before middle-button input");
+  const double middle_x = before_middle.plot.x + before_middle.plot.width * 0.5;
+  const double middle_y = before_middle.plot.y + before_middle.plot.height * 0.5;
+  double middle_world_x = 0.0;
+  double middle_world_y = 0.0;
+  if (!world_at_point(before_middle, middle_x, middle_y, &middle_world_x,
+                      &middle_world_y))
+    return expect(false, "inverts the middle-button anchor");
+  std::uint8_t delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_BEGIN, middle_x, middle_y,
+                     &delivered) && delivered,
+              "begins middle-button view ownership inside the plot"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_UPDATE, middle_x + 10.0,
+                     middle_y + 5.0, &delivered) && delivered,
+              "updates the middle-button preview"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_UPDATE, middle_x + 31.0,
+                     middle_y + 17.0, &delivered) && delivered &&
+                  layout_and_read(),
+              "uses the final pointer position for the preview"))
+    return false;
+  GraphSnapshot preview{};
+  double preview_x = 0.0;
+  double preview_y = 0.0;
+  if (!capture_graph(view, *nodes, &preview) ||
+      !map_world_point(preview, middle_world_x, middle_world_y, &preview_x,
+                       &preview_y) ||
+      !expect(close_to(preview_x - middle_x, 31.0, 0.5) &&
+                  close_to(preview_y - middle_y, 17.0, 0.5) &&
+                  find_selection(*nodes) != nullptr &&
+                  find_selection(*nodes)->name == selection_name,
+              "previews total middle delta without mutating sample selection"))
+    return false;
+
+  plainroot_ui_event_v1 focus_lost{};
+  focus_lost.struct_size = sizeof(focus_lost);
+  focus_lost.type = PLAINROOT_UI_EVENT_FOCUS_LOST;
+  std::uint8_t focus_handled = 0;
+  if (!expect(plainroot_ui_context_handle_event_v2(context, &focus_lost,
+                                                   &focus_handled) ==
+                      PLAINROOT_UI_RESULT_OK &&
+                  layout_and_read(),
+              "delivers focus loss while a middle interaction is active"))
+    return false;
+  GraphSnapshot canceled{};
+  double canceled_x = 0.0;
+  double canceled_y = 0.0;
+  if (!capture_graph(view, *nodes, &canceled) ||
+      !map_world_point(canceled, middle_world_x, middle_world_y, &canceled_x,
+                       &canceled_y) ||
+      !expect(close_to(canceled_x, middle_x, 0.5) &&
+                  close_to(canceled_y, middle_y, 0.5) &&
+                  find_selection(*nodes) != nullptr &&
+                  find_selection(*nodes)->name == selection_name,
+              "restores the baseline view and selection on loss-first cancel"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_UPDATE, middle_x + 80.0,
+                     middle_y + 45.0, &delivered) && delivered == 0 &&
+                  layout_and_read(),
+              "ignores late middle updates after cancellation"))
+    return false;
+  GraphSnapshot late{};
+  double late_x = 0.0;
+  double late_y = 0.0;
+  if (!capture_graph(view, *nodes, &late) ||
+      !map_world_point(late, middle_world_x, middle_world_y, &late_x, &late_y) ||
+      !expect(close_to(late_x, middle_x, 0.5) &&
+                  close_to(late_y, middle_y, 0.5),
+              "keeps late canceled input from editing the graph"))
+    return false;
+
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_BEGIN, middle_x, middle_y,
+                     &delivered) && delivered,
+              "starts a fresh middle interaction after cancellation"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_UPDATE, middle_x + 31.0,
+                     middle_y + 17.0, &delivered) && delivered &&
+                  layout_and_read(),
+              "previews the middle delta before commit"))
+    return false;
+  GraphSnapshot final_preview{};
+  if (!capture_graph(view, *nodes, &final_preview))
+    return expect(false, "captures middle preview before release");
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_END, middle_x + 31.0,
+                     middle_y + 17.0, &delivered) && delivered &&
+                  layout_and_read(),
+              "commits one effective middle delta on release"))
+    return false;
+  GraphSnapshot committed{};
+  if (!capture_graph(view, *nodes, &committed) ||
+      !expect(close_to(committed.x.domain_min, final_preview.x.domain_min,
+                       std::abs(span(final_preview.x)) * 1.0e-10) &&
+                  close_to(committed.x.domain_max, final_preview.x.domain_max,
+                           std::abs(span(final_preview.x)) * 1.0e-10) &&
+                  close_to(committed.y.domain_min, final_preview.y.domain_min,
+                           std::abs(span(final_preview.y)) * 1.0e-10) &&
+                  close_to(committed.y.domain_max, final_preview.y.domain_max,
+                           std::abs(span(final_preview.y)) * 1.0e-10) &&
+                  find_selection(*nodes) != nullptr &&
+                  find_selection(*nodes)->name == selection_name,
+              "commits the rendered preview once without changing selection"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_END, middle_x + 31.0,
+                     middle_y + 17.0, &delivered) && delivered == 0 &&
+                  layout_and_read(),
+              "ignores a duplicate release after commit"))
+    return false;
+
+  return true;
 }
 
 bool chart_text_respects_theme(plainroot_ui_context* context,
@@ -587,6 +970,9 @@ bool test_language(const char* language, bool rtl) {
     if (!expect(pointer_selection != nullptr &&
                     pointer_selection->name != keyboard_selection_text,
                 "updates the accessible sample summary after pointer selection"))
+      return false;
+
+    if (!rtl && !test_combined_graph_input(context, scroll, &view, &nodes))
       return false;
 
     plainroot_ui_theme_v1 large_text{};
