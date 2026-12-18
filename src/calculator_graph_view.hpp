@@ -64,6 +64,22 @@ class CalculatorGraphView final {
     std::vector<plainroot_graph_sample_v1> samples;
   };
 
+  struct MiddlePreview {
+    plainroot::graph::Scale base_x_scale{};
+    plainroot::graph::Scale base_y_scale{};
+    plainroot::graph::Scale preview_x_scale{};
+    plainroot::graph::Scale preview_y_scale{};
+    float start_x = 0.0F;
+    float start_y = 0.0F;
+    float current_x = 0.0F;
+    float current_y = 0.0F;
+    float plot_width = 0.0F;
+    float plot_height = 0.0F;
+    bool baseline_auto_fit_y = false;
+    bool active = false;
+    bool valid = false;
+  };
+
   static void plot_activated(void* user_data, plainroot_ui_widget* button);
   static void add_function_activated(void* user_data,
                                      plainroot_ui_widget* button);
@@ -84,6 +100,11 @@ class CalculatorGraphView final {
   static plainroot_ui_result_v1 handle_graph_scroll(
       void* user_data, plainroot_ui_widget* widget, float delta_x,
       float delta_y, std::uint8_t* handled);
+  static plainroot_ui_result_v1 handle_contextual_graph_scroll(
+      void* user_data, plainroot_ui_widget* widget,
+      const plainroot_ui_scroll_input_v1* event, std::uint8_t* consumed);
+  static void handle_graph_middle(void* user_data, plainroot_ui_widget* widget,
+                                  std::uint32_t phase, float x, float y);
 
   bool build(std::string* error);
   bool append(plainroot_ui_widget* parent, plainroot_ui_widget* child,
@@ -109,7 +130,10 @@ class CalculatorGraphView final {
   void set_status(const char* message);
   void request_redraw();
   void zoom(double factor, bool zoom_x = true, bool zoom_y = true);
+  bool zoom_at(double world_x, double world_y, double factor);
   void pan(double x_fraction, double y_fraction);
+  bool update_middle_preview(float x, float y);
+  void cancel_middle_preview();
   void set_axis_ranges(double x_min, double x_max,
                        const std::vector<double>& finite_y);
   std::vector<const std::vector<plainroot_graph_sample_v1>*>
@@ -150,11 +174,13 @@ class CalculatorGraphView final {
       CalculatorEngine::AngleUnit::degrees;
   float last_pointer_x_ = 0.0F;
   float last_pointer_y_ = 0.0F;
+  float last_font_size_ = 16.0F;
   float last_plot_width_ = 0.0F;
   float last_plot_height_ = 0.0F;
   bool focused_ = false;
   bool dragging_ = false;
   bool drag_moved_ = false;
+  MiddlePreview middle_preview_{};
   bool auto_fit_y_ = true;
 };
 
