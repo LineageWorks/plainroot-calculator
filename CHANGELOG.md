@@ -2,6 +2,11 @@
 
 ## 0.1.0 (unreleased)
 
+- Add a read-only calculation inspector with complete expression and result
+  selection and copy, and show the angle setting used for the displayed result.
+- Wrap measured scientific control groups and the workspace toolbar using
+  the existing text preference and full labels.
+
 - Identify the function plot as a chart for assistive technology.
 
 - Scale rendered Graph axis labels with the text preference, space tick labels

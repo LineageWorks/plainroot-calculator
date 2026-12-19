@@ -565,3 +565,67 @@ msgstr "מדעי"
 #: src/calculator_history_view.cpp:33
 msgid "Close History"
 msgstr "סגירת ההיסטוריה"
+
+#: src/calculator_ui_layout.cpp:219
+msgid "Inspect calculation"
+msgstr "הצגת החישוב"
+
+#: src/calculator_ui_layout.cpp:238
+msgid "Calculation details"
+msgstr "פרטי החישוב"
+
+#: src/calculator_ui_layout.cpp:239
+msgid "Close calculation details"
+msgstr "סגירת פרטי החישוב"
+
+#: src/calculator_ui_layout.cpp:244
+msgid "Close"
+msgstr "סגירה"
+
+#: src/calculator_ui_layout.cpp:284
+msgid "Expression viewport"
+msgstr "אזור הביטוי"
+
+#: src/calculator_ui_layout.cpp:284
+msgid "Complete expression"
+msgstr "הביטוי המלא"
+
+#: src/calculator_ui_layout.cpp:285
+msgid "No expression entered."
+msgstr "לא הוזן ביטוי."
+
+#: src/calculator_ui_layout.cpp:287
+msgid "Result viewport"
+msgstr "אזור התוצאה"
+
+#: src/calculator_ui_layout.cpp:287
+msgid "Complete result"
+msgstr "התוצאה המלאה"
+
+#: src/calculator_ui_layout.cpp:288
+msgid "No result available."
+msgstr "אין תוצאה זמינה."
+
+#: src/calculator_ui.cpp:371
+msgid "Result evaluated with degrees."
+msgstr "התוצאה חושבה במעלות."
+
+#: src/calculator_ui.cpp:372
+msgid "Result evaluated with radians."
+msgstr "התוצאה חושבה ברדיאנים."
+
+#: src/calculator_ui.cpp:373
+msgid "Result evaluated with degrees. Current mode: radians."
+msgstr "התוצאה חושבה במעלות. המצב הנוכחי: רדיאנים."
+
+#: src/calculator_ui.cpp:374
+msgid "Result evaluated with radians. Current mode: degrees."
+msgstr "התוצאה חושבה ברדיאנים. המצב הנוכחי: מעלות."
+
+#: src/calculator_ui.cpp:381
+msgid "Unable to display the evaluation context."
+msgstr "לא ניתן להציג את הקשר החישוב."
+
+#: src/calculator_ui.cpp:423 src/calculator_ui.cpp:438
+msgid "Unable to inspect the calculation."
+msgstr "לא ניתן להציג את פרטי החישוב."

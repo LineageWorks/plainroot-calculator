@@ -567,3 +567,67 @@ msgstr "علمي"
 #: src/calculator_history_view.cpp:33
 msgid "Close History"
 msgstr "إغلاق السجل"
+
+#: src/calculator_ui_layout.cpp:219
+msgid "Inspect calculation"
+msgstr "عرض الحساب"
+
+#: src/calculator_ui_layout.cpp:238
+msgid "Calculation details"
+msgstr "تفاصيل الحساب"
+
+#: src/calculator_ui_layout.cpp:239
+msgid "Close calculation details"
+msgstr "إغلاق تفاصيل الحساب"
+
+#: src/calculator_ui_layout.cpp:244
+msgid "Close"
+msgstr "إغلاق"
+
+#: src/calculator_ui_layout.cpp:284
+msgid "Expression viewport"
+msgstr "منطقة التعبير"
+
+#: src/calculator_ui_layout.cpp:284
+msgid "Complete expression"
+msgstr "التعبير الكامل"
+
+#: src/calculator_ui_layout.cpp:285
+msgid "No expression entered."
+msgstr "لم يُدخَل تعبير."
+
+#: src/calculator_ui_layout.cpp:287
+msgid "Result viewport"
+msgstr "منطقة النتيجة"
+
+#: src/calculator_ui_layout.cpp:287
+msgid "Complete result"
+msgstr "النتيجة الكاملة"
+
+#: src/calculator_ui_layout.cpp:288
+msgid "No result available."
+msgstr "لا توجد نتيجة."
+
+#: src/calculator_ui.cpp:371
+msgid "Result evaluated with degrees."
+msgstr "حُسبت النتيجة باستخدام الدرجات."
+
+#: src/calculator_ui.cpp:372
+msgid "Result evaluated with radians."
+msgstr "حُسبت النتيجة باستخدام الراديان."
+
+#: src/calculator_ui.cpp:373
+msgid "Result evaluated with degrees. Current mode: radians."
+msgstr "حُسبت النتيجة باستخدام الدرجات. الوضع الحالي: الراديان."
+
+#: src/calculator_ui.cpp:374
+msgid "Result evaluated with radians. Current mode: degrees."
+msgstr "حُسبت النتيجة باستخدام الراديان. الوضع الحالي: الدرجات."
+
+#: src/calculator_ui.cpp:381
+msgid "Unable to display the evaluation context."
+msgstr "تعذّر عرض سياق الحساب."
+
+#: src/calculator_ui.cpp:423 src/calculator_ui.cpp:438
+msgid "Unable to inspect the calculation."
+msgstr "تعذّر عرض تفاصيل الحساب."

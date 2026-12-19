@@ -3,6 +3,8 @@
 
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/ui/theme.h>
+#include <plainroot/ui/content.h>
+#include <plainroot/ui/accessibility.h>
 
 #include <charconv>
 #include <cstdint>
@@ -71,6 +73,20 @@ void set_display_text(plainroot_ui_widget* label, plainroot_ui_widget* scroll,
                                        static_cast<std::uint32_t>(text.size()));
   // Layout clamps this offset to the new horizontal range after the text changes.
   (void)plainroot_ui_scroll_area_set_offset_v1(scroll, std::numeric_limits<float>::max(), 0.0F);
+}
+
+bool set_rich_value(plainroot_ui_widget* widget, std::string_view value) {
+  if (widget == nullptr || value.size() > std::numeric_limits<std::uint32_t>::max())
+    return false;
+  plainroot_ui_accessible_details_v1 details{};
+  details.struct_size = sizeof(details);
+  if (plainroot_ui_widget_accessible_details_v1(widget, &details) !=
+      PLAINROOT_UI_RESULT_OK) return false;
+  if (std::string_view(details.text_utf8, details.text_length) == value)
+    return true;
+  return plainroot_ui_rich_text_set_plain_text_v1(
+      widget, value.data(), static_cast<std::uint32_t>(value.size())) ==
+      PLAINROOT_UI_RESULT_OK;
 }
 
 }  // namespace
@@ -152,7 +168,7 @@ void CalculatorUi::key_activated(void* user_data, plainroot_ui_widget*) {
 }
 
 void CalculatorUi::activate(const KeyBinding& binding) {
-  if (history_open_) return;
+  if (modal_open()) return;
   switch (binding.action) {
     case KeyAction::evaluate:
       calculate();
@@ -175,6 +191,7 @@ void CalculatorUi::activate(const KeyBinding& binding) {
       set_status(angle_unit_ == CalculatorEngine::AngleUnit::degrees
                      ? _("Angle unit: degrees")
                      : _("Angle unit: radians"));
+      update_result_context();
       return;
     case KeyAction::memory_clear:
       has_memory_ = false;
@@ -261,19 +278,22 @@ void CalculatorUi::calculate() {
   std::string error;
   if (engine_ == nullptr ||
       !engine_->evaluate(expression_, &result, &error, angle_unit_)) {
-    set_result_display("—", 3);
     result_shown_ = false;
+    set_result_display("—", 3);
     set_status(error.empty() ? _("Calculation failed.") : error.c_str());
+    update_result_context();
     return;
   }
 
   last_result_ = result;
+  result_angle_unit_ = angle_unit_;
   result_shown_ = true;
   set_result_display(result.c_str(), static_cast<std::uint32_t>(result.size()));
   history_.insert(history_.begin(), {expression_, result});
   if (history_.size() > kHistoryLimit) history_.resize(kHistoryLimit);
   update_history_view();
   set_status("");
+  update_result_context();
 }
 
 void CalculatorUi::insert_text(const char* text, std::size_t text_length) {
@@ -288,6 +308,7 @@ void CalculatorUi::insert_text(const char* text, std::size_t text_length) {
   expression_.append(text, text_length);
   update_expression_display();
   set_status("");
+  update_result_context();
 }
 
 void CalculatorUi::clear_expression() {
@@ -296,6 +317,7 @@ void CalculatorUi::clear_expression() {
   result_shown_ = false;
   set_result_display("—", 3);
   set_status("");
+  update_result_context();
 }
 
 void CalculatorUi::erase_character() {
@@ -309,6 +331,7 @@ void CalculatorUi::erase_character() {
   update_expression_display();
   set_result_display("—", 3);
   set_status("");
+  update_result_context();
 }
 
 void CalculatorUi::negate_expression() {
@@ -319,6 +342,7 @@ void CalculatorUi::negate_expression() {
   } else {
     set_result_display("—", 3);
     set_status("");
+    update_result_context();
   }
 }
 
@@ -340,8 +364,88 @@ void CalculatorUi::update_angle_button() {
       angle_button_, description, length(description));
 }
 
+const char* CalculatorUi::result_context_text() const {
+  if (!result_shown_) return "";
+  const bool degrees = result_angle_unit_ == CalculatorEngine::AngleUnit::degrees;
+  if (result_angle_unit_ == angle_unit_)
+    return degrees ? _("Result evaluated with degrees.") :
+                     _("Result evaluated with radians.");
+  return degrees ? _("Result evaluated with degrees. Current mode: radians.") :
+                   _("Result evaluated with radians. Current mode: degrees.");
+}
+
+void CalculatorUi::update_result_context() {
+  if (result_context_ == nullptr) return;
+  const bool updated = set_rich_value(result_context_, result_context_text());
+  (void)plainroot_ui_widget_set_visible_v1(result_context_, updated && result_shown_);
+  if (!updated) set_status(_("Unable to display the evaluation context."));
+}
+
+plainroot_ui_result_v1 CalculatorUi::inspector_input(
+    void*, plainroot_ui_widget*, const plainroot_ui_event_v1* event,
+    std::uint8_t* handled) {
+  if (event == nullptr || handled == nullptr) return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+  *handled = PLAINROOT_UI_EVENT_UNHANDLED;
+  if (event->type == PLAINROOT_UI_EVENT_KEY_DOWN) {
+    if (event->key == PLAINROOT_UI_KEY_COPY)
+      *handled = PLAINROOT_UI_EVENT_HANDLED;
+    else if (event->key == PLAINROOT_UI_KEY_CUT ||
+             event->key == PLAINROOT_UI_KEY_PASTE)
+      *handled = PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT;
+  }
+  return PLAINROOT_UI_RESULT_OK;
+}
+
+bool CalculatorUi::prepare_inspector() {
+  const std::string_view expression = expression_;
+  const std::string_view result = result_shown_ ? std::string_view(last_result_) : std::string_view{};
+  return set_rich_value(inspector_expression_text_, expression) &&
+      set_rich_value(inspector_result_text_, result) &&
+      set_rich_value(inspector_context_, result_context_text()) &&
+      plainroot_ui_widget_set_visible_v1(inspector_expression_block_, !expression.empty()) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_visible_v1(inspector_empty_expression_, expression.empty()) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_visible_v1(inspector_result_block_, result_shown_) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_visible_v1(inspector_empty_result_, !result_shown_) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_visible_v1(inspector_context_, result_shown_) ==
+          PLAINROOT_UI_RESULT_OK;
+}
+
+void CalculatorUi::open_inspector() {
+  if (window_ == nullptr || inspector_content_ == nullptr ||
+      workspace_ == Workspace::graph || modal_open()) return;
+  inspector_open_ = true;
+  if (!prepare_inspector()) {
+    inspector_open_ = false;
+    set_status(_("Unable to inspect the calculation."));
+    return;
+  }
+  plainroot_toolkit_sheet_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.dismiss_on_escape = 1;
+  options.dismiss_on_backdrop = 1;
+  options.dismissed = [](void* data, plainroot_toolkit_window*,
+                         plainroot_toolkit_sheet_dismiss_reason_v1) {
+    static_cast<CalculatorUi*>(data)->inspector_open_ = false;
+  };
+  options.user_data = this;
+  if (plainroot_toolkit_window_show_bottom_sheet_v1(
+          window_, inspector_content_, &options) != PLAINROOT_TOOLKIT_RESULT_OK) {
+    inspector_open_ = false;
+    set_status(_("Unable to inspect the calculation."));
+  }
+}
+
+void CalculatorUi::dismiss_inspector() {
+  if (inspector_open_ && window_ != nullptr)
+    (void)plainroot_toolkit_window_dismiss_sheet_v1(window_);
+}
+
 void CalculatorUi::open_history() {
-  if (window_ == nullptr || history_content_ == nullptr || history_open_) return;
+  if (window_ == nullptr || history_content_ == nullptr || modal_open()) return;
 
   plainroot_toolkit_sheet_options_v1 options{};
   options.struct_size = sizeof(options);
@@ -440,7 +544,7 @@ void CalculatorUi::keyboard_shortcut(void* user_data,
   auto* self = static_cast<CalculatorUi*>(user_data);
   if (self == nullptr || action_id == nullptr) return;
   const std::string_view id(action_id);
-  if (self->history_open_) return;
+  if (self->modal_open()) return;
   if (self->workspace_ == Workspace::graph && !id.starts_with("insert-")) {
     if (id == "calculate-equals") self->route_graph_printable('=');
     return;

@@ -572,3 +572,67 @@ msgstr "Wissenschaftlich"
 #: src/calculator_history_view.cpp:33
 msgid "Close History"
 msgstr "Verlauf schließen"
+
+#: src/calculator_ui_layout.cpp:219
+msgid "Inspect calculation"
+msgstr "Berechnung ansehen"
+
+#: src/calculator_ui_layout.cpp:238
+msgid "Calculation details"
+msgstr "Details zur Berechnung"
+
+#: src/calculator_ui_layout.cpp:239
+msgid "Close calculation details"
+msgstr "Berechnungsdetails schließen"
+
+#: src/calculator_ui_layout.cpp:244
+msgid "Close"
+msgstr "Schließen"
+
+#: src/calculator_ui_layout.cpp:284
+msgid "Expression viewport"
+msgstr "Ausdrucksbereich"
+
+#: src/calculator_ui_layout.cpp:284
+msgid "Complete expression"
+msgstr "Vollständiger Ausdruck"
+
+#: src/calculator_ui_layout.cpp:285
+msgid "No expression entered."
+msgstr "Kein Ausdruck eingegeben."
+
+#: src/calculator_ui_layout.cpp:287
+msgid "Result viewport"
+msgstr "Ergebnisbereich"
+
+#: src/calculator_ui_layout.cpp:287
+msgid "Complete result"
+msgstr "Vollständiges Ergebnis"
+
+#: src/calculator_ui_layout.cpp:288
+msgid "No result available."
+msgstr "Kein Ergebnis vorhanden."
+
+#: src/calculator_ui.cpp:371
+msgid "Result evaluated with degrees."
+msgstr "Ergebnis mit Grad berechnet."
+
+#: src/calculator_ui.cpp:372
+msgid "Result evaluated with radians."
+msgstr "Ergebnis mit Radiant berechnet."
+
+#: src/calculator_ui.cpp:373
+msgid "Result evaluated with degrees. Current mode: radians."
+msgstr "Ergebnis mit Grad berechnet. Aktueller Modus: Radiant."
+
+#: src/calculator_ui.cpp:374
+msgid "Result evaluated with radians. Current mode: degrees."
+msgstr "Ergebnis mit Radiant berechnet. Aktueller Modus: Grad."
+
+#: src/calculator_ui.cpp:381
+msgid "Unable to display the evaluation context."
+msgstr "Der Berechnungskontext kann nicht angezeigt werden."
+
+#: src/calculator_ui.cpp:423 src/calculator_ui.cpp:438
+msgid "Unable to inspect the calculation."
+msgstr "Die Berechnung kann nicht angezeigt werden."

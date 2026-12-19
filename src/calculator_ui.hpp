@@ -71,6 +71,15 @@ class CalculatorUi final {
   bool build(std::string* error);
   bool build_display(plainroot_ui_widget* parent, std::string* error);
   plainroot_ui_widget* build_history_view(std::string* error);
+  bool build_inspector(std::string* error);
+  bool prepare_inspector();
+  void open_inspector();
+  void dismiss_inspector();
+  bool modal_open() const { return history_open_ || inspector_open_; }
+  const char* result_context_text() const;
+  void update_result_context();
+  static plainroot_ui_result_v1 inspector_input(
+      void*, plainroot_ui_widget*, const plainroot_ui_event_v1*, std::uint8_t*);
   bool append(plainroot_ui_widget* parent, plainroot_ui_widget* child,
               std::string* error);
   void calculate();
@@ -99,6 +108,15 @@ class CalculatorUi final {
   plainroot_ui_widget* result_display_ = nullptr;
   plainroot_ui_widget* result_scroll_ = nullptr;
   plainroot_ui_widget* status_label_ = nullptr;
+  plainroot_ui_widget* result_context_ = nullptr;
+  plainroot_ui_widget* inspector_content_ = nullptr;
+  plainroot_ui_widget* inspector_expression_block_ = nullptr;
+  plainroot_ui_widget* inspector_result_block_ = nullptr;
+  plainroot_ui_widget* inspector_expression_text_ = nullptr;
+  plainroot_ui_widget* inspector_result_text_ = nullptr;
+  plainroot_ui_widget* inspector_empty_expression_ = nullptr;
+  plainroot_ui_widget* inspector_empty_result_ = nullptr;
+  plainroot_ui_widget* inspector_context_ = nullptr;
   plainroot_ui_widget* page_padding_ = nullptr;
   plainroot_ui_widget* view_switcher_ = nullptr;
   plainroot_ui_widget* workspace_selector_ = nullptr;
@@ -124,10 +142,12 @@ class CalculatorUi final {
   bool result_shown_ = false;
   bool has_memory_ = false;
   bool history_open_ = false;
+  bool inspector_open_ = false;
   Workspace workspace_ = Workspace::standard;
   float content_width_ = 0.0F;
   CalculatorEngine::AngleUnit angle_unit_ =
       CalculatorEngine::AngleUnit::degrees;
+  CalculatorEngine::AngleUnit result_angle_unit_ = CalculatorEngine::AngleUnit::degrees;
   std::string font_path_;
   std::string language_tag_ = "en";
 

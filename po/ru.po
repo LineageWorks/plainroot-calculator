@@ -573,3 +573,67 @@ msgstr "Инженерный"
 #: src/calculator_history_view.cpp:33
 msgid "Close History"
 msgstr "Закрыть историю"
+
+#: src/calculator_ui_layout.cpp:219
+msgid "Inspect calculation"
+msgstr "Просмотреть расчёт"
+
+#: src/calculator_ui_layout.cpp:238
+msgid "Calculation details"
+msgstr "Подробности расчёта"
+
+#: src/calculator_ui_layout.cpp:239
+msgid "Close calculation details"
+msgstr "Закрыть подробности расчёта"
+
+#: src/calculator_ui_layout.cpp:244
+msgid "Close"
+msgstr "Закрыть"
+
+#: src/calculator_ui_layout.cpp:284
+msgid "Expression viewport"
+msgstr "Область выражения"
+
+#: src/calculator_ui_layout.cpp:284
+msgid "Complete expression"
+msgstr "Полное выражение"
+
+#: src/calculator_ui_layout.cpp:285
+msgid "No expression entered."
+msgstr "Выражение не введено."
+
+#: src/calculator_ui_layout.cpp:287
+msgid "Result viewport"
+msgstr "Область результата"
+
+#: src/calculator_ui_layout.cpp:287
+msgid "Complete result"
+msgstr "Полный результат"
+
+#: src/calculator_ui_layout.cpp:288
+msgid "No result available."
+msgstr "Результат отсутствует."
+
+#: src/calculator_ui.cpp:371
+msgid "Result evaluated with degrees."
+msgstr "Результат вычислен в градусах."
+
+#: src/calculator_ui.cpp:372
+msgid "Result evaluated with radians."
+msgstr "Результат вычислен в радианах."
+
+#: src/calculator_ui.cpp:373
+msgid "Result evaluated with degrees. Current mode: radians."
+msgstr "Результат вычислен в градусах. Текущий режим: радианы."
+
+#: src/calculator_ui.cpp:374
+msgid "Result evaluated with radians. Current mode: degrees."
+msgstr "Результат вычислен в радианах. Текущий режим: градусы."
+
+#: src/calculator_ui.cpp:381
+msgid "Unable to display the evaluation context."
+msgstr "Не удалось показать контекст вычисления."
+
+#: src/calculator_ui.cpp:423 src/calculator_ui.cpp:438
+msgid "Unable to inspect the calculation."
+msgstr "Не удалось открыть подробности расчёта."

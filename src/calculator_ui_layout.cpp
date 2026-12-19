@@ -215,10 +215,79 @@ bool CalculatorUi::build_display(plainroot_ui_widget* parent, std::string* error
         plainroot_ui_label_set_typography_v1(label, typography) == PLAINROOT_UI_RESULT_OK;
   };
 
+  result_context_ = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
+  const char* inspect = _("Inspect calculation");
+  auto* actions = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
+  auto* inspect_button = plainroot_ui_button_create_v1(
+      context_, inspect, length(inspect), 0.0F,
+      [](void* data, plainroot_ui_widget*) {
+        static_cast<CalculatorUi*>(data)->open_inspector();
+      }, this);
   return add_readout(_("Calculation expression"), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3,
                      PLAINROOT_UI_LABEL_HEADLINE_SMALL, expression_display_, expression_scroll_) &&
       add_readout(_("Result"), PLAINROOT_UI_COLOR_ON_SURFACE_V3,
-                  PLAINROOT_UI_LABEL_DISPLAY_LARGE, result_display_, result_scroll_);
+                  PLAINROOT_UI_LABEL_DISPLAY_LARGE, result_display_, result_scroll_) &&
+      append(display, result_context_, error) &&
+      plainroot_ui_widget_set_visible_v1(result_context_, 0) == PLAINROOT_UI_RESULT_OK &&
+      append(display, actions, error) && append(actions, inspect_button, error) &&
+      plainroot_ui_button_set_style_v1(inspect_button, PLAINROOT_UI_BUTTON_STYLE_TEXT) ==
+          PLAINROOT_UI_RESULT_OK;
+}
+
+bool CalculatorUi::build_inspector(std::string* error) {
+  const char* title = _("Calculation details");
+  const char* close = _("Close calculation details");
+  inspector_content_ = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  auto* header = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
+  auto* heading = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
+  const char* close_face = _("Close");
+  auto* close_button = plainroot_ui_button_create_v1(
+      context_, close_face, length(close_face), 0.0F,
+      [](void* data, plainroot_ui_widget*) {
+        static_cast<CalculatorUi*>(data)->dismiss_inspector();
+      }, this);
+  auto* scroll = plainroot_ui_vertical_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
+  auto* body = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 1.0F);
+  inspector_context_ = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
+  const auto add_value = [&](const char* name, const char* viewport, const char* complete,
+                             const char* absent, plainroot_ui_widget*& block,
+                             plainroot_ui_widget*& text, plainroot_ui_widget*& empty) {
+    auto* label = plainroot_ui_label_create_v1(
+        context_, name, length(name), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+    block = plainroot_ui_code_block_create_v1(context_, "", 0, 0.0F, 2, 0.0F);
+    empty = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
+    return append(body, label, error) && append(body, block, error) &&
+        append(body, empty, error) &&
+        plainroot_ui_rich_text_set_plain_text_v1(empty, absent, length(absent)) ==
+            PLAINROOT_UI_RESULT_OK &&
+        plainroot_ui_code_block_get_text_widget_v1(block, &text) == PLAINROOT_UI_RESULT_OK &&
+        plainroot_ui_widget_set_accessible_name_v1(block, viewport, length(viewport)) ==
+            PLAINROOT_UI_RESULT_OK &&
+        plainroot_ui_widget_set_accessible_name_v1(text, complete, length(complete)) ==
+            PLAINROOT_UI_RESULT_OK &&
+        plainroot_ui_widget_set_input_callbacks_v1(text, inspector_input, nullptr, nullptr, this) ==
+            PLAINROOT_UI_RESULT_OK;
+  };
+  return append(inspector_content_, header, error) && append(header, heading, error) &&
+      append(header, close_button, error) &&
+      plainroot_ui_widget_set_accessible_name_v1(inspector_content_, title, length(title)) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_rich_text_set_plain_text_v1(heading, title, length(title)) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_accessible_name_v1(close_button, close, length(close)) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_button_set_style_v1(close_button, PLAINROOT_UI_BUTTON_STYLE_TEXT) ==
+          PLAINROOT_UI_RESULT_OK &&
+      append(inspector_content_, scroll, error) && append(scroll, body, error) &&
+      plainroot_ui_scroll_area_set_keyboard_navigation_v1(scroll, 1) == PLAINROOT_UI_RESULT_OK &&
+      add_value(_("Expression"), _("Expression viewport"), _("Complete expression"),
+                _("No expression entered."), inspector_expression_block_,
+                inspector_expression_text_, inspector_empty_expression_) &&
+      add_value(_("Result"), _("Result viewport"), _("Complete result"),
+                _("No result available."), inspector_result_block_,
+                inspector_result_text_, inspector_empty_result_) &&
+      append(body, inspector_context_, error);
 }
 
 bool CalculatorUi::build(std::string* error) {
@@ -282,10 +351,10 @@ bool CalculatorUi::build(std::string* error) {
   auto* page_scroll = plainroot_ui_vertical_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
   page_padding_ = plainroot_ui_padding_create_v1(context_, kPageInset, 12.0F, kPageInset, 20.0F, 1.0F);
   auto* content = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 1.0F);
-  auto* toolbar = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
+  auto* toolbar = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
   const char* workspace_label = _("Calculator workspace");
   workspace_selector_ = plainroot_ui_dropdown_create_v1(
-      context_, workspace_label, length(workspace_label), 1.0F, workspace_changed, this);
+      context_, workspace_label, length(workspace_label), 0.0F, workspace_changed, this);
   view_switcher_ = plainroot_ui_view_switcher_create_v1(context_, 0.0F);
 
   if (app_bar_ == nullptr || !append(root, plainroot_toolkit_app_bar_get_widget_v1(app_bar_), error) ||
@@ -311,30 +380,28 @@ bool CalculatorUi::build(std::string* error) {
   history_content_ = build_history_view(error);
   graph_view_ = std::make_unique<CalculatorGraphView>();
   if (!graph_view_->initialize(context_, engine_, font_path_, language_tag_.c_str(), angle_unit_, error) ||
-      history_content_ == nullptr || !append(view_switcher_, calculation, error) ||
+      history_content_ == nullptr || !build_inspector(error) || !append(view_switcher_, calculation, error) ||
       !append(view_switcher_, graph_view_->widget(), error) || !build_display(calculation, error))
     return false;
 
   auto* controls = plainroot_ui_adaptive_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
       kExpandedLayoutWidth, kBankSpacing, 0.0F);
-  scientific_panel_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
+  scientific_panel_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, kKeypadColumnSpacing, 1.0F);
   auto* standard_keypad = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
 
-  const auto add_keypad = [&](plainroot_ui_widget* parent, const auto& keys) {
-    auto* grid = plainroot_ui_adaptive_grid_create_v1(
-        context_, kKeyWidth, 4, kKeypadColumnSpacing, kKeypadColumnSpacing, 0.0F);
-    if (!append(parent, grid, error) ||
-        plainroot_ui_widget_set_text_direction_v1(grid, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK)
-      return false;
-    for (const auto& key : keys) {
+  const auto add_keys = [&](plainroot_ui_widget* group, const auto* keys, std::size_t count) {
+    if (plainroot_ui_widget_set_text_direction_v1(group, PLAINROOT_UI_TEXT_LTR) !=
+        PLAINROOT_UI_RESULT_OK) return false;
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto& key = keys[i];
       auto& binding = key_bindings_[key_binding_count_++];
       binding = {this, key.token, translate_accessible_name(key.accessible_name), key.action};
       auto* button = plainroot_ui_button_create_v1(
           context_, key.face, length(key.face), 0.0F, key_activated, &binding);
       const auto* classes = key.style == PLAINROOT_UI_BUTTON_STYLE_FILLED &&
           key.action == KeyAction::insert ? "calculator-key calculator-digit" : key_class;
-      if (!append(grid, button, error) ||
+      if (!append(group, button, error) ||
           plainroot_ui_button_set_style_v1(button, key.style) != PLAINROOT_UI_RESULT_OK ||
           plainroot_ui_widget_set_minimum_size_v1(button, kKeyWidth, kButtonHeight) != PLAINROOT_UI_RESULT_OK ||
           plainroot_ui_widget_set_accessible_name_v1(
@@ -347,9 +414,18 @@ bool CalculatorUi::build(std::string* error) {
 
   if (!append(calculation, controls, error) ||
       plainroot_ui_adaptive_box_set_fit_v1(controls, 1) != PLAINROOT_UI_RESULT_OK ||
-      !append(controls, scientific_panel_, error) || !append(controls, standard_keypad, error) ||
-      !add_keypad(scientific_panel_, kScientificKeys) || !add_keypad(standard_keypad, kBasicKeys))
+      !append(controls, scientific_panel_, error) || !append(controls, standard_keypad, error))
     return false;
+  for (std::size_t first = 0; first < std::size(kScientificKeys); first += 4) {
+    auto* group = plainroot_ui_wrap_create_v1(
+        context_, kKeypadColumnSpacing, kKeypadColumnSpacing, 0.0F);
+    if (!append(scientific_panel_, group, error) ||
+        !add_keys(group, kScientificKeys + first, 4)) return false;
+  }
+  auto* grid = plainroot_ui_adaptive_grid_create_v1(
+      context_, kKeyWidth, 4, kKeypadColumnSpacing, kKeypadColumnSpacing, 0.0F);
+  if (!append(standard_keypad, grid, error) ||
+      !add_keys(grid, kBasicKeys, std::size(kBasicKeys))) return false;
 
   auto& angle_binding = key_bindings_[key_binding_count_++];
   angle_binding = {this, nullptr, nullptr, KeyAction::toggle_angle_unit};
@@ -397,7 +473,7 @@ bool CalculatorUi::build(std::string* error) {
 
 void CalculatorUi::workspace_changed(void* user_data, plainroot_ui_widget* dropdown) {
   auto& owner = *static_cast<CalculatorUi*>(user_data);
-  if (owner.history_open_) return;
+  if (owner.modal_open()) return;
   std::int32_t value = 0;
   std::uint32_t has_value = 0;
   if (plainroot_ui_dropdown_get_value_v1(dropdown, &value, &has_value) != PLAINROOT_UI_RESULT_OK ||

@@ -12,7 +12,12 @@ character, and **±** negates the current expression or result. Long expressions
 and results scroll horizontally. Focus an overflowing readout and use the
 arrow keys, Home, or End to inspect it.
 
-The workspace selector opens **Scientific**, **Graph**, and **History**.
+The workspace selector opens **Standard**, **Scientific**, and **Graph**.
+The independent **History** action opens a read-only sheet of recent calculations.
+**Inspect calculation** opens a read-only sheet with the complete expression and
+result. Focus either value to select and copy its original text. The result
+shows the angle unit in effect when it was evaluated, alongside the current
+unit if they differ.
 Standard and Scientific share the current expression and result. Scientific
 adds functions, parentheses, and the angle selector. Trigonometry starts in
 degrees, and the angle button switches to radians. The **Memory** menu in both

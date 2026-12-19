@@ -8,6 +8,8 @@
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/widgets.h>
 #include <plainroot/ui/motion.h>
+#include <plainroot/ui/content.h>
+#include <plainroot/ui/accessibility.h>
 
 #include <algorithm>
 #include <array>
@@ -99,6 +101,41 @@ struct CalculatorUiTestAccess {
     return ui.history_content_;
   }
   static bool history_open(const CalculatorUi& ui) { return ui.history_open_; }
+  static void action(CalculatorUi& ui, CalculatorUi::KeyAction action) {
+    ui.activate({&ui, nullptr, nullptr, action});
+  }
+  static void text(CalculatorUi& ui, std::string_view value) {
+    ui.insert_text(value.data(), value.size());
+  }
+  static const char* context_text(const CalculatorUi& ui) {
+    return ui.result_context_text();
+  }
+  static plainroot_ui_widget* scientific(CalculatorUi& ui) { return ui.scientific_panel_; }
+  static bool inspector_open(const CalculatorUi& ui) { return ui.inspector_open_; }
+  static plainroot_ui_widget* inspector(CalculatorUi& ui) { return ui.inspector_content_; }
+  static plainroot_ui_widget* inspector_text(CalculatorUi& ui, bool result) {
+    return result ? ui.inspector_result_text_ : ui.inspector_expression_text_;
+  }
+  static plainroot_ui_widget* inspector_block(CalculatorUi& ui, bool result) {
+    return result ? ui.inspector_result_block_ : ui.inspector_expression_block_;
+  }
+  static bool show_inspector(CalculatorUi& ui) {
+    if (ui.modal_open()) return false;
+    ui.inspector_open_ = true;
+    plainroot_ui_modal_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.dismiss_on_escape = 1;
+    options.dismiss_on_backdrop = 1;
+    if (!ui.prepare_inspector() || plainroot_ui_context_show_sheet_v1(
+          ui.context_, ui.inspector_content_, PLAINROOT_UI_SHEET_BOTTOM,
+          &options, [](void* data, std::uint32_t) {
+            static_cast<CalculatorUi*>(data)->inspector_open_ = false;
+          }, &ui) != PLAINROOT_UI_RESULT_OK) {
+      ui.inspector_open_ = false;
+      return false;
+    }
+    return true;
+  }
   static int workspace(const CalculatorUi& ui) {
     return static_cast<int>(ui.workspace_);
   }
@@ -1695,6 +1732,387 @@ bool test_composition(const char* language) {
   return true;
 }
 
+// The admitted DC2 oracle is independent of the Calculator key specifications.
+struct ExpectedFace { const char* face; const char* name; };
+constexpr ExpectedFace basic_faces[] = {
+    {"AC","Clear expression"},{"⌫","Delete last character"},{"%","Percent"},{"÷","Divide"},
+    {"7","7"},{"8","8"},{"9","9"},{"×","Multiply"},
+    {"4","4"},{"5","5"},{"6","6"},{"−","Subtract"},
+    {"1","1"},{"2","2"},{"3","3"},{"+","Add"},
+    {"±","Change sign"},{"0","0"},{".","Decimal point"},{"=","Calculate"}};
+constexpr ExpectedFace scientific_faces[] = {
+    {"(","Open parenthesis"},{")","Close parenthesis"},{"sin","Sine"},{"cos","Cosine"},
+    {"tan","Tangent"},{"asin","Inverse sine"},{"acos","Inverse cosine"},{"atan","Inverse tangent"},
+    {"ln","Natural logarithm"},{"log","Common logarithm"},{"√","Square root"},{"x²","Square"},
+    {"xʸ","Power"},{"1/x","Reciprocal"},{"π","Pi"},{"e","Euler's number"},
+    {"!","Factorial"},{"%","Percent"},{"abs","Absolute value"},{"exp","Exponential"}};
+
+std::string text_value(const plainroot_ui_widget* widget) {
+  plainroot_ui_accessible_details_v1 detail{};
+  detail.struct_size = sizeof(detail);
+  if (plainroot_ui_widget_accessible_details_v1(widget, &detail) != PLAINROOT_UI_RESULT_OK)
+    return {};
+  return std::string(detail.text_utf8, detail.text_length);
+}
+
+bool text_ink_fits(plainroot_ui_context* context, const plainroot_ui_widget* widget,
+                   std::string_view expected, float font_size) {
+  plainroot_ui_rect_v1 bounds{}; bounds.struct_size=sizeof(bounds);
+  if (plainroot_ui_widget_visual_bounds_v1(widget,&bounds)!=PLAINROOT_UI_RESULT_OK)
+    return false;
+  auto commands = std::unique_ptr<plainroot_render_command_list_v2,
+      decltype(&plainroot_render_command_list_v2_destroy)>(
+      plainroot_render_command_list_v2_create(), plainroot_render_command_list_v2_destroy);
+  if (!commands || plainroot_ui_context_emit_v1(context,commands.get())!=PLAINROOT_UI_RESULT_OK)
+    return false;
+  for (std::size_t i=0;i<plainroot_render_command_list_v2_count(commands.get());++i) {
+    plainroot_render_command_v2 c{}; c.struct_size=sizeof(c);
+    if (!plainroot_render_command_list_v2_get(commands.get(),i,&c) ||
+        c.base.type!=PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT || !c.layout) continue;
+    if (c.base.x < bounds.x-0.1F || c.base.y < bounds.y-0.1F ||
+        c.base.x >= bounds.x+bounds.width || c.base.y >= bounds.y+bounds.height) continue;
+    std::uint32_t n=0;
+    const char* text=plainroot_render_text_layout_utf8(c.layout,&n);
+    if (!text || std::string_view(text,n)!=expected) continue;
+    plainroot_render_text_metrics_v1 m{};m.struct_size=sizeof(m);
+    if (!plainroot_render_text_layout_metrics_v1(c.layout,&m) || !has_no_missing_glyphs(c.layout)) continue;
+    const float left=c.base.x+m.ink_x, top=c.base.y+m.ink_y;
+    const float right=left+m.ink_width, bottom=top+m.ink_height;
+    const bool widget_fit=left>=bounds.x-0.1F && right<=bounds.x+bounds.width+0.1F &&
+        top>=bounds.y-0.1F && bottom<=bounds.y+bounds.height+0.1F;
+    const bool clip_fit=!c.base.has_clip ||
+        (left>=c.base.clip_x-0.1F && top>=c.base.clip_y-0.1F &&
+         right<=c.base.clip_x+c.base.clip_width+0.1F &&
+         bottom<=c.base.clip_y+c.base.clip_height+0.1F);
+    if (widget_fit && clip_fit && std::abs(m.font_size-font_size)<0.1F) return true;
+    std::fprintf(stderr,"ink %.*s size %g expected %g bounds %.1f %.1f %.1f %.1f ink %.1f %.1f %.1f %.1f clip %.1f %.1f %.1f %.1f\n",
+        static_cast<int>(expected.size()),expected.data(),m.font_size,font_size,
+        bounds.x,bounds.y,bounds.width,bounds.height,left,top,right,bottom,
+        c.base.clip_x,c.base.clip_y,c.base.clip_width,c.base.clip_height);
+  }
+  std::fprintf(stderr,"No complete visible measured label: %.*s in %.1f×%.1f at %.1f,%.1f\n",
+      static_cast<int>(expected.size()),expected.data(),bounds.width,bounds.height,bounds.x,bounds.y);
+  return false;
+}
+
+bool verify_faces(CalculatorUi& ui,const std::array<float,4>& viewport,
+                  const std::vector<AccessibleNode>& nodes,
+                  const ExpectedFace* faces,std::size_t count,float font) {
+  std::vector<const plainroot_ui_widget*> widgets;
+  for (std::size_t i=0;i<count;++i) {
+    const auto* node=find_named_role(nodes,translated(faces[i].name),PLAINROOT_UI_WIDGET_BUTTON);
+    if (!node) {
+      std::fprintf(stderr,"missing key %s\n",faces[i].name);
+      return false;
+    }
+    widgets.push_back(node->widget);
+  }
+  std::vector<AccessibleNode> refreshed;
+  for (std::size_t i=0;i<count;++i) {
+    if (!expect(plainroot_ui_widget_accessibility_perform_action_v1(
+        const_cast<plainroot_ui_widget*>(widgets[i]),PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)==
+          PLAINROOT_UI_RESULT_OK, "focus each original key") ||
+        !layout_at(ui.context(),viewport,&refreshed) ||
+        !expect(focused(widgets[i]),"actual stable key focus") ||
+        !text_ink_fits(ui.context(),widgets[i],faces[i].face,font))
+      return false;
+  }
+  return true;
+}
+
+bool dispatch_key(CalculatorUi& ui,std::uint32_t key,std::uint32_t modifiers,
+                  std::uint8_t* handled=nullptr) {
+  plainroot_ui_event_v1 e{};
+  e.struct_size=sizeof(e); e.type=PLAINROOT_UI_EVENT_KEY_DOWN;
+  e.key=key; e.modifiers=modifiers;
+  std::uint8_t result=0;
+  const auto ok=plainroot_ui_context_handle_event_v2(ui.context(),&e,&result);
+  if (handled) *handled=result;
+  return ok==PLAINROOT_UI_RESULT_OK;
+}
+
+bool selected_value(CalculatorUi& ui,std::string_view expected) {
+  const char* text=nullptr;std::uint32_t length=0;
+  return plainroot_ui_context_get_selection_v1(ui.context(),&text,&length)==PLAINROOT_UI_RESULT_OK &&
+      std::string_view(text,length)==expected;
+}
+
+bool advance_modal(CalculatorUi& ui) {
+  for (int frame=0;frame<300;++frame) {
+    std::uint32_t redraw=0,active=0;
+    if (plainroot_ui_context_advance_animations_v1(ui.context(),0.016F,&redraw,&active)!=PLAINROOT_UI_RESULT_OK)
+      return false;
+    if (!active) return true;
+  }
+  return false;
+}
+
+bool inspect_payload(CalculatorUi& ui,const std::array<float,4>& viewport,
+                     bool result,std::string_view expected,bool check_scroll) {
+  auto* block=CalculatorUiTestAccess::inspector_block(ui,result);
+  auto* text=CalculatorUiTestAccess::inspector_text(ui,result);
+  std::vector<AccessibleNode> nodes;
+  plainroot_ui_accessible_details_v1 detail{};detail.struct_size=sizeof(detail);
+  if (!expect(plainroot_ui_widget_accessible_details_v1(text,&detail)==PLAINROOT_UI_RESULT_OK &&
+              detail.has_text && !detail.editable && detail.focusable &&
+              std::string_view(detail.text_utf8,detail.text_length)==expected,
+              "independent read-only complete text semantics")) return false;
+  plainroot_ui_rect_v1 viewport_bounds{}, content_bounds{};
+  viewport_bounds.struct_size=sizeof(viewport_bounds);
+  content_bounds.struct_size=sizeof(content_bounds);
+  if (plainroot_ui_widget_bounds_v1(block,&viewport_bounds)!=PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_bounds_v1(text,&content_bounds)!=PLAINROOT_UI_RESULT_OK) return false;
+  // The same 60-digit vector fits some wider body-scale viewports.
+  // Require independent scrolling when the complete content exceeds its viewport.
+  if (check_scroll && content_bounds.width>viewport_bounds.width+0.1F) {
+    float before=0,y=0,after=0;
+    if (!expect(plainroot_ui_widget_accessibility_perform_action_v1(block,
+           PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)==PLAINROOT_UI_RESULT_OK,
+           "overflowing value viewport keyboard focus") ||
+        !layout_at(ui.context(),viewport,&nodes) ||
+        plainroot_ui_scroll_area_get_offset_v1(block,&before,&y)!=PLAINROOT_UI_RESULT_OK ||
+        !dispatch_key(ui,PLAINROOT_UI_KEY_RIGHT,0) ||
+        !layout_at(ui.context(),viewport,&nodes) ||
+        plainroot_ui_scroll_area_get_offset_v1(block,&after,&y)!=PLAINROOT_UI_RESULT_OK ||
+        !expect(after>before,"long unbroken value scrolls horizontally by keyboard"))
+      return false;
+  }
+  if (!expect(plainroot_ui_widget_accessibility_perform_action_v1(text,
+      PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)==PLAINROOT_UI_RESULT_OK,
+      "complete text keyboard focus") ||
+      !layout_at(ui.context(),viewport,&nodes) ||
+      !dispatch_key(ui,PLAINROOT_UI_KEY_SELECT_ALL,PLAINROOT_UI_MODIFIER_CONTROL) ||
+      !expect(selected_value(ui,expected),"Select all preserves exact raw UTF-8")) return false;
+  std::uint8_t handled=0;
+  if (!dispatch_key(ui,PLAINROOT_UI_KEY_COPY,PLAINROOT_UI_MODIFIER_CONTROL,&handled) ||
+      !expect(handled==PLAINROOT_UI_EVENT_HANDLED,"COPY requests Toolkit default handling") ||
+      !dispatch_key(ui,PLAINROOT_UI_KEY_CUT,PLAINROOT_UI_MODIFIER_CONTROL,&handled) ||
+      !expect(handled==PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT,"CUT suppresses clipboard default") ||
+      !dispatch_key(ui,PLAINROOT_UI_KEY_PASTE,PLAINROOT_UI_MODIFIER_CONTROL,&handled) ||
+      !expect(handled==PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT,"PASTE suppresses clipboard default") ||
+      !expect(selected_value(ui,expected),"negative keys preserve selection and raw bytes")) return false;
+  if (expected.size()>2) {
+    const auto first=expected.size()-2;
+    if (!expect(plainroot_ui_code_block_select_range_v1(block,expected.size(),first)==PLAINROOT_UI_RESULT_OK &&
+                selected_value(ui,expected.substr(first)),
+                "reversed byte range exposes logical substring")) return false;
+    std::size_t anchor=0,caret=0;
+    if (!expect(plainroot_ui_code_block_get_selection_v1(block,&anchor,&caret)==PLAINROOT_UI_RESULT_OK &&
+                anchor==expected.size() && caret==first,
+                "anchor/caret direction retained")) return false;
+    if (!layout_at(ui.context(),{0,0,1366,768},&nodes) ||
+        !layout_at(ui.context(),viewport,&nodes) ||
+        !expect(plainroot_ui_code_block_get_selection_v1(block,&anchor,&caret)==PLAINROOT_UI_RESULT_OK &&
+                anchor==expected.size() && caret==first &&
+                selected_value(ui,expected.substr(first)),"resize preserves selection and focus")) return false;
+  }
+  return true;
+}
+
+bool test_dc2_state(const char* language) {
+  CalculatorEngine engine;
+  CalculatorUi ui;
+  std::string error;
+  if (!engine.initialize(&error)||!ui.initialize({},language,&engine,&error)) return false;
+  using Action = CalculatorUi::KeyAction;
+  const auto state=[&] {return CalculatorUiTestAccess::state(ui);};
+  const auto context=[&] {return std::string(CalculatorUiTestAccess::context_text(ui));};
+  const auto input=[&](std::string_view value) {CalculatorUiTestAccess::text(ui,value);};
+  const auto act=[&](Action action) {CalculatorUiTestAccess::action(ui,action);};
+  const auto clear=[&] {act(Action::clear);};
+  const auto calc=[&] {act(Action::evaluate);};
+  const auto record=[&](const char* id) {std::printf("DC2_STATE\t%s\t%s\tPASS\n",language,id);};
+  calc();
+  if (!expect(state()[0].empty() && state()[1].empty() && state()[4]=="0" &&
+              context().empty() && CalculatorUiTestAccess::history_size(ui)==0,
+              "M07 empty evaluation commits nothing")) return false;
+  record("M07");
+  input("128*4.5");calc();
+  input("+");input("4");calc();
+  if (!expect(state()[0]=="576+4" && state()[1]=="580" &&
+              CalculatorUiTestAccess::history_size(ui)==2,"M10 continuation")) return false;
+  input("2");
+  if (!expect(state()[0]=="2" && state()[4]=="0" && context().empty(),
+              "M10 fresh digit invalidates displayed result")) return false;
+  record("M10");
+  clear();input("128*4.5");calc();act(Action::memory_store);
+  act(Action::erase);
+  if (!expect(state()[0]=="128*4." && state()[4]=="0" && context().empty() &&
+              state()[2]=="576","M11 tail erase invalidates context, preserves Memory")) return false;
+  clear();
+  if (!expect(state()[0].empty() && state()[1].empty() && state()[2]=="576" &&
+              context().empty() && CalculatorUiTestAccess::history_size(ui)==3,
+              "M11 clear only calculation")) return false;
+  record("M11");
+  input("7+8");calc();act(Action::memory_add);
+  if (!expect(state()[2]=="591","M12 Memory add")) return false;
+  act(Action::memory_subtract);
+  if (!expect(state()[2]=="576","M12 Memory subtract")) return false;
+  act(Action::memory_recall);
+  if (!expect(state()[0]=="576" && state()[4]=="0" && context().empty(),
+              "M12 Memory recall invalidates prior result")) return false;
+  act(Action::memory_clear);
+  if (!expect(state()[2].empty() && state()[3]=="0" &&
+              CalculatorUiTestAccess::history_size(ui)==4,"M12 Memory arithmetic has no ordinary row")) return false;
+  clear();input("2");act(Action::negate);
+  if (!expect(state()[0]=="-(2)" && context().empty(),"M12 pre-evaluation sign")) return false;
+  calc();act(Action::negate);
+  if (!expect(state()[1]=="2" && context()==translated("Result evaluated with degrees.") &&
+              CalculatorUiTestAccess::history_size(ui)==6,"M12 evaluated sign keeps original evaluation")) return false;
+  record("M12");
+  for (const auto& v : {std::pair{"1+","1"},std::pair{"1/0","1 / 0"},
+                       std::pair{"123456789012345678901234567890*12345678901234567890","1.5241579E48"}}) {
+    clear(); input(v.first); calc();
+    if (!expect(state()[0]==v.first && state()[1]==v.second &&
+                context()==translated("Result evaluated with degrees."),"M03/M05/M06 exact original value")) return false;
+  }
+  record("M03");record("M05");record("M06");
+  clear();input("١٢٨*٤.٥");
+  if (!expect(state()[0]=="١٢٨*٤.٥","M13 Arabic expression bytes")) return false;
+  act(Action::erase);
+  if (!expect(state()[0]=="١٢٨*٤.","M13 UTF-8 tail deletion")) return false;
+  clear();input("۱۲۸*۴.۵");
+  if (!expect(state()[0]=="۱۲۸*۴.۵","M13 Persian expression bytes")) return false;
+  record("M13");
+  clear();input("128*4.5");calc();
+  const auto previous=CalculatorUiTestAccess::history_size(ui);
+  input("sin()");calc();
+  if (!expect(state()[0]=="sin()" && state()[4]=="0" && context().empty() &&
+              CalculatorUiTestAccess::history_size(ui)==previous,"M14 failed calculation hides prior successful result")) return false;
+  std::vector<AccessibleNode> nodes;
+  if (!layout_at(ui.context(),{0,0,390,844},&nodes) ||
+      !CalculatorUiTestAccess::show_inspector(ui) ||
+      !layout_at(ui.context(),{0,0,390,844},&nodes) ||
+      !expect(text_value(CalculatorUiTestAccess::inspector_text(ui,true)).empty(),
+              "M14 inspector has no stale result bytes")) return false;
+  send_key(ui,PLAINROOT_UI_KEY_ESCAPE);
+  if (!advance_modal(ui)) return false;
+  record("M14");
+  return true;
+}
+
+bool test_dc2(const char* language) {
+  const std::string interval=std::string_view(language).starts_with("ru")
+      ? "интервал(0.70710678; 0.70710679)" : "interval(0.70710678; 0.70710679)";
+  const std::string radians=std::string_view(language).starts_with("ru")
+      ? "интервал(0.85090352; 0.85090353)" : "interval(0.85090352; 0.85090353)";
+  constexpr std::string_view long_expression=
+      "123456789012345678901234567890123456789012345678901234567890";
+  constexpr std::array<std::array<float,4>,4> viewports{{
+      {0,0,360,520},{0,0,390,844},{0,0,768,1024},{0,0,1366,768}}};
+  int ordinal=0;
+  for (auto color : {PLAINROOT_UI_THEME_LIGHT,PLAINROOT_UI_THEME_DARK}) {
+    for (float font : {16.0F,24.0F,32.0F}) {
+      for (const auto& viewport : viewports) {
+        CalculatorEngine engine;
+        CalculatorUi ui;
+        std::string error;
+        if (!engine.initialize(&error)||!ui.initialize({},language,&engine,&error)) return false;
+        plainroot_ui_theme_v5 theme{};theme.struct_size=sizeof(theme);
+        if (plainroot_ui_theme_default_v5(color,&theme)!=PLAINROOT_UI_RESULT_OK) return false;
+        theme.base.base.base.base.font_size=font;
+        if (plainroot_ui_context_set_theme_v5(ui.context(),&theme)!=PLAINROOT_UI_RESULT_OK) return false;
+        ui.on_window_resize(viewport[2]);
+        std::vector<AccessibleNode> nodes;
+        CalculatorUiTestAccess::text(ui,"128*4.5");
+        send_shortcut(ui,"calculate-enter");
+        const auto standard=CalculatorUiTestAccess::state(ui);
+        if (!expect(standard[1]=="576" && CalculatorUiTestAccess::history_size(ui)==1 &&
+              CalculatorUiTestAccess::context_text(ui)==translated("Result evaluated with degrees."),
+              "M01 exact value, evaluation context and row count") ||
+            !switch_to(ui,"Standard",viewport,&nodes) ||
+            !verify_faces(ui,viewport,nodes,basic_faces,std::size(basic_faces),font) ||
+            !expect(CalculatorUiTestAccess::state(ui)==standard,"Standard focus/geometry preserves state")) return false;
+        std::printf("DC2_WORKSPACE\t%s\t%d\t%.0f\t%.0fx%.0f\tStandard\tPASS\n",
+            language,color,font,viewport[2],viewport[3]);
+        if (!switch_to(ui,"Scientific",viewport,&nodes)) return false;
+        const auto* selector=find_named(nodes,translated("Calculator workspace"));
+        if (!focus_node(selector)||!layout_at(ui.context(),viewport,&nodes)||
+            !text_ink_fits(ui.context(),find_named(nodes,translated("Calculator workspace"))->widget,
+                          translated("Scientific"),font)) return false;
+        std::vector<AccessibleNode> scientific;
+        collect_accessible_nodes(CalculatorUiTestAccess::scientific(ui),&scientific);
+        if (!verify_faces(ui,viewport,scientific,scientific_faces,std::size(scientific_faces),font) ||
+            !expect(CalculatorUiTestAccess::state(ui)==standard,"Scientific focus/geometry preserves state")) return false;
+        send_shortcut(ui,"clear-escape");
+        CalculatorUiTestAccess::text(ui,"sin(45)");
+        send_shortcut(ui,"calculate-enter");
+        const auto degree=CalculatorUiTestAccess::state(ui);
+        if (!expect(degree[1]==interval,"M02 locale-specific exact interval")) return false;
+        CalculatorUiTestAccess::action(ui,CalculatorUi::KeyAction::toggle_angle_unit);
+        if (!expect(CalculatorUiTestAccess::state(ui)[1]==interval &&
+            CalculatorUiTestAccess::history_size(ui)==2 &&
+            CalculatorUiTestAccess::context_text(ui)==translated("Result evaluated with degrees. Current mode: radians."),
+            "M08 prior result preserved and two modes identified")) return false;
+        send_shortcut(ui,"calculate-enter");
+        if (!expect(CalculatorUiTestAccess::state(ui)[1]==radians &&
+            CalculatorUiTestAccess::history_size(ui)==3 &&
+            CalculatorUiTestAccess::context_text(ui)==translated("Result evaluated with radians."),
+            "M09 explicit recalculation commits new angle and exact output")) return false;
+        std::printf("DC2_WORKSPACE\t%s\t%d\t%.0f\t%.0fx%.0f\tScientific\tPASS\n",
+            language,color,font,viewport[2],viewport[3]);
+        CalculatorUiTestAccess::action(ui,CalculatorUi::KeyAction::toggle_angle_unit);
+        const char* origin=ordinal++%2 ? "Scientific" : "Standard";
+        // First inspect a long unbroken expression without an active result,
+        // then explicitly evaluate a known interval and inspect its bytes.
+        for (int pass=0;pass<2;++pass) {
+          send_shortcut(ui,"clear-escape");
+          CalculatorUiTestAccess::text(ui,pass==0?long_expression:std::string_view("sin(45)"));
+          if (pass==1) send_shortcut(ui,"calculate-enter");
+          if (!switch_to(ui,origin,viewport,&nodes)) return false;
+          const auto baseline=CalculatorUiTestAccess::state(ui);
+          const auto graph=CalculatorGraphViewTestAccess::fingerprint(CalculatorUiTestAccess::graph(ui));
+          const auto* action=find_named(nodes,translated("Inspect calculation"));
+          if (!expect(focus_node(action),"focus inspector action")) return false;
+          const auto* origin_widget=action->widget;
+          auto changed=theme;
+          changed.base.base.base.base.reduced_motion=pass==1;
+          if (plainroot_ui_context_set_theme_v5(ui.context(),&changed)!=PLAINROOT_UI_RESULT_OK ||
+              !CalculatorUiTestAccess::show_inspector(ui) ||
+              !layout_at(ui.context(),viewport,&nodes) || !advance_modal(ui) ||
+              !layout_at(ui.context(),viewport,&nodes) ||
+              !expect(!CalculatorUiTestAccess::show_inspector(ui) &&
+                      !CalculatorUiTestAccess::show_sheet(ui),"duplicate and competing modal rejected")) return false;
+          if (!inspect_payload(ui,viewport,false,baseline[0],pass==0)) return false;
+          if (pass==1) {
+            if (!inspect_payload(ui,viewport,true,interval,false)) return false;
+          } else if (!expect(text_value(CalculatorUiTestAccess::inspector_text(ui,true)).empty(),
+                             "hidden stale result cannot be selected")) return false;
+          const auto expected_selection=pass==0?std::string(long_expression.substr(long_expression.size()-2)):
+              interval.substr(interval.size()-2);
+          plainroot_ui_theme_v5 refreshed{};refreshed.struct_size=sizeof(refreshed);
+          if (plainroot_ui_theme_default_v5(
+                color==PLAINROOT_UI_THEME_LIGHT?PLAINROOT_UI_THEME_DARK:PLAINROOT_UI_THEME_LIGHT,&refreshed)!=PLAINROOT_UI_RESULT_OK)
+            return false;
+          refreshed.base.base.base.base.font_size=font;
+          refreshed.base.base.base.base.reduced_motion=pass==1;
+          if (plainroot_ui_context_set_theme_v5(ui.context(),&refreshed)!=PLAINROOT_UI_RESULT_OK ||
+              !layout_at(ui.context(),viewport,&nodes) ||
+              !expect(selected_value(ui,expected_selection),"live theme refresh preserves selection")) return false;
+          for (const char* id : {"insert-57-0","calculate-enter","calculate-ctrl-enter","erase-delete","erase-backspace","clear-escape","clear-ctrl-l"})
+            send_shortcut(ui,id);
+          send_key(ui,PLAINROOT_UI_KEY_ESCAPE);
+          if (!expect(CalculatorUiTestAccess::inspector_open(ui)==(pass==0),
+                      "actual animated versus reduced-motion dismissal")) return false;
+          if (CalculatorUiTestAccess::inspector_open(ui)) {
+            send_shortcut(ui,"insert-55-0");
+            send_shortcut(ui,"calculate-enter");
+          }
+          if (!advance_modal(ui)||!layout_at(ui.context(),viewport,&nodes)||
+              !expect(!CalculatorUiTestAccess::inspector_open(ui) && focused(origin_widget) &&
+                      CalculatorUiTestAccess::state(ui)==baseline &&
+                      CalculatorGraphViewTestAccess::fingerprint(CalculatorUiTestAccess::graph(ui))==graph,
+                      "inspector completed dismissal restores focus and exact model")) return false;
+          if (plainroot_ui_context_set_theme_v5(ui.context(),&theme)!=PLAINROOT_UI_RESULT_OK) return false;
+        }
+        std::printf("DC2_INSPECTOR\t%s\t%d\t%.0f\t%.0fx%.0f\t%s\tPASS\n",
+            language,color,font,viewport[2],viewport[3],origin);
+      }
+    }
+  }
+  return true;
+}
+
 // Capture the unmodified evaluator's exact independently specified inputs,
 // output bytes and error bytes before modifying the consumer.
 bool capture_dc2_baseline(const char* language) {
@@ -1742,6 +2160,13 @@ bool capture_dc2_baseline(const char* language) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (argc == 5 && (std::string_view(argv[1]) == "--dc2-matrix" ||
+                    std::string_view(argv[1]) == "--dc2-state")) {
+    const plainroot_i18n_options_v1 options{sizeof(options), argv[2], argv[3]};
+    if (plainroot_i18n_initialize_v1(&options, nullptr, 0)!=PLAINROOT_I18N_RESULT_OK ||
+        plainroot_i18n_bind_domain_v1("plainroot-calculator", argv[4], nullptr, 0)!=PLAINROOT_I18N_RESULT_OK) return 1;
+    return (std::string_view(argv[1])=="--dc2-state" ? test_dc2_state(argv[3]) : test_dc2(argv[3])) ? 0 : 1;
+  }
   if (argc == 5 && std::string_view(argv[1]) == "--dc2-baseline") {
     const plainroot_i18n_options_v1 options{sizeof(options), argv[2], argv[3]};
     if (plainroot_i18n_initialize_v1(&options, nullptr, 0) != PLAINROOT_I18N_RESULT_OK ||
