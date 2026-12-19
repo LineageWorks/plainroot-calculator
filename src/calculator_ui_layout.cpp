@@ -239,7 +239,8 @@ bool CalculatorUi::build_inspector(std::string* error) {
   const char* close = _("Close calculation details");
   inspector_content_ = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  auto* header = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
+  auto* header = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  auto* header_actions = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
   auto* heading = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
   const char* close_face = _("Close");
   auto* close_button = plainroot_ui_button_create_v1(
@@ -270,8 +271,10 @@ bool CalculatorUi::build_inspector(std::string* error) {
             PLAINROOT_UI_RESULT_OK;
   };
   return append(inspector_content_, header, error) && append(header, heading, error) &&
-      append(header, close_button, error) &&
+      append(header, header_actions, error) && append(header_actions, close_button, error) &&
       plainroot_ui_widget_set_accessible_name_v1(inspector_content_, title, length(title)) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_accessible_name_v1(heading, title, length(title)) ==
           PLAINROOT_UI_RESULT_OK &&
       plainroot_ui_rich_text_set_plain_text_v1(heading, title, length(title)) ==
           PLAINROOT_UI_RESULT_OK &&

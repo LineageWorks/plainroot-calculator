@@ -2073,6 +2073,16 @@ bool test_dc2(const char* language) {
               !layout_at(ui.context(),viewport,&nodes) ||
               !expect(!CalculatorUiTestAccess::show_inspector(ui) &&
                       !CalculatorUiTestAccess::show_sheet(ui),"duplicate and competing modal rejected")) return false;
+          std::vector<AccessibleNode> modal_nodes;
+          collect_accessible_nodes(CalculatorUiTestAccess::inspector(ui),&modal_nodes);
+          const auto* heading=find_named_role(modal_nodes,translated("Calculation details"),PLAINROOT_UI_WIDGET_RICH_TEXT);
+          if (!heading || heading->bounds.width<=0 || heading->bounds.height<=0) {
+            for (const auto& node : modal_nodes)
+              std::fprintf(stderr,"modal role %u name %s bounds %g,%g %gx%g\n",
+                  node.role,node.name.c_str(),node.bounds.x,node.bounds.y,node.bounds.width,node.bounds.height);
+          }
+          if (!expect(heading && heading->bounds.width>0 && heading->bounds.height>0,
+                      "inspector heading receives visible measured space")) return false;
           if (!inspect_payload(ui,viewport,false,baseline[0],pass==0)) return false;
           if (pass==1) {
             if (!inspect_payload(ui,viewport,true,interval,false)) return false;
