@@ -1695,9 +1695,60 @@ bool test_composition(const char* language) {
   return true;
 }
 
+// Capture the unmodified evaluator's exact independently specified inputs,
+// output bytes and error bytes before modifying the consumer.
+bool capture_dc2_baseline(const char* language) {
+  using Angle = CalculatorEngine::AngleUnit;
+  const struct Vector {
+    const char* id;
+    const char* input;
+    Angle angle;
+  } vectors[] = {
+    {"M01","128*4.5",Angle::degrees},
+    {"M02","sin(45)",Angle::degrees},
+    {"M03","123456789012345678901234567890*12345678901234567890",Angle::degrees},
+    {"M05","1+",Angle::degrees}, {"M06","1/0",Angle::degrees},
+    {"M07","",Angle::degrees}, {"M09","sin(45)",Angle::radians},
+    {"M10","576+4",Angle::degrees}, {"M12a","576+15",Angle::degrees},
+    {"M12b","591-(15)",Angle::degrees}, {"M12c","-(2)",Angle::degrees},
+    {"M13","١٢٨*٤.٥",Angle::degrees}, {"M13b","۱۲۸*۴.۵",Angle::degrees},
+    {"M14a","sin()",Angle::degrees}, {"M14b","sqrt(",Angle::degrees},
+    {"M14c","1/)",Angle::degrees}, {"M14d","log(0)",Angle::degrees},
+    {"M15a","sqrt(2)",Angle::degrees}, {"M15b","1/3",Angle::degrees},
+    {"M15c","(-1)^(1/2)",Angle::degrees}, {"M15d","10^100",Angle::degrees},
+    {"M15e","2+3*i",Angle::degrees}, {"M15f","2*m",Angle::degrees},
+    {"M15g","x+1",Angle::degrees}
+  };
+  const auto print_hex = [](std::string_view text) {
+    for (unsigned char byte : text) std::printf("%02x", byte);
+  };
+  for (const auto& vector : vectors) {
+    CalculatorEngine engine;
+    std::string result, error;
+    if (!engine.initialize(&error)) return false;
+    const bool ok = engine.evaluate(vector.input, &result, &error, vector.angle);
+    std::printf("%s\t%s\t%s\t%d\t", language, vector.id,
+                vector.angle == Angle::degrees ? "degrees" : "radians", ok);
+    print_hex(vector.input);
+    std::printf("\t");
+    print_hex(result);
+    std::printf("\t");
+    print_hex(error);
+    std::printf("\n");
+  }
+  return true;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (argc == 5 && std::string_view(argv[1]) == "--dc2-baseline") {
+    const plainroot_i18n_options_v1 options{sizeof(options), argv[2], argv[3]};
+    if (plainroot_i18n_initialize_v1(&options, nullptr, 0) != PLAINROOT_I18N_RESULT_OK ||
+        plainroot_i18n_bind_domain_v1("plainroot-calculator", argv[4], nullptr, 0)
+            != PLAINROOT_I18N_RESULT_OK) return 1;
+    return capture_dc2_baseline(argv[3]) ? 0 : 1;
+  }
   if (argc == 5 && std::string_view(argv[1]) == "--composition") {
     const plainroot_i18n_options_v1 options{sizeof(options), argv[2], argv[3]};
     if (!expect(plainroot_i18n_initialize_v1(&options, nullptr, 0) ==
