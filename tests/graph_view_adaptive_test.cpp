@@ -1876,6 +1876,15 @@ bool inspect_payload(CalculatorUi& ui,const std::array<float,4>& viewport,
         plainroot_ui_scroll_area_get_offset_v1(block,&after,&y)!=PLAINROOT_UI_RESULT_OK ||
         !expect(after>before,"long unbroken value scrolls horizontally by keyboard"))
       return false;
+    float end=0, home=0;
+    if (!dispatch_key(ui,PLAINROOT_UI_KEY_END,0) ||
+        !layout_at(ui.context(),viewport,&nodes) ||
+        plainroot_ui_scroll_area_get_offset_v1(block,&end,&y)!=PLAINROOT_UI_RESULT_OK ||
+        !expect(end>=after,"End reaches the later horizontal extent") ||
+        !dispatch_key(ui,PLAINROOT_UI_KEY_HOME,0) ||
+        !layout_at(ui.context(),viewport,&nodes) ||
+        plainroot_ui_scroll_area_get_offset_v1(block,&home,&y)!=PLAINROOT_UI_RESULT_OK ||
+        !expect(std::abs(home)<0.1F,"Home returns to the initial horizontal extent")) return false;
   }
   if (!expect(plainroot_ui_widget_accessibility_perform_action_v1(text,
       PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)==PLAINROOT_UI_RESULT_OK,
@@ -1967,11 +1976,17 @@ bool test_dc2_state(const char* language) {
                 context()==translated("Result evaluated with degrees."),"M03/M05/M06 exact original value")) return false;
   }
   record("M03");record("M05");record("M06");
-  clear();input("١٢٨*٤.٥");
+  const auto enter_codepoints=[&](std::u32string_view codepoints) {
+    for (auto codepoint : codepoints) {
+      const auto action="insert-"+std::to_string(static_cast<std::uint32_t>(codepoint))+"-0";
+      send_shortcut(ui,action.c_str());
+    }
+  };
+  clear();enter_codepoints(U"١٢٨*٤.٥");
   if (!expect(state()[0]=="١٢٨*٤.٥","M13 Arabic expression bytes")) return false;
   act(Action::erase);
   if (!expect(state()[0]=="١٢٨*٤.","M13 UTF-8 tail deletion")) return false;
-  clear();input("۱۲۸*۴.۵");
+  clear();enter_codepoints(U"۱۲۸*۴.۵");
   if (!expect(state()[0]=="۱۲۸*۴.۵","M13 Persian expression bytes")) return false;
   record("M13");
   clear();input("128*4.5");calc();
@@ -1988,6 +2003,61 @@ bool test_dc2_state(const char* language) {
   send_key(ui,PLAINROOT_UI_KEY_ESCAPE);
   if (!advance_modal(ui)) return false;
   record("M14");
+
+  const std::array<float,4> viewport{0,0,390,844};
+  clear();
+  if (!CalculatorUiTestAccess::show_inspector(ui) ||
+      !layout_at(ui.context(),viewport,&nodes) ||
+      !expect(text_value(CalculatorUiTestAccess::inspector_text(ui,false)).empty() &&
+              text_value(CalculatorUiTestAccess::inspector_text(ui,true)).empty(),
+              "V01 empty inspector has no stale payload")) return false;
+  std::vector<AccessibleNode> sheet;
+  collect_accessible_nodes(CalculatorUiTestAccess::inspector(ui),&sheet);
+  if (!expect(find_named(sheet,translated("No expression entered.")) &&
+              find_named(sheet,translated("No result available.")),
+              "V01 named absence of expression and result") ||
+      plainroot_ui_context_dismiss_modal_immediately_v1(ui.context())!=PLAINROOT_UI_RESULT_OK) return false;
+  record("V01");
+
+  input("128*4.5");calc();act(Action::memory_store);
+  if (!switch_to(ui,"Graph",viewport,&nodes)) return false;
+  auto& graph=CalculatorUiTestAccess::graph(ui);
+  if (plainroot_ui_widget_set_text_v1(CalculatorGraphViewTestAccess::field(graph,0),"sin(x)",6)!=
+        PLAINROOT_UI_RESULT_OK ||
+      !activate(find_named(nodes,translated("Plot"))) ||
+      !layout_at(ui.context(),viewport,&nodes) ||
+      !focus_node(find_named(nodes,translated("Function plot")))) return false;
+  send_key(ui,PLAINROOT_UI_KEY_RIGHT);
+  if (!expect(CalculatorGraphViewTestAccess::selected(graph)!=0,"V09 populated graph sample") ||
+      !switch_to(ui,"Scientific",viewport,&nodes)) return false;
+  const auto saved=state();
+  const auto graph_before=CalculatorGraphViewTestAccess::fingerprint(graph);
+  const auto* origin=find_named(nodes,translated("Inspect calculation"));
+  if (!focus_node(origin)) return false;
+  const auto* origin_widget=origin->widget;
+  if (!CalculatorUiTestAccess::show_inspector(ui) ||
+      !layout_at(ui.context(),viewport,&nodes) ||
+      !inspect_payload(ui,viewport,true,"576",false) ||
+      plainroot_ui_context_dismiss_modal_immediately_v1(ui.context())!=PLAINROOT_UI_RESULT_OK ||
+      !layout_at(ui.context(),viewport,&nodes) ||
+      !expect(state()==saved && CalculatorGraphViewTestAccess::fingerprint(graph)==graph_before &&
+              focused(origin_widget),"V09 populated Graph, selected sample, Memory and history retained")) return false;
+  record("V09");
+
+  auto* competing=plainroot_ui_box_create_v1(ui.context(),PLAINROOT_UI_AXIS_VERTICAL,0,0);
+  plainroot_ui_modal_options_v1 options{};options.struct_size=sizeof(options);
+  options.dismiss_on_escape=1;
+  if (!competing ||
+      plainroot_ui_context_show_modal_v1(ui.context(),competing,&options,nullptr,nullptr)!=PLAINROOT_UI_RESULT_OK ||
+      !expect(!CalculatorUiTestAccess::show_inspector(ui) && !CalculatorUiTestAccess::inspector_open(ui),
+              "V07 failed show releases consumer guard") ||
+      plainroot_ui_context_dismiss_modal_immediately_v1(ui.context())!=PLAINROOT_UI_RESULT_OK ||
+      !layout_at(ui.context(),viewport,&nodes) ||
+      !expect(focused(origin_widget) && state()==saved,"V07 failed open preserves origin and values") ||
+      !CalculatorUiTestAccess::show_inspector(ui) ||
+      !layout_at(ui.context(),viewport,&nodes)) return false;
+  // Destroy the owner with the detached inspector active, exercising its lifetime.
+  record("V07");
   return true;
 }
 
@@ -2086,6 +2156,27 @@ bool test_dc2(const char* language) {
           if (!inspect_payload(ui,viewport,false,baseline[0],pass==0)) return false;
           if (pass==1) {
             if (!inspect_payload(ui,viewport,true,interval,false)) return false;
+            const auto* outer=find_named_role(modal_nodes,"",PLAINROOT_UI_WIDGET_SCROLL_AREA);
+            plainroot_ui_accessible_details_v1 outer_detail{};
+            outer_detail.struct_size=sizeof(outer_detail);
+            if (!expect(outer && plainroot_ui_widget_accessible_details_v1(
+                         outer->widget,&outer_detail)==PLAINROOT_UI_RESULT_OK,
+                         "V02 independently scrollable inspector body")) return false;
+            if (outer_detail.focusable) {
+              float x=0,start=0,end=0;
+              if (!focus_node(outer) ||
+                  !dispatch_key(ui,PLAINROOT_UI_KEY_HOME,0) ||
+                  !layout_at(ui.context(),viewport,&nodes) ||
+                  plainroot_ui_scroll_area_get_offset_v1(outer->widget,&x,&start)!=PLAINROOT_UI_RESULT_OK ||
+                  !dispatch_key(ui,PLAINROOT_UI_KEY_END,0) ||
+                  !layout_at(ui.context(),viewport,&nodes) ||
+                  plainroot_ui_scroll_area_get_offset_v1(outer->widget,&x,&end)!=PLAINROOT_UI_RESULT_OK ||
+                  !expect(end>start,"V02 overflowing body reaches lower content by keyboard") ||
+                  plainroot_ui_widget_accessibility_perform_action_v1(
+                      CalculatorUiTestAccess::inspector_text(ui,true),
+                      PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)!=PLAINROOT_UI_RESULT_OK)
+                return false;
+            }
           } else if (!expect(text_value(CalculatorUiTestAccess::inspector_text(ui,true)).empty(),
                              "hidden stale result cannot be selected")) return false;
           const auto expected_selection=pass==0?std::string(long_expression.substr(long_expression.size()-2)):
