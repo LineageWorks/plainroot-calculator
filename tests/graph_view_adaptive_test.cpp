@@ -1616,6 +1616,11 @@ bool test_composition(const char* language) {
         const auto* origin = history_action->widget;
         auto* body = CalculatorUiTestAccess::history(ui);
         for (int open=0; open<2; ++open) {
+          // Exercise both actual exit-motion and reduced-motion dismissal.
+          auto modal_theme = theme;
+          modal_theme.base.base.base.base.reduced_motion = open == 1;
+          if (plainroot_ui_context_set_theme_v5(ui.context(), &modal_theme) !=
+              PLAINROOT_UI_RESULT_OK) return false;
           if (!expect(CalculatorUiTestAccess::show_sheet(ui),
                       "real detached History UI sheet opens") ||
               !layout_at(ui.context(), viewport, &nodes)) return false;
@@ -1635,6 +1640,22 @@ bool test_composition(const char* language) {
           if (!layout_at(ui.context(),{0,0,1366,768},&nodes)) return false;
           ui.on_window_resize(viewport[2]);
           if (!layout_at(ui.context(),viewport,&nodes)) return false;
+          // Refresh the active theme while preserving the same content,
+          // state, and motion policy.
+          plainroot_ui_theme_v5 refreshed{};
+          refreshed.struct_size = sizeof(refreshed);
+          if (plainroot_ui_theme_default_v5(
+                  color == PLAINROOT_UI_THEME_LIGHT ? PLAINROOT_UI_THEME_DARK
+                                                  : PLAINROOT_UI_THEME_LIGHT,
+                  &refreshed) != PLAINROOT_UI_RESULT_OK) return false;
+          refreshed.base.base.base.base.font_size = font;
+          refreshed.base.base.base.base.reduced_motion = open == 1;
+          if (plainroot_ui_context_set_theme_v5(ui.context(), &refreshed) !=
+                  PLAINROOT_UI_RESULT_OK ||
+              !layout_at(ui.context(),viewport,&nodes) ||
+              !expect(CalculatorUiTestAccess::state(ui)==baseline &&
+                          CalculatorUiTestAccess::history(ui)==body,
+                      "active theme refresh preserves model and detached body")) return false;
           // Request animated dismissal via the existing keyboard modal path;
           // guard remains set until its actual completed callback.
           for (int frame=0; frame<120; ++frame) {
@@ -1644,8 +1665,11 @@ bool test_composition(const char* language) {
             if (!active) break;
           }
           send_key(ui, PLAINROOT_UI_KEY_ESCAPE);
-          // An already completed dismissal permits ordinary actions again.
-          // Exercise the guard if the modal is still in exit motion.
+          // Verify which lifecycle actually occurred before exercising the
+          // exit-motion guard. Reduced motion completes synchronously.
+          if (!expect(CalculatorUiTestAccess::history_open(ui)==(open==0),
+                      "animated dismissal remains guarded; reduced motion completes"))
+            return false;
           if (CalculatorUiTestAccess::history_open(ui)) {
             send_shortcut(ui,"insert-57-0");
             send_shortcut(ui,"calculate-enter");
