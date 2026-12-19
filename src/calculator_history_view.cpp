@@ -24,8 +24,23 @@ void set_error(std::string* error, const char* text) {
 }  // namespace
 
 plainroot_ui_widget* CalculatorUi::build_history_view(std::string* error) {
+  const char* title = _("History");
+  auto* sheet = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  auto* toolbar = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
+  auto* heading = plainroot_ui_label_create_v1(
+      context_, title, length(title), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 1.0F);
+  const char* close_label = _("Close History");
+  auto* close_button = plainroot_ui_button_create_v1(
+      context_, close_label, length(close_label), 0.0F,
+      [](void* data, plainroot_ui_widget*) {
+        static_cast<CalculatorUi*>(data)->dismiss_history();
+      }, this);
   auto* scroll_area = plainroot_ui_vertical_scroll_area_create_v1(
       context_, 0.0F, 0.0F, 1.0F);
+  // A wide historical value remains inspectable in the constrained sheet.
+  auto* horizontal_scroll = plainroot_ui_horizontal_scroll_area_create_v1(
+      context_, 0.0F, 0.0F);
   auto* content = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 1.0F);
   history_header_ = plainroot_ui_box_create_v1(
@@ -44,7 +59,9 @@ plainroot_ui_widget* CalculatorUi::build_history_view(std::string* error) {
       context_, result_header, length(result_header),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
 
-  if (scroll_area == nullptr || content == nullptr ||
+  if (sheet == nullptr || toolbar == nullptr || heading == nullptr ||
+      close_button == nullptr || horizontal_scroll == nullptr ||
+      scroll_area == nullptr || content == nullptr ||
       history_header_ == nullptr || history_empty_label_ == nullptr ||
       history_list_ == nullptr || expression_heading == nullptr ||
       result_heading == nullptr ||
@@ -54,7 +71,20 @@ plainroot_ui_widget* CalculatorUi::build_history_view(std::string* error) {
       plainroot_ui_label_set_typography_v1(
           result_heading, PLAINROOT_UI_LABEL_LABEL_SMALL) !=
           PLAINROOT_UI_RESULT_OK ||
-      !append(scroll_area, content, error) ||
+      plainroot_ui_widget_set_accessible_name_v1(sheet, title, length(title)) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_label_set_typography_v1(heading, PLAINROOT_UI_LABEL_TITLE_LARGE) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_button_set_style_v1(close_button, PLAINROOT_UI_BUTTON_STYLE_TEXT) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_scroll_area_set_keyboard_navigation_v1(scroll_area, 1) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_scroll_area_set_keyboard_navigation_v1(horizontal_scroll, 1) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !append(sheet, toolbar, error) || !append(toolbar, heading, error) ||
+      !append(toolbar, close_button, error) || !append(sheet, scroll_area, error) ||
+      !append(scroll_area, horizontal_scroll, error) ||
+      !append(horizontal_scroll, content, error) ||
       !append(content, history_header_, error) ||
       !append(content, history_empty_label_, error) ||
       !append(content, history_list_, error) ||
@@ -91,7 +121,7 @@ plainroot_ui_widget* CalculatorUi::build_history_view(std::string* error) {
 
   (void)plainroot_ui_widget_set_visible_v1(history_header_, 0);
   (void)plainroot_ui_widget_set_visible_v1(history_list_, 0);
-  return scroll_area;
+  return sheet;
 }
 
 }  // namespace plainroot::calculator

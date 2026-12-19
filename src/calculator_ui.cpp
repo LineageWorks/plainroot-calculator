@@ -152,6 +152,7 @@ void CalculatorUi::key_activated(void* user_data, plainroot_ui_widget*) {
 }
 
 void CalculatorUi::activate(const KeyBinding& binding) {
+  if (history_open_) return;
   switch (binding.action) {
     case KeyAction::evaluate:
       calculate();
@@ -339,6 +340,32 @@ void CalculatorUi::update_angle_button() {
       angle_button_, description, length(description));
 }
 
+void CalculatorUi::open_history() {
+  if (window_ == nullptr || history_content_ == nullptr || history_open_) return;
+
+  plainroot_toolkit_sheet_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.dismiss_on_escape = 1;
+  options.dismiss_on_backdrop = 1;
+  options.dismissed = [](void* data, plainroot_toolkit_window*,
+                         plainroot_toolkit_sheet_dismiss_reason_v1) {
+    static_cast<CalculatorUi*>(data)->history_open_ = false;
+  };
+  options.user_data = this;
+
+  // The sheet's dismissal callback runs after exit motion and focus restore.
+  // Keep the shortcut guard active through that whole interval.
+  history_open_ = true;
+  if (plainroot_toolkit_window_show_bottom_sheet_v1(
+          window_, history_content_, &options) != PLAINROOT_TOOLKIT_RESULT_OK)
+    history_open_ = false;
+}
+
+void CalculatorUi::dismiss_history() {
+  if (history_open_ && window_ != nullptr)
+    (void)plainroot_toolkit_window_dismiss_sheet_v1(window_);
+}
+
 void CalculatorUi::update_history_view() {
   if (history_list_ == nullptr || history_header_ == nullptr ||
       history_empty_label_ == nullptr)
@@ -413,7 +440,7 @@ void CalculatorUi::keyboard_shortcut(void* user_data,
   auto* self = static_cast<CalculatorUi*>(user_data);
   if (self == nullptr || action_id == nullptr) return;
   const std::string_view id(action_id);
-  if (self->workspace_ == Workspace::history) return;
+  if (self->history_open_) return;
   if (self->workspace_ == Workspace::graph && !id.starts_with("insert-")) {
     if (id == "calculate-equals") self->route_graph_printable('=');
     return;

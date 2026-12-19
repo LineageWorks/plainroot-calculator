@@ -569,3 +569,7 @@ msgstr "Обычный"
 
 msgid "Scientific"
 msgstr "Инженерный"
+
+#: src/calculator_history_view.cpp:33
+msgid "Close History"
+msgstr "Закрыть историю"

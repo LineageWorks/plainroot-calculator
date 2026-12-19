@@ -498,3 +498,7 @@ msgstr ""
 
 msgid "Scientific"
 msgstr ""
+
+#: src/calculator_history_view.cpp:33
+msgid "Close History"
+msgstr ""

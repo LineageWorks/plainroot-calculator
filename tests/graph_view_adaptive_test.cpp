@@ -7,6 +7,7 @@
 #include <plainroot/render/text.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/widgets.h>
+#include <plainroot/ui/motion.h>
 
 #include <algorithm>
 #include <array>
@@ -37,6 +38,85 @@ struct CalculatorGraphViewTestAccess {
     snapshot->x = frame.transform.x;
     snapshot->y = frame.transform.y;
     snapshot->plot = frame.plot;
+    return true;
+  }
+  static std::string fingerprint(CalculatorGraphView& view) {
+    std::string result;
+    const auto number = [&](auto value) {
+      result.append(reinterpret_cast<const char*>(&value), sizeof(value));
+    };
+    number(view.x_scale_.domain_min);
+    number(view.x_scale_.domain_max);
+    number(view.y_scale_.domain_min);
+    number(view.y_scale_.domain_max);
+    number(view.selected_datum_id_);
+    for (const auto& series : view.function_series_) {
+      const char* text = nullptr;
+      std::uint32_t length = 0;
+      if (plainroot_ui_text_field_get_text_v1(series->field, &text, &length) ==
+          PLAINROOT_UI_RESULT_OK) result.append(text, length);
+      result += '|';
+      for (const auto& sample : series->samples) {
+        number(sample.x);
+        number(sample.y);
+        number(sample.datum_id);
+        number(sample.valid);
+      }
+    }
+    return result;
+  }
+
+  static std::uint64_t selected(CalculatorGraphView& view) {
+    return view.selected_datum_id_;
+  }
+
+  static plainroot_ui_widget* field(CalculatorGraphView& view,
+                                    std::size_t index) {
+    return view.function_series_.at(index)->field;
+  }
+};
+
+struct CalculatorUiTestAccess {
+  static auto state(CalculatorUi& ui) {
+    std::vector<std::string> values{
+        ui.expression_, ui.last_result_, ui.memory_value_,
+        std::to_string(ui.has_memory_), std::to_string(ui.result_shown_),
+        std::to_string(static_cast<int>(ui.angle_unit_))};
+    for (const auto& row : ui.history_) {
+      values.push_back(row.expression);
+      values.push_back(row.result);
+    }
+    return values;
+  }
+  static void store_memory(CalculatorUi& ui) {
+    ui.activate({&ui, nullptr, nullptr, CalculatorUi::KeyAction::memory_store});
+  }
+  static std::size_t history_size(const CalculatorUi& ui) {
+    return ui.history_.size();
+  }
+  static CalculatorGraphView& graph(CalculatorUi& ui) { return *ui.graph_view_; }
+  static plainroot_ui_widget* history(CalculatorUi& ui) {
+    return ui.history_content_;
+  }
+  static bool history_open(const CalculatorUi& ui) { return ui.history_open_; }
+  static int workspace(const CalculatorUi& ui) {
+    return static_cast<int>(ui.workspace_);
+  }
+  // Use the actual detached consumer subtree and the same UI bottom-sheet
+  // primitive as the Toolkit. Native qualification exercises the Toolkit
+  // entry point and consumer lifecycle callback separately.
+  static bool show_sheet(CalculatorUi& ui) {
+    plainroot_ui_modal_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.dismiss_on_escape = 1;
+    options.dismiss_on_backdrop = 1;
+    if (plainroot_ui_context_show_sheet_v1(
+            ui.context_, ui.history_content_, PLAINROOT_UI_SHEET_BOTTOM,
+            &options, [](void* data, std::uint32_t) {
+              static_cast<CalculatorUi*>(data)->history_open_ = false;
+            }, &ui) != PLAINROOT_UI_RESULT_OK)
+      return false;
+    ui.history_open_ = true;
     return true;
   }
 };
@@ -1280,9 +1360,318 @@ bool test_german_layout() {
   return true;
 }
 
+using plainroot::calculator::CalculatorUiTestAccess;
+using plainroot::calculator::CalculatorGraphViewTestAccess;
+
+std::string translated(const char* text) {
+  return plainroot_i18n_gettext_v1("plainroot-calculator", text);
+}
+
+bool focused(const plainroot_ui_widget* widget) {
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  return widget != nullptr &&
+      plainroot_ui_widget_accessibility_v1(widget, &info) ==
+          PLAINROOT_UI_RESULT_OK &&
+      (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
+}
+
+bool focus_node(const AccessibleNode* node) {
+  return node != nullptr && plainroot_ui_widget_accessibility_perform_action_v1(
+      const_cast<plainroot_ui_widget*>(node->widget),
+      PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) == PLAINROOT_UI_RESULT_OK;
+}
+
+void send_shortcut(CalculatorUi& ui, const char* action) {
+  CalculatorUi::keyboard_shortcut(&ui, nullptr, nullptr, action);
+}
+
+void send_key(CalculatorUi& ui, std::uint32_t key) {
+  plainroot_ui_event_v1 event{};
+  event.struct_size = sizeof(event);
+  event.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+  event.key = key;
+  (void)plainroot_ui_context_handle_event_v1(ui.context(), &event);
+}
+
+bool switch_to(CalculatorUi& ui, const char* name,
+               const std::array<float, 4>& viewport,
+               std::vector<AccessibleNode>* nodes) {
+  if (!expect(layout_at(ui.context(), viewport, nodes), "layout before route")) return false;
+  const auto* selector=find_named(*nodes, translated("Calculator workspace"));
+  if (!expect(selector != nullptr && focus_node(selector), "focus selector before route") ||
+      !expect(layout_at(ui.context(), viewport, nodes), "layout focused selector") ||
+      !expect(activate(find_named(*nodes, translated("Calculator workspace"))), "open selector") ||
+      !expect(layout_at(ui.context(), viewport, nodes), "layout open selector")) return false;
+  const auto* choice = find_named_role(*nodes, translated(name),
+                                        PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  return expect(activate(choice), "activate route option") &&
+         expect(layout_at(ui.context(), viewport, nodes), "land in route");
+}
+
+bool finish_sheet(CalculatorUi& ui) {
+  for (int n = 0; n < 300 && CalculatorUiTestAccess::history_open(ui); ++n) {
+    uint32_t redraw = 0, active = 0;
+    if (plainroot_ui_context_advance_animations_v1(ui.context(), 0.016F, &redraw,
+                                                &active) !=
+        PLAINROOT_UI_RESULT_OK) return false;
+  }
+  return !CalculatorUiTestAccess::history_open(ui);
+}
+
+bool keypad_geometry(const std::vector<AccessibleNode>& nodes,
+                     float width, bool scientific, float font_size) {
+  const auto* first = find_named(nodes, "7");
+  const auto* second = find_named(nodes, "8");
+  const auto* third = find_named(nodes, "9");
+  const auto* divide = find_named(nodes, translated("Multiply"));
+  const auto* final = find_named(nodes, translated("Calculate"));
+  if (!first || !second || !third || !divide || !final) return false;
+  const float left = first->bounds.x;
+  const float right = divide->bounds.x + divide->bounds.width;
+  if (!expect(first->bounds.width >= 1 && second->bounds.x > left &&
+                  third->bounds.x > second->bounds.x &&
+                  divide->bounds.x > third->bounds.x &&
+                  std::abs(first->bounds.y - divide->bounds.y) < 0.5F &&
+                  final->bounds.y > first->bounds.y && left >= -0.5F &&
+                  right <= width + 0.5F,
+              "four-column arithmetic keypad, stable order and horizontal bounds"))
+    return false;
+  if (!scientific)
+    return expect(right - left <= 480.5F, "Standard useful width <=480");
+  const auto* sine = find_named(nodes, translated("Sine"));
+  const auto* tan = find_named(nodes, translated("Tangent"));
+  if (!sine || !tan) return false;
+  const bool stacked = sine->bounds.y < first->bounds.y - 180.0F;
+  if (!expect(width >= 680.0F || stacked, "Scientific stacks under expanded floor"))
+    return false;
+  if (font_size == 16 && width >= 768)
+    if (!expect(!stacked, "normal-text wide Scientific banks fit side by side"))
+      return false;
+  const float min_x = std::min(left, sine->bounds.x);
+  const float max_x = std::max(right, sine->bounds.x + sine->bounds.width);
+  return expect(max_x - min_x <= 976.5F, "Scientific useful content <=976");
+}
+
+bool test_history_limit(const char* language) {
+  CalculatorEngine engine;
+  CalculatorUi ui;
+  std::string error;
+  if (!engine.initialize(&error) || !ui.initialize({}, language, &engine, &error))
+    return false;
+  const std::array<float,4> viewport{0,0,390,844};
+  std::vector<AccessibleNode> nodes;
+  ui.on_window_resize(viewport[2]);
+  if (!layout_at(ui.context(), viewport, &nodes) ||
+      !CalculatorUiTestAccess::show_sheet(ui) ||
+      !layout_at(ui.context(), viewport, &nodes)) return false;
+  std::vector<AccessibleNode> sheet;
+  collect_accessible_nodes(CalculatorUiTestAccess::history(ui),&sheet);
+  if (!expect(find_named(sheet,translated("No calculations yet.")) != nullptr,
+              "actual empty History presentation") ||
+      plainroot_ui_context_dismiss_modal_immediately_v1(ui.context()) !=
+          PLAINROOT_UI_RESULT_OK ||
+      CalculatorUiTestAccess::history_open(ui)) return false;
+  for (int value=1; value<=13; ++value) {
+    send_shortcut(ui,"clear-escape");
+    for (char digit : std::to_string(value)) {
+      const auto action="insert-"+std::to_string(static_cast<int>(digit))+"-0";
+      send_shortcut(ui,action.c_str());
+    }
+    send_shortcut(ui,"calculate-enter");
+  }
+  const auto state=CalculatorUiTestAccess::state(ui);
+  if (!expect(CalculatorUiTestAccess::history_size(ui)==12,
+              "original maximum 12 History rows")) return false;
+  for (int index=0; index<12; ++index) {
+    const auto value=std::to_string(13-index);
+    std::string expected_result;
+    if (!engine.evaluate(value, &expected_result, &error) ||
+        !expect(state[6+2*index]==value && state[7+2*index]==expected_result,
+                "History retains latest twelve evaluations and unchanged engine results in order")) {
+      std::fprintf(stderr, "expected %s -> %s, actual %s -> %s\n",
+                   value.c_str(), expected_result.c_str(),
+                   state[6+2*index].c_str(),state[7+2*index].c_str());
+      return false;
+    }
+  }
+  std::printf("HISTORY_LIMIT\t%s\tempty_and_13_evaluations\tPASS\n",language);
+  return true;
+}
+
+bool test_composition(const char* language) {
+  if (!test_history_limit(language)) return false;
+  constexpr std::array<std::array<float, 4>,4> viewports{{
+      {0,0,360,520}, {0,0,390,844}, {0,0,768,1024}, {0,0,1366,768}}};
+  const char* routes[]{"Standard", "Scientific", "Graph"};
+  int ordinal = 0;
+  for (auto color : {PLAINROOT_UI_THEME_LIGHT, PLAINROOT_UI_THEME_DARK}) {
+    for (float font : {16.0F, 24.0F, 32.0F}) {
+      for (const auto& viewport : viewports) {
+        CalculatorEngine engine;
+        CalculatorUi ui;
+        std::string error;
+        if (!expect(engine.initialize(&error) &&
+                        ui.initialize({}, language, &engine, &error),
+                    "creates Calculator composition context")) return false;
+        plainroot_ui_theme_v5 theme{};
+        theme.struct_size = sizeof(theme);
+        if (plainroot_ui_theme_default_v5(color, &theme) != PLAINROOT_UI_RESULT_OK)
+          return false;
+        theme.base.base.base.base.font_size = font;
+        if (plainroot_ui_context_set_theme_v5(ui.context(), &theme) !=
+            PLAINROOT_UI_RESULT_OK) return false;
+        ui.on_window_resize(viewport[2]);
+        std::vector<AccessibleNode> nodes;
+        if (!layout_at(ui.context(), viewport, &nodes)) return false;
+
+        // Initial empty history and actual arithmetic actions.
+        if (!expect(CalculatorUiTestAccess::history_size(ui) == 0,
+                    "fresh history empty")) return false;
+        for (const char* action : {"insert-49-0", "insert-50-0", "insert-56-0",
+                                   "insert-42-0", "insert-52-0", "insert-46-0",
+                                   "insert-53-0", "calculate-enter"})
+          send_shortcut(ui, action);
+        if (!expect(CalculatorUiTestAccess::state(ui)[0]=="128*4.5" &&
+                        CalculatorUiTestAccess::state(ui)[1]=="576" &&
+                        CalculatorUiTestAccess::history_size(ui)==1,
+                    "original 128*4.5 result and history")) return false;
+        CalculatorUiTestAccess::store_memory(ui);
+        if (!expect(CalculatorUiTestAccess::state(ui)[2]=="576",
+                    "stores actual evaluated value through Memory action")) return false;
+        const auto calculation = CalculatorUiTestAccess::state(ui);
+        const auto* old_key = find_named(nodes, "7");
+        const auto* key_widget = old_key ? old_key->widget : nullptr;
+        const int history_origin = ordinal % 3;
+        for (int route=0; route<3; ++route) {
+          if (!switch_to(ui, routes[route], viewport, &nodes)) {
+            std::fprintf(stderr, "route failed %s\n", routes[route]);
+            return false;
+          }
+          if (!expect(CalculatorUiTestAccess::workspace(ui)==route &&
+                          CalculatorUiTestAccess::state(ui)==calculation &&
+                          find_named(nodes, translated("History"))!=nullptr,
+                      "correct route and common calculation state")) return false;
+          if (route < 2) {
+            const auto* key = find_named(nodes, "7");
+            if (!expect(key != nullptr && key->widget==key_widget,
+                        "stable arithmetic subtree") ||
+                !keypad_geometry(nodes, viewport[2], route==1, font))
+              return false;
+          } else {
+            if (!expect(find_named(nodes, translated("Function plot"))!=nullptr,
+                        "Graph plot exists")) return false;
+            auto& graph = CalculatorUiTestAccess::graph(ui);
+            if (plainroot_ui_widget_set_text_v1(
+                    CalculatorGraphViewTestAccess::field(graph,0),"sin(x)",6)!=
+                    PLAINROOT_UI_RESULT_OK ||
+                !activate(find_named(nodes, translated("Add function"))) ||
+                !layout_at(ui.context(), viewport, &nodes) ||
+                plainroot_ui_widget_set_text_v1(
+                    CalculatorGraphViewTestAccess::field(graph,1),"cos(x)",6)!=
+                    PLAINROOT_UI_RESULT_OK ||
+                !activate(find_named(nodes, translated("Plot"))) ||
+                !layout_at(ui.context(), viewport, &nodes)) return false;
+            // Existing graph rendering and input oracle remains independent.
+            if (!focus_node(find_named(nodes, translated("Function plot"))) ||
+                !layout_at(ui.context(), viewport, &nodes)) return false;
+            (void)emit_series_color_count(ui.context());
+            // The chart can extend outside a compact scroll viewport. The
+            // unchanged graph suite independently verifies rendered colors.
+            // Here the oracle concerns the retained actual sample identity.
+            send_key(ui, PLAINROOT_UI_KEY_RIGHT);
+            if (!expect(CalculatorGraphViewTestAccess::selected(graph) != 0,
+                        "actual graph sample selected")) return false;
+          }
+          const auto before_resize = CalculatorUiTestAccess::state(ui);
+          ui.on_window_resize(1366);
+          if (!layout_at(ui.context(), {0,0,1366,768}, &nodes)) return false;
+          ui.on_window_resize(viewport[2]);
+          if (!layout_at(ui.context(), viewport, &nodes) ||
+              !expect(CalculatorUiTestAccess::state(ui)==before_resize &&
+                          CalculatorUiTestAccess::workspace(ui)==route,
+                      "resize preserves state and route")) return false;
+          std::printf("WORKSPACE\t%s\t%d\t%.0f\t%.0fx%.0f\t%s\tPASS\n",
+                      language, color, font, viewport[2], viewport[3], routes[route]);
+        }
+
+        // Establish the frozen origin and inspect the actual detached body.
+        if (!switch_to(ui, routes[history_origin], viewport, &nodes)) return false;
+        const auto baseline = CalculatorUiTestAccess::state(ui);
+        const auto graph = CalculatorGraphViewTestAccess::fingerprint(
+            CalculatorUiTestAccess::graph(ui));
+        const auto* history_action = find_named(nodes, translated("History"));
+        if (!expect(focus_node(history_action), "focus History before sheet")) return false;
+        const auto* origin = history_action->widget;
+        auto* body = CalculatorUiTestAccess::history(ui);
+        for (int open=0; open<2; ++open) {
+          if (!expect(CalculatorUiTestAccess::show_sheet(ui),
+                      "real detached History UI sheet opens") ||
+              !layout_at(ui.context(), viewport, &nodes)) return false;
+          std::vector<AccessibleNode> sheet;
+          collect_accessible_nodes(body, &sheet);
+          if (!expect(find_named(sheet, translated("Close History"))!=nullptr &&
+                          find_named(sheet,"128*4.5")!=nullptr &&
+                          find_named(sheet,"576")!=nullptr &&
+                          !CalculatorUiTestAccess::show_sheet(ui),
+                      "read-only complete History row, close action, duplicate modal rejected"))
+            return false;
+          for (const char* action : {"insert-55-0","calculate-enter",
+                                     "calculate-ctrl-enter","erase-backspace",
+                                     "erase-delete","clear-escape","clear-ctrl-l"})
+            send_shortcut(ui, action);
+          ui.on_window_resize(1366);
+          if (!layout_at(ui.context(),{0,0,1366,768},&nodes)) return false;
+          ui.on_window_resize(viewport[2]);
+          if (!layout_at(ui.context(),viewport,&nodes)) return false;
+          // Request animated dismissal via the existing keyboard modal path;
+          // guard remains set until its actual completed callback.
+          for (int frame=0; frame<120; ++frame) {
+            uint32_t redraw=0, active=0;
+            if (plainroot_ui_context_advance_animations_v1(ui.context(),0.016F,&redraw,&active)
+                != PLAINROOT_UI_RESULT_OK) return false;
+            if (!active) break;
+          }
+          send_key(ui, PLAINROOT_UI_KEY_ESCAPE);
+          // An already completed dismissal permits ordinary actions again.
+          // Exercise the guard if the modal is still in exit motion.
+          if (CalculatorUiTestAccess::history_open(ui)) {
+            send_shortcut(ui,"insert-57-0");
+            send_shortcut(ui,"calculate-enter");
+          }
+          if (!expect(CalculatorUiTestAccess::state(ui)==baseline,
+                      "active/dismissing modal suppresses mutation") ||
+              !finish_sheet(ui) || !layout_at(ui.context(),viewport,&nodes) ||
+              !expect(focused(origin) &&
+                          CalculatorUiTestAccess::state(ui)==baseline &&
+                          CalculatorUiTestAccess::workspace(ui)==history_origin &&
+                          CalculatorGraphViewTestAccess::fingerprint(
+                              CalculatorUiTestAccess::graph(ui))==graph &&
+                          CalculatorUiTestAccess::history(ui)==body,
+                      "same history subtree, focus restored, math and graph preserved"))
+            return false;
+        }
+        std::printf("HISTORY\t%s\t%d\t%.0f\t%.0fx%.0f\t%s\tPASS\n",
+                    language,color,font,viewport[2],viewport[3],routes[history_origin]);
+        ++ordinal;
+      }
+    }
+  }
+  return true;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (argc == 5 && std::string_view(argv[1]) == "--composition") {
+    const plainroot_i18n_options_v1 options{sizeof(options), argv[2], argv[3]};
+    if (!expect(plainroot_i18n_initialize_v1(&options, nullptr, 0) ==
+                    PLAINROOT_I18N_RESULT_OK &&
+                plainroot_i18n_bind_domain_v1("plainroot-calculator", argv[4],
+                                             nullptr, 0)==PLAINROOT_I18N_RESULT_OK,
+                "loads composition locale catalog")) return 1;
+    return test_composition(argv[3]) ? 0 : 1;
+  }
   if (argc == 3 && std::string_view(argv[1]) == "--german-layout") {
     const plainroot_i18n_options_v1 options{
         sizeof(options), "de_DE.UTF-8", "de-DE"};
