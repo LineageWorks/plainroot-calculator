@@ -7,16 +7,121 @@
 #include <plainroot/render/text.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/widgets.h>
+#include <plainroot/ui/motion.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
 #include <memory>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
+
+struct CalculatorGraphViewTestSnapshot {
+  plainroot::graph::Scale x;
+  plainroot::graph::Scale y;
+  plainroot::render::Rect plot;
+};
+
+namespace plainroot::calculator {
+
+struct CalculatorGraphViewTestAccess {
+  static bool capture(CalculatorGraphView& view,
+                      plainroot::render::Rect bounds,
+                      CalculatorGraphViewTestSnapshot* snapshot) {
+    if (snapshot == nullptr) return false;
+    CalculatorGraphView::PlotFrame frame{};
+    if (!view.prepare_frame(bounds, view.last_font_size_ * (bounds.width < 420.0 ? 0.75F : 0.875F), &frame)) return false;
+    snapshot->x = frame.transform.x;
+    snapshot->y = frame.transform.y;
+    snapshot->plot = frame.plot;
+    return true;
+  }
+  static std::string fingerprint(CalculatorGraphView& view) {
+    std::string result;
+    const auto number = [&](auto value) {
+      result.append(reinterpret_cast<const char*>(&value), sizeof(value));
+    };
+    number(view.x_scale_.domain_min);
+    number(view.x_scale_.domain_max);
+    number(view.y_scale_.domain_min);
+    number(view.y_scale_.domain_max);
+    number(view.selected_datum_id_);
+    for (const auto& series : view.function_series_) {
+      const char* text = nullptr;
+      std::uint32_t length = 0;
+      if (plainroot_ui_text_field_get_text_v1(series->field, &text, &length) ==
+          PLAINROOT_UI_RESULT_OK) result.append(text, length);
+      result += '|';
+      for (const auto& sample : series->samples) {
+        number(sample.x);
+        number(sample.y);
+        number(sample.datum_id);
+        number(sample.valid);
+      }
+    }
+    return result;
+  }
+
+  static std::uint64_t selected(CalculatorGraphView& view) {
+    return view.selected_datum_id_;
+  }
+
+  static plainroot_ui_widget* field(CalculatorGraphView& view,
+                                    std::size_t index) {
+    return view.function_series_.at(index)->field;
+  }
+};
+
+struct CalculatorUiTestAccess {
+  static auto state(CalculatorUi& ui) {
+    std::vector<std::string> values{
+        ui.expression_, ui.last_result_, ui.memory_value_,
+        std::to_string(ui.has_memory_), std::to_string(ui.result_shown_),
+        std::to_string(static_cast<int>(ui.angle_unit_))};
+    for (const auto& row : ui.history_) {
+      values.push_back(row.expression);
+      values.push_back(row.result);
+    }
+    return values;
+  }
+  static void store_memory(CalculatorUi& ui) {
+    ui.activate({&ui, nullptr, nullptr, CalculatorUi::KeyAction::memory_store});
+  }
+  static std::size_t history_size(const CalculatorUi& ui) {
+    return ui.history_.size();
+  }
+  static CalculatorGraphView& graph(CalculatorUi& ui) { return *ui.graph_view_; }
+  static plainroot_ui_widget* history(CalculatorUi& ui) {
+    return ui.history_content_;
+  }
+  static bool history_open(const CalculatorUi& ui) { return ui.history_open_; }
+  static int workspace(const CalculatorUi& ui) {
+    return static_cast<int>(ui.workspace_);
+  }
+  // Use the actual detached consumer subtree and the same UI bottom-sheet
+  // primitive as the Toolkit. Native qualification exercises the Toolkit
+  // entry point and consumer lifecycle callback separately.
+  static bool show_sheet(CalculatorUi& ui) {
+    plainroot_ui_modal_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.dismiss_on_escape = 1;
+    options.dismiss_on_backdrop = 1;
+    if (plainroot_ui_context_show_sheet_v1(
+            ui.context_, ui.history_content_, PLAINROOT_UI_SHEET_BOTTOM,
+            &options, [](void* data, std::uint32_t) {
+              static_cast<CalculatorUi*>(data)->history_open_ = false;
+            }, &ui) != PLAINROOT_UI_RESULT_OK)
+      return false;
+    ui.history_open_ = true;
+    return true;
+  }
+};
+
+}  // namespace plainroot::calculator
 
 namespace {
 
@@ -283,6 +388,465 @@ std::size_t emit_series_color_count(plainroot_ui_context* context) {
   const std::size_t count = rendered_series_color_count(commands);
   plainroot_render_command_list_v2_destroy(commands);
   return count;
+}
+
+using GraphSnapshot = ::CalculatorGraphViewTestSnapshot;
+
+bool map_world_point(const GraphSnapshot& snapshot, double world_x,
+                     double world_y, double* pixel_x, double* pixel_y) {
+  return pixel_x != nullptr && pixel_y != nullptr &&
+         snapshot.x.map(world_x, pixel_x) == PLAINROOT_GRAPH_RESULT_OK &&
+         snapshot.y.map(world_y, pixel_y) == PLAINROOT_GRAPH_RESULT_OK;
+}
+
+bool world_at_point(const GraphSnapshot& snapshot, double pixel_x,
+                    double pixel_y, double* world_x, double* world_y) {
+  return world_x != nullptr && world_y != nullptr &&
+         snapshot.x.invert(pixel_x, world_x) == PLAINROOT_GRAPH_RESULT_OK &&
+         snapshot.y.invert(pixel_y, world_y) == PLAINROOT_GRAPH_RESULT_OK;
+}
+
+bool capture_graph(CalculatorGraphView* view,
+                   const std::vector<AccessibleNode>& nodes,
+                   GraphSnapshot* snapshot) {
+  if (view == nullptr || snapshot == nullptr) return false;
+  const auto* chart = find_named(nodes, "Function plot");
+  if (chart == nullptr || chart->role != PLAINROOT_UI_WIDGET_CHART) return false;
+  return plainroot::calculator::CalculatorGraphViewTestAccess::capture(
+      *view,
+      {chart->bounds.x, chart->bounds.y, chart->bounds.width,
+       chart->bounds.height},
+      snapshot);
+}
+
+bool test_combined_graph_input(plainroot_ui_context* context,
+                               plainroot_ui_widget* scroll,
+                               CalculatorGraphView* view,
+                               std::vector<AccessibleNode>* nodes) {
+  if (context == nullptr || scroll == nullptr || view == nullptr ||
+      nodes == nullptr)
+    return false;
+  const auto chart_rect = [nodes]() -> plainroot_ui_rect_v1 {
+    const auto* chart = find_named(*nodes, "Function plot");
+    return chart == nullptr ? plainroot_ui_rect_v1{} : chart->bounds;
+  };
+  const auto layout_and_read = [&]() {
+    return layout_at(context, {0.0F, 0.0F, 358.0F, 760.0F}, nodes);
+  };
+  const auto scroll_input = [context](float x, float y, std::uint32_t modifiers,
+                                      float dx, float dy) {
+    plainroot_ui_scroll_input_v1 input{};
+    input.struct_size = sizeof(input);
+    input.modifiers = modifiers;
+    input.x = x;
+    input.y = y;
+    input.delta_x = dx;
+    input.delta_y = dy;
+    return plainroot_ui_context_handle_scroll_v2(context, &input) ==
+           PLAINROOT_UI_RESULT_OK;
+  };
+  const auto pointer = [context](std::uint32_t type, float x, float y) {
+    plainroot_ui_event_v1 event{};
+    event.struct_size = sizeof(event);
+    event.type = type;
+    event.x = x;
+    event.y = y;
+    std::uint8_t handled = 0;
+    return plainroot_ui_context_handle_event_v2(context, &event, &handled) ==
+               PLAINROOT_UI_RESULT_OK &&
+           handled != 0;
+  };
+  const auto middle = [context](std::uint32_t phase, float x, float y,
+                                std::uint8_t* delivered) {
+    return plainroot_ui_context_handle_middle_v1(context, phase, x, y,
+                                                  delivered) ==
+           PLAINROOT_UI_RESULT_OK;
+  };
+  const auto close_to = [](double actual, double expected, double tolerance) {
+    return std::isfinite(actual) && std::isfinite(expected) &&
+           std::abs(actual - expected) <= tolerance;
+  };
+  const auto span = [](const plainroot::graph::Scale& scale) {
+    return scale.domain_max - scale.domain_min;
+  };
+  const auto offsets = [scroll](float* x, float* y) {
+    return plainroot_ui_scroll_area_get_offset_v1(scroll, x, y) ==
+           PLAINROOT_UI_RESULT_OK;
+  };
+
+  if (!layout_and_read())
+    return expect(false, "lays out the populated graph before input qualification");
+  if (!expect(plainroot_ui_scroll_area_set_offset_v1(scroll, 0.0F, 24.0F) ==
+                      PLAINROOT_UI_RESULT_OK &&
+                  layout_and_read(),
+              "establishes a nonzero ancestor scroll offset"))
+    return false;
+  float ancestor_before_x = 0.0F;
+  float ancestor_before_y = 0.0F;
+  if (!offsets(&ancestor_before_x, &ancestor_before_y) ||
+      !expect(scroll_input(5.0F, 5.0F, 0, 0.0F, 5.0F) && layout_and_read(),
+              "routes an outside-chart wheel event through its ancestor"))
+    return false;
+  float ancestor_after_x = 0.0F;
+  float ancestor_after_y = 0.0F;
+  if (!expect(offsets(&ancestor_after_x, &ancestor_after_y) &&
+                  (std::abs(ancestor_after_y - ancestor_before_y) > 0.01F ||
+                   std::abs(ancestor_after_x - ancestor_before_x) > 0.01F),
+              "scrolls the ancestor outside the plotted chart"))
+    return false;
+
+  GraphSnapshot initial{};
+  auto rect = chart_rect();
+  if (!expect(rect.width >= 250.0F && rect.height >= 280.0F &&
+                  capture_graph(view, *nodes, &initial),
+              "captures the rendered graph transform and plot bounds"))
+    return false;
+  const double center_x = initial.plot.x + initial.plot.width * 0.5;
+  const double center_y = initial.plot.y + initial.plot.height * 0.5;
+  double center_world_x = 0.0;
+  double center_world_y = 0.0;
+  if (!world_at_point(initial, center_x, center_y, &center_world_x,
+                      &center_world_y))
+    return expect(false, "inverts the graph center through the shared transform");
+  float wheel_before_x = 0.0F;
+  float wheel_before_y = 0.0F;
+  if (!offsets(&wheel_before_x, &wheel_before_y) ||
+      !expect(scroll_input(static_cast<float>(center_x),
+                           static_cast<float>(center_y), 0, 0.0F, 5.0F) &&
+                  layout_and_read(),
+              "dispatches one ordinary vertical wheel event over the plot"))
+    return false;
+  GraphSnapshot centered{};
+  float wheel_after_x = 0.0F;
+  float wheel_after_y = 0.0F;
+  if (!capture_graph(view, *nodes, &centered) ||
+      !offsets(&wheel_after_x, &wheel_after_y) ||
+      !expect(close_to(span(centered.x) / span(initial.x), 1.0 / 1.05,
+                       0.0005) &&
+                  close_to(span(centered.y) / span(initial.y), 1.0 / 1.05,
+                           0.0005) &&
+                  close_to(centered.x.domain_min * 0.5 +
+                               centered.x.domain_max * 0.5,
+                           center_world_x, std::abs(span(initial.x) * 0.001)) &&
+                  close_to(centered.y.domain_min * 0.5 +
+                               centered.y.domain_max * 0.5,
+                           center_world_y, std::abs(span(initial.y) * 0.001)) &&
+                  std::abs(wheel_after_x - wheel_before_x) < 0.01F &&
+                  std::abs(wheel_after_y - wheel_before_y) < 0.01F,
+              "keeps legacy wheel zoom centered and does not scroll its ancestor"))
+    return false;
+
+  const double anchor_x = centered.plot.x + centered.plot.width * 0.73;
+  const double anchor_y = centered.plot.y + centered.plot.height * 0.36;
+  double anchor_world_x = 0.0;
+  double anchor_world_y = 0.0;
+  if (!world_at_point(centered, anchor_x, anchor_y, &anchor_world_x,
+                      &anchor_world_y))
+    return expect(false, "inverts the Ctrl-scroll cursor anchor");
+  if (!expect(scroll_input(static_cast<float>(anchor_x),
+                           static_cast<float>(anchor_y),
+                           PLAINROOT_UI_MODIFIER_CONTROL, 0.0F, 5.0F) &&
+                  layout_and_read(),
+              "dispatches one Ctrl vertical scroll over the plot"))
+    return false;
+  GraphSnapshot anchored{};
+  double anchored_x = 0.0;
+  double anchored_y = 0.0;
+  const bool captured_anchor =
+      capture_graph(view, *nodes, &anchored) &&
+      map_world_point(anchored, anchor_world_x, anchor_world_y, &anchored_x,
+                      &anchored_y);
+  const bool ctrl_zoom_qualified =
+      captured_anchor &&
+      close_to(span(anchored.x) / span(centered.x), 1.0 / 1.05, 0.0005) &&
+      close_to(span(anchored.y) / span(centered.y), 1.0 / 1.05, 0.0005) &&
+      std::abs(anchored_x - anchor_x) <= 0.5 &&
+      std::abs(anchored_y - anchor_y) <= 0.5;
+  if (!ctrl_zoom_qualified)
+    std::fprintf(stderr,
+                 "Ctrl anchor: capture=%d scale ratios x=%.9f y=%.9f, "
+                 "mapped=(%.3f, %.3f), target=(%.3f, %.3f), error=(%.3f, "
+                 "%.3f)\n",
+                 captured_anchor,
+                 captured_anchor ? span(anchored.x) / span(centered.x) : 0.0,
+                 captured_anchor ? span(anchored.y) / span(centered.y) : 0.0,
+                 anchored_x, anchored_y, anchor_x, anchor_y,
+                 captured_anchor ? anchored_x - anchor_x : 0.0,
+                 captured_anchor ? anchored_y - anchor_y : 0.0);
+  if (!expect(ctrl_zoom_qualified,
+              "zooms both axes once with no fallback and at most 0.5 px anchor error"))
+    return false;
+
+  if (!expect(scroll_input(static_cast<float>(anchor_x),
+                           static_cast<float>(anchor_y),
+                           PLAINROOT_UI_MODIFIER_CONTROL, 5.0F, 0.0F) &&
+                  layout_and_read(),
+              "dispatches a horizontal Ctrl scroll over the plot"))
+    return false;
+  GraphSnapshot horizontal{};
+  if (!capture_graph(view, *nodes, &horizontal) ||
+      !expect(close_to(span(horizontal.x), span(anchored.x), 0.000001) &&
+                  close_to(span(horizontal.y), span(anchored.y), 0.000001),
+              "leaves both graph axes unchanged for horizontal Ctrl scrolling"))
+    return false;
+
+  const auto* selection_before_drag = find_selection(*nodes);
+  if (!expect(selection_before_drag != nullptr,
+              "retains the primary-pointer sample selection before drag"))
+    return false;
+  const std::string selection_name = selection_before_drag->name;
+  GraphSnapshot before_primary_drag{};
+  if (!capture_graph(view, *nodes, &before_primary_drag))
+    return expect(false, "captures the graph before primary drag");
+  const double drag_x = before_primary_drag.plot.x +
+                        before_primary_drag.plot.width * 0.5;
+  const double drag_y = before_primary_drag.plot.y +
+                        before_primary_drag.plot.height * 0.5;
+  double drag_world_x = 0.0;
+  double drag_world_y = 0.0;
+  if (!world_at_point(before_primary_drag, drag_x, drag_y, &drag_world_x,
+                      &drag_world_y) ||
+      !expect(pointer(PLAINROOT_UI_EVENT_POINTER_DOWN, drag_x, drag_y) &&
+                  pointer(PLAINROOT_UI_EVENT_POINTER_MOVE, drag_x + 18.0,
+                          drag_y + 9.0) &&
+                  pointer(PLAINROOT_UI_EVENT_POINTER_UP, drag_x + 18.0,
+                          drag_y + 9.0) &&
+                  layout_and_read(),
+              "preserves primary-button graph drag dispatch"))
+    return false;
+  GraphSnapshot after_primary_drag{};
+  double dragged_x = 0.0;
+  double dragged_y = 0.0;
+  const bool primary_state_captured =
+      capture_graph(view, *nodes, &after_primary_drag) &&
+      map_world_point(after_primary_drag, drag_world_x, drag_world_y,
+                      &dragged_x, &dragged_y);
+  const auto series_label = [](std::string_view label) {
+    const auto start = label.rfind("(function ");
+    return start == std::string_view::npos ? std::string_view{} :
+                                             label.substr(start);
+  };
+  const auto* selection_after_drag = find_selection(*nodes);
+  const bool primary_selection_preserved =
+      selection_after_drag != nullptr &&
+      !series_label(selection_name).empty() &&
+      series_label(selection_after_drag->name) == series_label(selection_name);
+  const bool primary_drag_qualified =
+      primary_state_captured &&
+      close_to(dragged_x - drag_x, 18.0, 0.5) &&
+      close_to(dragged_y - drag_y, 9.0, 0.5) &&
+      primary_selection_preserved;
+  if (!primary_drag_qualified)
+    std::fprintf(stderr,
+                 "primary drag: captured=%d pixel delta=(%.3f, %.3f), "
+                 "selection series preserved=%d\n",
+                 primary_state_captured, dragged_x - drag_x,
+                 dragged_y - drag_y, primary_selection_preserved);
+  if (!expect(primary_drag_qualified,
+              "moves the view by the primary drag delta without changing selection"))
+    return false;
+
+  GraphSnapshot before_middle{};
+  if (!capture_graph(view, *nodes, &before_middle))
+    return expect(false, "captures the graph before middle-button input");
+  const auto* selected_before_middle = find_selection(*nodes);
+  if (!expect(selected_before_middle != nullptr,
+              "retains a sample selection before middle input"))
+    return false;
+  const std::string middle_selection_name = selected_before_middle->name;
+  const double middle_x = before_middle.plot.x + before_middle.plot.width * 0.5;
+  const double middle_y = before_middle.plot.y + before_middle.plot.height * 0.5;
+  double middle_world_x = 0.0;
+  double middle_world_y = 0.0;
+  if (!world_at_point(before_middle, middle_x, middle_y, &middle_world_x,
+                      &middle_world_y))
+    return expect(false, "inverts the middle-button anchor");
+  std::uint8_t delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_BEGIN, middle_x, middle_y,
+                     &delivered) && delivered,
+              "begins middle-button view ownership inside the plot"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_UPDATE, middle_x + 10.0,
+                     middle_y + 5.0, &delivered) && delivered,
+              "updates the middle-button preview"))
+    return false;
+  if (!expect(pointer(PLAINROOT_UI_EVENT_POINTER_DOWN, middle_x + 48.0,
+                      middle_y + 32.0) &&
+                  pointer(PLAINROOT_UI_EVENT_POINTER_MOVE, middle_x + 66.0,
+                          middle_y + 41.0) &&
+                  pointer(PLAINROOT_UI_EVENT_POINTER_UP, middle_x + 66.0,
+                          middle_y + 41.0),
+              "keeps primary input from taking ownership during middle preview"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_UPDATE, middle_x + 31.0,
+                     middle_y + 17.0, &delivered) && delivered &&
+                  layout_and_read(),
+              "uses the final pointer position for the preview"))
+    return false;
+  GraphSnapshot preview{};
+  double preview_x = 0.0;
+  double preview_y = 0.0;
+  const bool preview_captured =
+      capture_graph(view, *nodes, &preview) &&
+      map_world_point(preview, middle_world_x, middle_world_y, &preview_x,
+                      &preview_y);
+  const auto* selection_during_preview = find_selection(*nodes);
+  const bool preview_selection_preserved =
+      selection_during_preview != nullptr &&
+      selection_during_preview->name == middle_selection_name;
+  const bool preview_qualified =
+      preview_captured && close_to(preview_x - middle_x, 31.0, 0.5) &&
+      close_to(preview_y - middle_y, 17.0, 0.5) &&
+      preview_selection_preserved;
+  if (!preview_qualified)
+    std::fprintf(stderr,
+                 "middle preview: captured=%d delta=(%.3f, %.3f), "
+                 "selection preserved=%d\n",
+                 preview_captured, preview_x - middle_x,
+                 preview_y - middle_y, preview_selection_preserved);
+  if (!expect(preview_qualified,
+              "previews total middle delta without mutating sample selection"))
+    return false;
+
+  plainroot_ui_event_v1 focus_lost{};
+  focus_lost.struct_size = sizeof(focus_lost);
+  focus_lost.type = PLAINROOT_UI_EVENT_FOCUS_LOST;
+  std::uint8_t focus_handled = 0;
+  if (!expect(plainroot_ui_context_handle_event_v2(context, &focus_lost,
+                                                   &focus_handled) ==
+                      PLAINROOT_UI_RESULT_OK &&
+                  layout_and_read(),
+              "delivers focus loss while a middle interaction is active"))
+    return false;
+  GraphSnapshot canceled{};
+  double canceled_x = 0.0;
+  double canceled_y = 0.0;
+  if (!capture_graph(view, *nodes, &canceled) ||
+      !map_world_point(canceled, middle_world_x, middle_world_y, &canceled_x,
+                       &canceled_y) ||
+      !expect(close_to(canceled_x, middle_x, 0.5) &&
+                  close_to(canceled_y, middle_y, 0.5) &&
+                  find_selection(*nodes) != nullptr &&
+                  find_selection(*nodes)->name == middle_selection_name,
+              "restores the baseline view and selection on loss-first cancel"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_UPDATE, middle_x + 80.0,
+                     middle_y + 45.0, &delivered) && delivered == 0 &&
+                  layout_and_read(),
+              "ignores late middle updates after cancellation"))
+    return false;
+  GraphSnapshot late{};
+  double late_x = 0.0;
+  double late_y = 0.0;
+  if (!capture_graph(view, *nodes, &late) ||
+      !map_world_point(late, middle_world_x, middle_world_y, &late_x, &late_y) ||
+      !expect(close_to(late_x, middle_x, 0.5) &&
+                  close_to(late_y, middle_y, 0.5),
+              "keeps late canceled input from editing the graph"))
+    return false;
+
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_BEGIN, middle_x, middle_y,
+                     &delivered) && delivered,
+              "starts a fresh middle interaction after cancellation"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_UPDATE, middle_x + 31.0,
+                     middle_y + 17.0, &delivered) && delivered &&
+                  layout_and_read(),
+              "previews the middle delta before commit"))
+    return false;
+  GraphSnapshot final_preview{};
+  if (!capture_graph(view, *nodes, &final_preview))
+    return expect(false, "captures middle preview before release");
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_END, middle_x + 31.0,
+                     middle_y + 17.0, &delivered) && delivered &&
+                  layout_and_read(),
+              "commits one effective middle delta on release"))
+    return false;
+  GraphSnapshot committed{};
+  if (!capture_graph(view, *nodes, &committed) ||
+      !expect(close_to(committed.x.domain_min, final_preview.x.domain_min,
+                       std::abs(span(final_preview.x)) * 1.0e-10) &&
+                  close_to(committed.x.domain_max, final_preview.x.domain_max,
+                           std::abs(span(final_preview.x)) * 1.0e-10) &&
+                  close_to(committed.y.domain_min, final_preview.y.domain_min,
+                           std::abs(span(final_preview.y)) * 1.0e-10) &&
+                  close_to(committed.y.domain_max, final_preview.y.domain_max,
+                           std::abs(span(final_preview.y)) * 1.0e-10) &&
+                  find_selection(*nodes) != nullptr &&
+                  find_selection(*nodes)->name == middle_selection_name,
+              "commits the rendered preview once without changing selection"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_CANCEL, middle_x + 31.0,
+                     middle_y + 17.0, &delivered) && delivered == 0 &&
+                  layout_and_read(),
+              "does not cancel a release that already committed"))
+    return false;
+  GraphSnapshot release_then_cancel{};
+  if (!capture_graph(view, *nodes, &release_then_cancel) ||
+      !expect(close_to(release_then_cancel.x.domain_min,
+                       committed.x.domain_min,
+                       std::abs(span(committed.x)) * 1.0e-10) &&
+                  close_to(release_then_cancel.y.domain_min,
+                           committed.y.domain_min,
+                           std::abs(span(committed.y)) * 1.0e-10),
+              "preserves the documented release-before-cancel limitation"))
+    return false;
+  delivered = 0;
+  if (!expect(middle(PLAINROOT_UI_MIDDLE_END, middle_x + 31.0,
+                     middle_y + 17.0, &delivered) && delivered == 0 &&
+                  layout_and_read(),
+              "ignores a duplicate release after commit"))
+    return false;
+
+  return true;
+}
+
+bool scaled_contextual_anchor(plainroot_ui_context* context,
+                              CalculatorGraphView* view,
+                              std::vector<AccessibleNode>* nodes,
+                              const std::array<float, 4>& viewport) {
+  if (!layout_at(context, viewport, nodes)) return expect(false, "scaled chart layout");
+  auto* commands = plainroot_render_command_list_v2_create();
+  if (commands == nullptr) return false;
+  const auto emitted = plainroot_ui_context_emit_v1(context, commands);
+  plainroot_render_command_list_v2_destroy(commands);
+  if (emitted != PLAINROOT_UI_RESULT_OK) return expect(false, "scaled chart emission");
+  GraphSnapshot before{};
+  if (!capture_graph(view, *nodes, &before)) return expect(false, "scaled initial snapshot");
+  const auto x = before.plot.x + .73 * before.plot.width;
+  const auto y = before.plot.y + .36 * before.plot.height;
+  double wx=0.0, wy=0.0;
+  if (!world_at_point(before, x, y, &wx, &wy)) return expect(false, "scaled invert");
+  plainroot_ui_scroll_input_v1 event{};
+  event.struct_size = sizeof(event);
+  event.modifiers = PLAINROOT_UI_MODIFIER_CONTROL;
+  event.x = x;
+  event.y = y;
+  event.delta_y = 5.0F;
+  if (plainroot_ui_context_handle_scroll_v2(context, &event) != PLAINROOT_UI_RESULT_OK ||
+      !layout_at(context, viewport, nodes))
+    return expect(false, "scaled scroll dispatch/layout");
+  GraphSnapshot after{};
+  double px=0.0, py=0.0;
+  if (!capture_graph(view, *nodes, &after) || !map_world_point(after, wx, wy, &px, &py)) return expect(false, "scaled post snapshot");
+  const auto x_factor = (after.x.domain_max - after.x.domain_min) /
+                        (before.x.domain_max - before.x.domain_min);
+  const auto y_factor = (after.y.domain_max - after.y.domain_min) /
+                        (before.y.domain_max - before.y.domain_min);
+  const bool passed = std::abs(px - x) <= 0.5 && std::abs(py - y) <= 0.5 &&
+                      std::abs(x_factor - 1.0 / 1.05) <= 1e-8 &&
+                      std::abs(y_factor - 1.0 / 1.05) <= 1e-8;
+  if (!passed)
+    std::fprintf(stderr, "scaled Ctrl zoom: pixel errors %.6f %.6f ratios %.9f %.9f\n",
+                 px - x, py - y, x_factor, y_factor);
+  return expect(passed, "scaled text Ctrl zoom preserves rendered anchor");
 }
 
 bool chart_text_respects_theme(plainroot_ui_context* context,
@@ -589,6 +1153,9 @@ bool test_language(const char* language, bool rtl) {
                 "updates the accessible sample summary after pointer selection"))
       return false;
 
+    if (!rtl && !test_combined_graph_input(context, scroll, &view, &nodes))
+      return false;
+
     plainroot_ui_theme_v1 large_text{};
     large_text.struct_size = sizeof(large_text);
     if (!chart_text_respects_theme(context, {0.0F, 0.0F, 358.0F, 760.0F}, 12.0F) ||
@@ -599,12 +1166,14 @@ bool test_language(const char* language, bool rtl) {
     large_text.focus_width = 4.0F;
     if (plainroot_ui_context_set_theme_v1(context, &large_text) != PLAINROOT_UI_RESULT_OK ||
         !chart_text_respects_theme(context, {0.0F, 0.0F, 358.0F, 760.0F}, 18.0F) ||
-        !chart_text_respects_theme(context, {0.0F, 0.0F, 736.0F, 940.0F}, 21.0F))
+        !chart_text_respects_theme(context, {0.0F, 0.0F, 736.0F, 940.0F}, 21.0F) ||
+        (!rtl && !scaled_contextual_anchor(context, &view, &nodes, {0.0F,0.0F,736.0F,940.0F})))
       return false;
     large_text.font_size = 32.0F;
     if (plainroot_ui_context_set_theme_v1(context, &large_text) != PLAINROOT_UI_RESULT_OK ||
         !chart_text_respects_theme(context, {0.0F, 0.0F, 358.0F, 760.0F}, 24.0F) ||
-        !chart_text_respects_theme(context, {0.0F, 0.0F, 1334.0F, 680.0F}, 28.0F))
+        !chart_text_respects_theme(context, {0.0F, 0.0F, 1334.0F, 680.0F}, 28.0F) ||
+        (!rtl && !scaled_contextual_anchor(context, &view, &nodes, {0.0F,0.0F,1334.0F,940.0F})))
       return false;
     large_text.font_size = 16.0F;
     large_text.focus_width = 2.0F;
@@ -791,9 +1360,353 @@ bool test_german_layout() {
   return true;
 }
 
+using plainroot::calculator::CalculatorUiTestAccess;
+using plainroot::calculator::CalculatorGraphViewTestAccess;
+
+std::string translated(const char* text) {
+  return plainroot_i18n_gettext_v1("plainroot-calculator", text);
+}
+
+bool focused(const plainroot_ui_widget* widget) {
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  return widget != nullptr &&
+      plainroot_ui_widget_accessibility_v1(widget, &info) ==
+          PLAINROOT_UI_RESULT_OK &&
+      (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
+}
+
+bool focus_node(const AccessibleNode* node) {
+  return node != nullptr && plainroot_ui_widget_accessibility_perform_action_v1(
+      const_cast<plainroot_ui_widget*>(node->widget),
+      PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) == PLAINROOT_UI_RESULT_OK;
+}
+
+void send_shortcut(CalculatorUi& ui, const char* action) {
+  CalculatorUi::keyboard_shortcut(&ui, nullptr, nullptr, action);
+}
+
+void send_key(CalculatorUi& ui, std::uint32_t key) {
+  plainroot_ui_event_v1 event{};
+  event.struct_size = sizeof(event);
+  event.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+  event.key = key;
+  (void)plainroot_ui_context_handle_event_v1(ui.context(), &event);
+}
+
+bool switch_to(CalculatorUi& ui, const char* name,
+               const std::array<float, 4>& viewport,
+               std::vector<AccessibleNode>* nodes) {
+  if (!expect(layout_at(ui.context(), viewport, nodes), "layout before route")) return false;
+  const auto* selector=find_named(*nodes, translated("Calculator workspace"));
+  if (!expect(selector != nullptr && focus_node(selector), "focus selector before route") ||
+      !expect(layout_at(ui.context(), viewport, nodes), "layout focused selector") ||
+      !expect(activate(find_named(*nodes, translated("Calculator workspace"))), "open selector") ||
+      !expect(layout_at(ui.context(), viewport, nodes), "layout open selector")) return false;
+  const auto* choice = find_named_role(*nodes, translated(name),
+                                        PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  return expect(activate(choice), "activate route option") &&
+         expect(layout_at(ui.context(), viewport, nodes), "land in route");
+}
+
+bool finish_sheet(CalculatorUi& ui) {
+  for (int n = 0; n < 300 && CalculatorUiTestAccess::history_open(ui); ++n) {
+    uint32_t redraw = 0, active = 0;
+    if (plainroot_ui_context_advance_animations_v1(ui.context(), 0.016F, &redraw,
+                                                &active) !=
+        PLAINROOT_UI_RESULT_OK) return false;
+  }
+  return !CalculatorUiTestAccess::history_open(ui);
+}
+
+bool keypad_geometry(const std::vector<AccessibleNode>& nodes,
+                     float width, bool scientific, float font_size) {
+  const auto* first = find_named(nodes, "7");
+  const auto* second = find_named(nodes, "8");
+  const auto* third = find_named(nodes, "9");
+  const auto* divide = find_named(nodes, translated("Multiply"));
+  const auto* final = find_named(nodes, translated("Calculate"));
+  if (!first || !second || !third || !divide || !final) return false;
+  const float left = first->bounds.x;
+  const float right = divide->bounds.x + divide->bounds.width;
+  if (!expect(first->bounds.width >= 1 && second->bounds.x > left &&
+                  third->bounds.x > second->bounds.x &&
+                  divide->bounds.x > third->bounds.x &&
+                  std::abs(first->bounds.y - divide->bounds.y) < 0.5F &&
+                  final->bounds.y > first->bounds.y && left >= -0.5F &&
+                  right <= width + 0.5F,
+              "four-column arithmetic keypad, stable order and horizontal bounds"))
+    return false;
+  if (!scientific)
+    return expect(right - left <= 480.5F, "Standard useful width <=480");
+  const auto* sine = find_named(nodes, translated("Sine"));
+  const auto* tan = find_named(nodes, translated("Tangent"));
+  if (!sine || !tan) return false;
+  const bool stacked = sine->bounds.y < first->bounds.y - 180.0F;
+  if (!expect(width >= 680.0F || stacked, "Scientific stacks under expanded floor"))
+    return false;
+  if (font_size == 16 && width >= 768)
+    if (!expect(!stacked, "normal-text wide Scientific banks fit side by side"))
+      return false;
+  const float min_x = std::min(left, sine->bounds.x);
+  const float max_x = std::max(right, sine->bounds.x + sine->bounds.width);
+  return expect(max_x - min_x <= 976.5F, "Scientific useful content <=976");
+}
+
+bool test_history_limit(const char* language) {
+  CalculatorEngine engine;
+  CalculatorUi ui;
+  std::string error;
+  if (!engine.initialize(&error) || !ui.initialize({}, language, &engine, &error))
+    return false;
+  const std::array<float,4> viewport{0,0,390,844};
+  std::vector<AccessibleNode> nodes;
+  ui.on_window_resize(viewport[2]);
+  if (!layout_at(ui.context(), viewport, &nodes) ||
+      !CalculatorUiTestAccess::show_sheet(ui) ||
+      !layout_at(ui.context(), viewport, &nodes)) return false;
+  std::vector<AccessibleNode> sheet;
+  collect_accessible_nodes(CalculatorUiTestAccess::history(ui),&sheet);
+  if (!expect(find_named(sheet,translated("No calculations yet.")) != nullptr,
+              "actual empty History presentation") ||
+      plainroot_ui_context_dismiss_modal_immediately_v1(ui.context()) !=
+          PLAINROOT_UI_RESULT_OK ||
+      CalculatorUiTestAccess::history_open(ui)) return false;
+  for (int value=1; value<=13; ++value) {
+    send_shortcut(ui,"clear-escape");
+    for (char digit : std::to_string(value)) {
+      const auto action="insert-"+std::to_string(static_cast<int>(digit))+"-0";
+      send_shortcut(ui,action.c_str());
+    }
+    send_shortcut(ui,"calculate-enter");
+  }
+  const auto state=CalculatorUiTestAccess::state(ui);
+  if (!expect(CalculatorUiTestAccess::history_size(ui)==12,
+              "original maximum 12 History rows")) return false;
+  for (int index=0; index<12; ++index) {
+    const auto value=std::to_string(13-index);
+    std::string expected_result;
+    if (!engine.evaluate(value, &expected_result, &error) ||
+        !expect(state[6+2*index]==value && state[7+2*index]==expected_result,
+                "History retains latest twelve evaluations and unchanged engine results in order")) {
+      std::fprintf(stderr, "expected %s -> %s, actual %s -> %s\n",
+                   value.c_str(), expected_result.c_str(),
+                   state[6+2*index].c_str(),state[7+2*index].c_str());
+      return false;
+    }
+  }
+  // Leave the real detached content active when the owner context is
+  // destroyed, exercising the lifetime boundary without opening a window.
+  if (!expect(CalculatorUiTestAccess::show_sheet(ui),
+              "History remains owned through parent context destruction") ||
+      !layout_at(ui.context(), viewport, &nodes)) return false;
+  std::printf("HISTORY_LIMIT\t%s\tempty_and_13_evaluations\tPASS\n",language);
+  return true;
+}
+
+bool test_composition(const char* language) {
+  if (!test_history_limit(language)) return false;
+  constexpr std::array<std::array<float, 4>,4> viewports{{
+      {0,0,360,520}, {0,0,390,844}, {0,0,768,1024}, {0,0,1366,768}}};
+  const char* routes[]{"Standard", "Scientific", "Graph"};
+  int ordinal = 0;
+  for (auto color : {PLAINROOT_UI_THEME_LIGHT, PLAINROOT_UI_THEME_DARK}) {
+    for (float font : {16.0F, 24.0F, 32.0F}) {
+      for (const auto& viewport : viewports) {
+        CalculatorEngine engine;
+        CalculatorUi ui;
+        std::string error;
+        if (!expect(engine.initialize(&error) &&
+                        ui.initialize({}, language, &engine, &error),
+                    "creates Calculator composition context")) return false;
+        plainroot_ui_theme_v5 theme{};
+        theme.struct_size = sizeof(theme);
+        if (plainroot_ui_theme_default_v5(color, &theme) != PLAINROOT_UI_RESULT_OK)
+          return false;
+        theme.base.base.base.base.font_size = font;
+        if (plainroot_ui_context_set_theme_v5(ui.context(), &theme) !=
+            PLAINROOT_UI_RESULT_OK) return false;
+        ui.on_window_resize(viewport[2]);
+        std::vector<AccessibleNode> nodes;
+        if (!layout_at(ui.context(), viewport, &nodes)) return false;
+
+        // Initial empty history and actual arithmetic actions.
+        if (!expect(CalculatorUiTestAccess::history_size(ui) == 0,
+                    "fresh history empty")) return false;
+        for (const char* action : {"insert-49-0", "insert-50-0", "insert-56-0",
+                                   "insert-42-0", "insert-52-0", "insert-46-0",
+                                   "insert-53-0", "calculate-enter"})
+          send_shortcut(ui, action);
+        if (!expect(CalculatorUiTestAccess::state(ui)[0]=="128*4.5" &&
+                        CalculatorUiTestAccess::state(ui)[1]=="576" &&
+                        CalculatorUiTestAccess::history_size(ui)==1,
+                    "original 128*4.5 result and history")) return false;
+        CalculatorUiTestAccess::store_memory(ui);
+        if (!expect(CalculatorUiTestAccess::state(ui)[2]=="576",
+                    "stores actual evaluated value through Memory action")) return false;
+        const auto calculation = CalculatorUiTestAccess::state(ui);
+        const auto* old_key = find_named(nodes, "7");
+        const auto* key_widget = old_key ? old_key->widget : nullptr;
+        const int history_origin = ordinal % 3;
+        for (int route=0; route<3; ++route) {
+          if (!switch_to(ui, routes[route], viewport, &nodes)) {
+            std::fprintf(stderr, "route failed %s\n", routes[route]);
+            return false;
+          }
+          if (!expect(CalculatorUiTestAccess::workspace(ui)==route &&
+                          CalculatorUiTestAccess::state(ui)==calculation &&
+                          find_named(nodes, translated("History"))!=nullptr,
+                      "correct route and common calculation state")) return false;
+          if (route < 2) {
+            const auto* key = find_named(nodes, "7");
+            if (!expect(key != nullptr && key->widget==key_widget,
+                        "stable arithmetic subtree") ||
+                !keypad_geometry(nodes, viewport[2], route==1, font))
+              return false;
+          } else {
+            if (!expect(find_named(nodes, translated("Function plot"))!=nullptr,
+                        "Graph plot exists")) return false;
+            auto& graph = CalculatorUiTestAccess::graph(ui);
+            if (plainroot_ui_widget_set_text_v1(
+                    CalculatorGraphViewTestAccess::field(graph,0),"sin(x)",6)!=
+                    PLAINROOT_UI_RESULT_OK ||
+                !activate(find_named(nodes, translated("Add function"))) ||
+                !layout_at(ui.context(), viewport, &nodes) ||
+                plainroot_ui_widget_set_text_v1(
+                    CalculatorGraphViewTestAccess::field(graph,1),"cos(x)",6)!=
+                    PLAINROOT_UI_RESULT_OK ||
+                !activate(find_named(nodes, translated("Plot"))) ||
+                !layout_at(ui.context(), viewport, &nodes)) return false;
+            // Existing graph rendering and input oracle remains independent.
+            if (!focus_node(find_named(nodes, translated("Function plot"))) ||
+                !layout_at(ui.context(), viewport, &nodes)) return false;
+            (void)emit_series_color_count(ui.context());
+            // The chart can extend outside a compact scroll viewport. The
+            // unchanged graph suite independently verifies rendered colors.
+            // Here the oracle concerns the retained actual sample identity.
+            send_key(ui, PLAINROOT_UI_KEY_RIGHT);
+            if (!expect(CalculatorGraphViewTestAccess::selected(graph) != 0,
+                        "actual graph sample selected")) return false;
+          }
+          const auto* resize_focus = find_named(nodes, route == 2
+              ? translated("Function plot") : "7");
+          if (!expect(focus_node(resize_focus), "eligible workspace focus before resize"))
+            return false;
+          const auto* focused_widget = resize_focus->widget;
+          const auto before_resize = CalculatorUiTestAccess::state(ui);
+          ui.on_window_resize(1366);
+          if (!layout_at(ui.context(), {0,0,1366,768}, &nodes)) return false;
+          ui.on_window_resize(viewport[2]);
+          if (!layout_at(ui.context(), viewport, &nodes) ||
+              !expect(CalculatorUiTestAccess::state(ui)==before_resize &&
+                          CalculatorUiTestAccess::workspace(ui)==route &&
+                          focused(focused_widget),
+                      "resize preserves state, route and eligible focus")) return false;
+          std::printf("WORKSPACE\t%s\t%d\t%.0f\t%.0fx%.0f\t%s\tPASS\n",
+                      language, color, font, viewport[2], viewport[3], routes[route]);
+        }
+
+        // Establish the frozen origin and inspect the actual detached body.
+        if (!switch_to(ui, routes[history_origin], viewport, &nodes)) return false;
+        const auto baseline = CalculatorUiTestAccess::state(ui);
+        const auto graph = CalculatorGraphViewTestAccess::fingerprint(
+            CalculatorUiTestAccess::graph(ui));
+        const auto* history_action = find_named(nodes, translated("History"));
+        if (!expect(focus_node(history_action), "focus History before sheet")) return false;
+        const auto* origin = history_action->widget;
+        auto* body = CalculatorUiTestAccess::history(ui);
+        for (int open=0; open<2; ++open) {
+          // Exercise both actual exit-motion and reduced-motion dismissal.
+          auto modal_theme = theme;
+          modal_theme.base.base.base.base.reduced_motion = open == 1;
+          if (plainroot_ui_context_set_theme_v5(ui.context(), &modal_theme) !=
+              PLAINROOT_UI_RESULT_OK) return false;
+          if (!expect(CalculatorUiTestAccess::show_sheet(ui),
+                      "real detached History UI sheet opens") ||
+              !layout_at(ui.context(), viewport, &nodes)) return false;
+          std::vector<AccessibleNode> sheet;
+          collect_accessible_nodes(body, &sheet);
+          if (!expect(find_named(sheet, translated("Close History"))!=nullptr &&
+                          find_named(sheet,"128*4.5")!=nullptr &&
+                          find_named(sheet,"576")!=nullptr &&
+                          !CalculatorUiTestAccess::show_sheet(ui),
+                      "read-only complete History row, close action, duplicate modal rejected"))
+            return false;
+          for (const char* action : {"insert-55-0","calculate-enter",
+                                     "calculate-ctrl-enter","erase-backspace",
+                                     "erase-delete","clear-escape","clear-ctrl-l"})
+            send_shortcut(ui, action);
+          ui.on_window_resize(1366);
+          if (!layout_at(ui.context(),{0,0,1366,768},&nodes)) return false;
+          ui.on_window_resize(viewport[2]);
+          if (!layout_at(ui.context(),viewport,&nodes)) return false;
+          // Refresh the active theme while preserving the same content,
+          // state, and motion policy.
+          plainroot_ui_theme_v5 refreshed{};
+          refreshed.struct_size = sizeof(refreshed);
+          if (plainroot_ui_theme_default_v5(
+                  color == PLAINROOT_UI_THEME_LIGHT ? PLAINROOT_UI_THEME_DARK
+                                                  : PLAINROOT_UI_THEME_LIGHT,
+                  &refreshed) != PLAINROOT_UI_RESULT_OK) return false;
+          refreshed.base.base.base.base.font_size = font;
+          refreshed.base.base.base.base.reduced_motion = open == 1;
+          if (plainroot_ui_context_set_theme_v5(ui.context(), &refreshed) !=
+                  PLAINROOT_UI_RESULT_OK ||
+              !layout_at(ui.context(),viewport,&nodes) ||
+              !expect(CalculatorUiTestAccess::state(ui)==baseline &&
+                          CalculatorUiTestAccess::history(ui)==body,
+                      "active theme refresh preserves model and detached body")) return false;
+          // Request animated dismissal via the existing keyboard modal path;
+          // guard remains set until its actual completed callback.
+          for (int frame=0; frame<120; ++frame) {
+            uint32_t redraw=0, active=0;
+            if (plainroot_ui_context_advance_animations_v1(ui.context(),0.016F,&redraw,&active)
+                != PLAINROOT_UI_RESULT_OK) return false;
+            if (!active) break;
+          }
+          send_key(ui, PLAINROOT_UI_KEY_ESCAPE);
+          // Verify which lifecycle actually occurred before exercising the
+          // exit-motion guard. Reduced motion completes synchronously.
+          if (!expect(CalculatorUiTestAccess::history_open(ui)==(open==0),
+                      "animated dismissal remains guarded; reduced motion completes"))
+            return false;
+          if (CalculatorUiTestAccess::history_open(ui)) {
+            send_shortcut(ui,"insert-57-0");
+            send_shortcut(ui,"calculate-enter");
+          }
+          if (!expect(CalculatorUiTestAccess::state(ui)==baseline,
+                      "active/dismissing modal suppresses mutation") ||
+              !finish_sheet(ui) || !layout_at(ui.context(),viewport,&nodes) ||
+              !expect(focused(origin) &&
+                          CalculatorUiTestAccess::state(ui)==baseline &&
+                          CalculatorUiTestAccess::workspace(ui)==history_origin &&
+                          CalculatorGraphViewTestAccess::fingerprint(
+                              CalculatorUiTestAccess::graph(ui))==graph &&
+                          CalculatorUiTestAccess::history(ui)==body,
+                      "same history subtree, focus restored, math and graph preserved"))
+            return false;
+        }
+        std::printf("HISTORY\t%s\t%d\t%.0f\t%.0fx%.0f\t%s\tPASS\n",
+                    language,color,font,viewport[2],viewport[3],routes[history_origin]);
+        ++ordinal;
+      }
+    }
+  }
+  return true;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (argc == 5 && std::string_view(argv[1]) == "--composition") {
+    const plainroot_i18n_options_v1 options{sizeof(options), argv[2], argv[3]};
+    if (!expect(plainroot_i18n_initialize_v1(&options, nullptr, 0) ==
+                    PLAINROOT_I18N_RESULT_OK &&
+                plainroot_i18n_bind_domain_v1("plainroot-calculator", argv[4],
+                                             nullptr, 0)==PLAINROOT_I18N_RESULT_OK,
+                "loads composition locale catalog")) return 1;
+    return test_composition(argv[3]) ? 0 : 1;
+  }
   if (argc == 3 && std::string_view(argv[1]) == "--german-layout") {
     const plainroot_i18n_options_v1 options{
         sizeof(options), "de_DE.UTF-8", "de-DE"};

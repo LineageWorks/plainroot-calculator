@@ -561,3 +561,7 @@ msgstr "רגיל"
 
 msgid "Scientific"
 msgstr "מדעי"
+
+#: src/calculator_history_view.cpp:33
+msgid "Close History"
+msgstr "סגירת ההיסטוריה"

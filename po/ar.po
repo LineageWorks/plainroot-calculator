@@ -563,3 +563,7 @@ msgstr "قياسي"
 
 msgid "Scientific"
 msgstr "علمي"
+
+#: src/calculator_history_view.cpp:33
+msgid "Close History"
+msgstr "إغلاق السجل"

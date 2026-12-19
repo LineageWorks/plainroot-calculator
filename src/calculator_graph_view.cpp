@@ -453,6 +453,9 @@ bool CalculatorGraphView::build(std::string* error) {
       plainroot_ui_widget_set_input_callbacks_v1(
           chart_, handle_graph_input, nullptr, handle_graph_scroll, this) !=
           PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_pointer_callbacks_v1(
+          chart_, handle_contextual_graph_scroll, handle_graph_middle, this) !=
+          PLAINROOT_UI_RESULT_OK ||
       !append(root_, controls, error) ||
       !append(controls, function_list_, error) ||
       !append(function_list_, function_list_header, error) ||
@@ -901,7 +904,9 @@ bool CalculatorGraphView::prepare_frame(Rect bounds, float label_size,
   const std::uint32_t y_max_ticks = static_cast<std::uint32_t>(
       std::clamp(available_height / (52.0 * label_scale), 3.0, 6.0));
   frame->y_ticks.resize(PLAINROOT_GRAPH_MAX_TICKS_V1);
-  if (y_scale_.ticks(y_max_ticks, frame->y_ticks, &frame->y_tick_count) !=
+  const auto& y_ticks_scale = middle_preview_.active && middle_preview_.valid
+                                  ? middle_preview_.preview_y_scale : y_scale_;
+  if (y_ticks_scale.ticks(y_max_ticks, frame->y_ticks, &frame->y_tick_count) !=
       PLAINROOT_GRAPH_RESULT_OK)
     return false;
 
@@ -921,8 +926,12 @@ bool CalculatorGraphView::prepare_frame(Rect bounds, float label_size,
                  available_height};
   if (frame->plot.width < 24.0 || frame->plot.height < 24.0) return false;
 
-  frame->transform.x = x_scale_;
-  frame->transform.y = y_scale_;
+  frame->transform.x = middle_preview_.active && middle_preview_.valid
+                           ? middle_preview_.preview_x_scale
+                           : x_scale_;
+  frame->transform.y = middle_preview_.active && middle_preview_.valid
+                           ? middle_preview_.preview_y_scale
+                           : y_scale_;
   frame->transform.x.range_min = frame->plot.x;
   frame->transform.x.range_max = frame->plot.x + frame->plot.width;
   frame->transform.y.range_min = frame->plot.y + frame->plot.height;
@@ -1024,6 +1033,7 @@ int CalculatorGraphView::draw_graph(
   }
 
   const float font_size = theme == nullptr ? 16.0F : theme->font_size;
+  self->last_font_size_ = font_size;
   const float label_size = font_size * (bounds.width < 420.0 ? 0.75F : 0.875F);
   PlotFrame frame;
   if (!self->prepare_frame(bounds, label_size, &frame)) return 0;
@@ -1174,11 +1184,20 @@ plainroot_ui_result_v1 CalculatorGraphView::handle_graph_input(
 
   if (event->type == PLAINROOT_UI_EVENT_FOCUS_LOST) {
     self->focused_ = false;
+    self->cancel_middle_preview();
     self->request_redraw();
     *handled = 1;
     return PLAINROOT_UI_RESULT_OK;
   }
+  if (self->middle_preview_.active &&
+      (event->type == PLAINROOT_UI_EVENT_POINTER_DOWN ||
+       event->type == PLAINROOT_UI_EVENT_POINTER_MOVE ||
+       event->type == PLAINROOT_UI_EVENT_POINTER_UP)) {
+    *handled = 1;
+    return PLAINROOT_UI_RESULT_OK;
+  }
   if (event->type == PLAINROOT_UI_EVENT_KEY_DOWN) {
+    self->cancel_middle_preview();
     const bool shift = (event->modifiers & PLAINROOT_UI_MODIFIER_SHIFT) != 0;
     if (shift && event->key == PLAINROOT_UI_KEY_LEFT) {
       self->pan(0.1, 0.0);
@@ -1334,6 +1353,130 @@ plainroot_ui_result_v1 CalculatorGraphView::handle_graph_scroll(
   return PLAINROOT_UI_RESULT_OK;
 }
 
+plainroot_ui_result_v1 CalculatorGraphView::handle_contextual_graph_scroll(
+    void* user_data, plainroot_ui_widget* widget,
+    const plainroot_ui_scroll_input_v1* event, std::uint8_t* consumed) {
+  auto* self = static_cast<CalculatorGraphView*>(user_data);
+  if (self == nullptr || widget == nullptr || event == nullptr ||
+      consumed == nullptr)
+    return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+  *consumed = 0;
+  if (event->struct_size < sizeof(*event) ||
+      event->modifiers != PLAINROOT_UI_MODIFIER_CONTROL ||
+      event->delta_y == 0.0F || event->delta_x != 0.0F ||
+      self->samples_.empty() || !std::isfinite(event->x) ||
+      !std::isfinite(event->y) || !std::isfinite(event->delta_y))
+    return PLAINROOT_UI_RESULT_OK;
+
+  plainroot_ui_rect_v1 widget_bounds{};
+  widget_bounds.struct_size = sizeof(widget_bounds);
+  if (plainroot_ui_widget_bounds_v1(widget, &widget_bounds) !=
+      PLAINROOT_UI_RESULT_OK)
+    return PLAINROOT_UI_RESULT_OK;
+  PlotFrame frame{};
+  if (!self->prepare_frame(
+          {widget_bounds.x, widget_bounds.y, widget_bounds.width,
+           widget_bounds.height},
+          self->last_font_size_ * (widget_bounds.width < 420.0F ? 0.75F : 0.875F),
+          &frame))
+    return PLAINROOT_UI_RESULT_OK;
+  const bool inside_plot =
+      event->x >= frame.plot.x &&
+      event->x <= frame.plot.x + frame.plot.width &&
+      event->y >= frame.plot.y &&
+      event->y <= frame.plot.y + frame.plot.height;
+  if (!inside_plot) return PLAINROOT_UI_RESULT_OK;
+
+  plainroot::graph::Point anchor{};
+  if (frame.transform.invert({event->x, event->y}, &anchor) !=
+      PLAINROOT_GRAPH_RESULT_OK)
+    return PLAINROOT_UI_RESULT_OK;
+
+  *consumed = 1;
+  constexpr double kScrollZoomFactor = 1.05;
+  const double factor = event->delta_y > 0.0F
+                            ? kScrollZoomFactor
+                            : 1.0 / kScrollZoomFactor;
+  if (self->zoom_at(anchor.x, anchor.y, factor))
+    self->set_status(event->delta_y > 0.0F ? _("Graph zoomed in.")
+                                           : _("Graph zoomed out."));
+  return PLAINROOT_UI_RESULT_OK;
+}
+
+void CalculatorGraphView::handle_graph_middle(void* user_data,
+                                              plainroot_ui_widget* widget,
+                                              std::uint32_t phase, float x,
+                                              float y) {
+  auto* self = static_cast<CalculatorGraphView*>(user_data);
+  if (self == nullptr || widget == nullptr) return;
+  if (phase == PLAINROOT_UI_MIDDLE_CANCEL) {
+    self->cancel_middle_preview();
+    return;
+  }
+  if (phase == PLAINROOT_UI_MIDDLE_BEGIN) {
+    self->cancel_middle_preview();
+    if (self->dragging_ || self->samples_.empty() || !std::isfinite(x) ||
+        !std::isfinite(y))
+      return;
+    plainroot_ui_rect_v1 widget_bounds{};
+    widget_bounds.struct_size = sizeof(widget_bounds);
+    if (plainroot_ui_widget_bounds_v1(widget, &widget_bounds) !=
+        PLAINROOT_UI_RESULT_OK)
+      return;
+    PlotFrame frame{};
+    if (!self->prepare_frame(
+            {widget_bounds.x, widget_bounds.y, widget_bounds.width,
+             widget_bounds.height},
+            self->last_font_size_ * (widget_bounds.width < 420.0F ? 0.75F : 0.875F),
+            &frame) ||
+        x < frame.plot.x || x > frame.plot.x + frame.plot.width ||
+        y < frame.plot.y || y > frame.plot.y + frame.plot.height)
+      return;
+    plainroot::graph::Point anchor{};
+    if (frame.transform.invert({x, y}, &anchor) !=
+        PLAINROOT_GRAPH_RESULT_OK)
+      return;
+    self->middle_preview_.base_x_scale = self->x_scale_;
+    self->middle_preview_.base_y_scale = self->y_scale_;
+    self->middle_preview_.preview_x_scale = self->x_scale_;
+    self->middle_preview_.preview_y_scale = self->y_scale_;
+    self->middle_preview_.start_x = x;
+    self->middle_preview_.start_y = y;
+    self->middle_preview_.current_x = x;
+    self->middle_preview_.current_y = y;
+    self->middle_preview_.plot_width =
+        static_cast<float>(frame.plot.width);
+    self->middle_preview_.plot_height =
+        static_cast<float>(frame.plot.height);
+    self->middle_preview_.baseline_auto_fit_y = self->auto_fit_y_;
+    self->middle_preview_.active = true;
+    self->middle_preview_.valid = true;
+    self->focused_ = true;
+    self->request_redraw();
+    return;
+  }
+  if (!self->middle_preview_.active) return;
+  if (phase == PLAINROOT_UI_MIDDLE_UPDATE) {
+    if (std::isfinite(x) && std::isfinite(y))
+      (void)self->update_middle_preview(x, y);
+    return;
+  }
+  if (phase == PLAINROOT_UI_MIDDLE_END) {
+    const float start_x = self->middle_preview_.start_x;
+    const float start_y = self->middle_preview_.start_y;
+    const float plot_width = self->middle_preview_.plot_width;
+    const float plot_height = self->middle_preview_.plot_height;
+    const bool valid = std::isfinite(x) && std::isfinite(y) &&
+                       self->update_middle_preview(x, y);
+    self->cancel_middle_preview();
+    if (!valid || plot_width <= 0.0F || plot_height <= 0.0F) return;
+    const double delta_x = static_cast<double>(x - start_x);
+    const double delta_y = static_cast<double>(y - start_y);
+    if (delta_x != 0.0 || delta_y != 0.0)
+      self->pan(-delta_x / plot_width, delta_y / plot_height);
+  }
+}
+
 void CalculatorGraphView::update_selection(std::uint64_t datum_id) {
   const auto sample = std::find_if(
       samples_.begin(), samples_.end(), [datum_id](const auto& candidate) {
@@ -1420,6 +1563,75 @@ void CalculatorGraphView::zoom(double factor, bool zoom_x, bool zoom_y) {
     request_redraw();
     return;
   }
+  request_redraw();
+}
+
+bool CalculatorGraphView::zoom_at(double world_x, double world_y,
+                                 double factor) {
+  if (samples_.empty() || !std::isfinite(world_x) ||
+      !std::isfinite(world_y) || !std::isfinite(factor) || factor <= 0.0)
+    return false;
+  const auto previous_x = x_scale_;
+  const auto previous_y = y_scale_;
+  const bool previous_auto_fit_y = auto_fit_y_;
+  if (x_scale_.zoom(world_x, factor) != PLAINROOT_GRAPH_RESULT_OK ||
+      y_scale_.zoom(world_y, factor) != PLAINROOT_GRAPH_RESULT_OK) {
+    x_scale_ = previous_x;
+    y_scale_ = previous_y;
+    return false;
+  }
+  auto_fit_y_ = false;
+  if (!refresh_samples_for_x_view(false, false)) {
+    x_scale_ = previous_x;
+    y_scale_ = previous_y;
+    auto_fit_y_ = previous_auto_fit_y;
+    request_redraw();
+    return false;
+  }
+  request_redraw();
+  return true;
+}
+
+bool CalculatorGraphView::update_middle_preview(float x, float y) {
+  if (!middle_preview_.active || !std::isfinite(x) || !std::isfinite(y) ||
+      middle_preview_.plot_width <= 0.0F ||
+      middle_preview_.plot_height <= 0.0F)
+    return false;
+
+  auto preview_x = middle_preview_.base_x_scale;
+  auto preview_y = middle_preview_.base_y_scale;
+  const double delta_x = static_cast<double>(x - middle_preview_.start_x);
+  const double delta_y = static_cast<double>(y - middle_preview_.start_y);
+  if (delta_x != 0.0 &&
+      preview_x.pan(-delta_x / middle_preview_.plot_width) !=
+          PLAINROOT_GRAPH_RESULT_OK)
+    return false;
+  if (delta_x != 0.0 && middle_preview_.baseline_auto_fit_y) {
+    Scale fitted_y;
+    const auto views = plotted_series_views();
+    if (!fit_y_to_visible_samples(views, preview_x.domain_min,
+                                  preview_x.domain_max, nullptr, &fitted_y))
+      return false;
+    preview_y.domain_min = fitted_y.domain_min;
+    preview_y.domain_max = fitted_y.domain_max;
+  }
+  if (delta_y != 0.0 &&
+      preview_y.pan(delta_y / middle_preview_.plot_height) !=
+          PLAINROOT_GRAPH_RESULT_OK)
+    return false;
+
+  middle_preview_.current_x = x;
+  middle_preview_.current_y = y;
+  middle_preview_.preview_x_scale = preview_x;
+  middle_preview_.preview_y_scale = preview_y;
+  middle_preview_.valid = true;
+  request_redraw();
+  return true;
+}
+
+void CalculatorGraphView::cancel_middle_preview() {
+  if (!middle_preview_.active) return;
+  middle_preview_ = {};
   request_redraw();
 }
 

@@ -568,3 +568,7 @@ msgstr "Standard"
 
 msgid "Scientific"
 msgstr "Wissenschaftlich"
+
+#: src/calculator_history_view.cpp:33
+msgid "Close History"
+msgstr "Verlauf schließen"

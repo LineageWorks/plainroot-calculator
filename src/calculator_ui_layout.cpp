@@ -24,6 +24,8 @@ constexpr float kSectionSpacing = 12.0F;
 constexpr float kKeyWidth = 64.0F;
 constexpr float kPageInset = 16.0F;
 constexpr float kStandardWidth = 480.0F;
+constexpr float kBankSpacing = 16.0F;
+constexpr float kScientificWidth = 2.0F * kStandardWidth + kBankSpacing;
 // Two side-by-side panels fit once the four-column keypad grids and their
 // spacing have enough room to keep every key at its minimum width.
 constexpr float kExpandedLayoutWidth = 680.0F;
@@ -232,9 +234,17 @@ bool CalculatorUi::build(std::string* error) {
         auto& owner = *static_cast<CalculatorUi*>(data);
         if (owner.window_ != nullptr) (void)plainroot_toolkit_window_request_close(owner.window_);
       }, this};
+  const char* history_label = _("History");
+  const plainroot_toolkit_app_bar_action_v2 history_action{
+      sizeof(history_action), 2, PLAINROOT_UI_ICON_HISTORY, history_label,
+      length(history_label), 1,
+      [](void* data, plainroot_ui_widget*) {
+        static_cast<CalculatorUi*>(data)->open_history();
+      }, this};
+  const plainroot_toolkit_app_bar_action_v2 actions[]{history_action, close_action};
   if (plainroot_toolkit_app_bar_create_v1(context_, &app_bar_options, &app_bar_) !=
           PLAINROOT_TOOLKIT_RESULT_OK ||
-      plainroot_toolkit_app_bar_set_actions_v2(app_bar_, nullptr, &close_action, 1) !=
+      plainroot_toolkit_app_bar_set_actions_v2(app_bar_, nullptr, actions, std::size(actions)) !=
           PLAINROOT_TOOLKIT_RESULT_OK) {
     set_error(error, _("Unable to assemble the calculator interface."));
     return false;
@@ -291,7 +301,6 @@ bool CalculatorUi::build(std::string* error) {
       {Workspace::standard, _("Standard")},
       {Workspace::scientific, _("Scientific")},
       {Workspace::graph, _("Graph")},
-      {Workspace::history, _("History")},
   };
   for (const auto& [workspace, label] : workspaces)
     if (!append(workspace_selector_, plainroot_ui_list_box_option_create_v1(
@@ -299,21 +308,17 @@ bool CalculatorUi::build(std::string* error) {
       return false;
 
   auto* calculation = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 0.0F);
-  auto* history = build_history_view(error);
+  history_content_ = build_history_view(error);
   graph_view_ = std::make_unique<CalculatorGraphView>();
   if (!graph_view_->initialize(context_, engine_, font_path_, language_tag_.c_str(), angle_unit_, error) ||
-      !append(view_switcher_, calculation, error) || !append(view_switcher_, history, error) ||
+      history_content_ == nullptr || !append(view_switcher_, calculation, error) ||
       !append(view_switcher_, graph_view_->widget(), error) || !build_display(calculation, error))
     return false;
 
   auto* controls = plainroot_ui_adaptive_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
-      kExpandedLayoutWidth, 16.0F, 0.0F);
+      kExpandedLayoutWidth, kBankSpacing, 0.0F);
   scientific_panel_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
-  vertical_divider_ = plainroot_ui_divider_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, 0.0F);
-  horizontal_divider_ = plainroot_ui_divider_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, 0.0F);
   auto* standard_keypad = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
 
   const auto add_keypad = [&](plainroot_ui_widget* parent, const auto& keys) {
@@ -341,8 +346,8 @@ bool CalculatorUi::build(std::string* error) {
   };
 
   if (!append(calculation, controls, error) ||
-      !append(controls, scientific_panel_, error) || !append(controls, vertical_divider_, error) ||
-      !append(controls, horizontal_divider_, error) || !append(controls, standard_keypad, error) ||
+      plainroot_ui_adaptive_box_set_fit_v1(controls, 1) != PLAINROOT_UI_RESULT_OK ||
+      !append(controls, scientific_panel_, error) || !append(controls, standard_keypad, error) ||
       !add_keypad(scientific_panel_, kScientificKeys) || !add_keypad(standard_keypad, kBasicKeys))
     return false;
 
@@ -392,6 +397,7 @@ bool CalculatorUi::build(std::string* error) {
 
 void CalculatorUi::workspace_changed(void* user_data, plainroot_ui_widget* dropdown) {
   auto& owner = *static_cast<CalculatorUi*>(user_data);
+  if (owner.history_open_) return;
   std::int32_t value = 0;
   std::uint32_t has_value = 0;
   if (plainroot_ui_dropdown_get_value_v1(dropdown, &value, &has_value) != PLAINROOT_UI_RESULT_OK ||
@@ -405,7 +411,7 @@ void CalculatorUi::workspace_changed(void* user_data, plainroot_ui_widget* dropd
 void CalculatorUi::update_workspace() {
   const bool scientific = workspace_ == Workspace::scientific;
   const bool calculation = scientific || workspace_ == Workspace::standard;
-  const std::uint32_t view = calculation ? 0U : workspace_ == Workspace::history ? 1U : 2U;
+  const std::uint32_t view = calculation ? 0U : 1U;
   (void)plainroot_ui_view_switcher_set_active_v1(view_switcher_, view);
   (void)plainroot_ui_widget_set_visible_v1(scientific_panel_, scientific);
   (void)plainroot_ui_widget_set_visible_v1(angle_button_, scientific);
@@ -419,14 +425,12 @@ void CalculatorUi::on_window_resize(float content_width) {
 }
 
 void CalculatorUi::update_responsive_layout() {
-  const bool scientific = workspace_ == Workspace::scientific;
-  const float inset = workspace_ == Workspace::standard
-      ? std::max(kPageInset, (content_width_ - kStandardWidth) / 2.0F)
-      : kPageInset;
-  const bool wide = content_width_ - 2.0F * inset >= kExpandedLayoutWidth;
+  float inset = kPageInset;
+  if (workspace_ == Workspace::standard)
+    inset = std::max(kPageInset, (content_width_ - kStandardWidth) / 2.0F);
+  else if (workspace_ == Workspace::scientific)
+    inset = std::max(kPageInset, (content_width_ - kScientificWidth) / 2.0F);
   (void)plainroot_ui_padding_set_insets_v1(page_padding_, inset, 12.0F, inset, 20.0F);
-  (void)plainroot_ui_widget_set_visible_v1(vertical_divider_, scientific && wide);
-  (void)plainroot_ui_widget_set_visible_v1(horizontal_divider_, scientific && !wide);
 }
 
 }  // namespace plainroot::calculator

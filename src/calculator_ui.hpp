@@ -55,7 +55,8 @@ class CalculatorUi final {
                                 const char* action_id);
 
  private:
-  enum class Workspace : std::int32_t { standard, scientific, history, graph };
+  friend struct CalculatorUiTestAccess;
+  enum class Workspace : std::int32_t { standard = 0, scientific = 1, graph = 2 };
   static constexpr std::size_t kHistoryLimit = 12;
 
   struct HistoryEntry {
@@ -82,6 +83,8 @@ class CalculatorUi final {
   void update_workspace();
   void update_responsive_layout();
   void update_history_view();
+  void open_history();
+  void dismiss_history();
   void update_angle_button();
   void set_status(const char* message);
   void set_expression(const std::string& text);
@@ -103,8 +106,7 @@ class CalculatorUi final {
   plainroot_ui_widget* memory_button_ = nullptr;
   plainroot_ui_widget* memory_menu_ = nullptr;
   plainroot_ui_widget* angle_button_ = nullptr;
-  plainroot_ui_widget* vertical_divider_ = nullptr;
-  plainroot_ui_widget* horizontal_divider_ = nullptr;
+  plainroot_ui_widget* history_content_ = nullptr;
   plainroot_ui_widget* history_header_ = nullptr;
   plainroot_ui_widget* history_list_ = nullptr;
   plainroot_ui_widget* history_empty_label_ = nullptr;
@@ -121,6 +123,7 @@ class CalculatorUi final {
   std::string memory_value_;
   bool result_shown_ = false;
   bool has_memory_ = false;
+  bool history_open_ = false;
   Workspace workspace_ = Workspace::standard;
   float content_width_ = 0.0F;
   CalculatorEngine::AngleUnit angle_unit_ =
