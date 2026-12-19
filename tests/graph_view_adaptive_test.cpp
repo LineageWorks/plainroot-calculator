@@ -1495,6 +1495,11 @@ bool test_history_limit(const char* language) {
       return false;
     }
   }
+  // Leave the real detached content active when the owner context is
+  // destroyed, exercising the lifetime boundary without opening a window.
+  if (!expect(CalculatorUiTestAccess::show_sheet(ui),
+              "History remains owned through parent context destruction") ||
+      !layout_at(ui.context(), viewport, &nodes)) return false;
   std::printf("HISTORY_LIMIT\t%s\tempty_and_13_evaluations\tPASS\n",language);
   return true;
 }
@@ -1583,14 +1588,20 @@ bool test_composition(const char* language) {
             if (!expect(CalculatorGraphViewTestAccess::selected(graph) != 0,
                         "actual graph sample selected")) return false;
           }
+          const auto* resize_focus = find_named(nodes, route == 2
+              ? translated("Function plot") : "7");
+          if (!expect(focus_node(resize_focus), "eligible workspace focus before resize"))
+            return false;
+          const auto* focused_widget = resize_focus->widget;
           const auto before_resize = CalculatorUiTestAccess::state(ui);
           ui.on_window_resize(1366);
           if (!layout_at(ui.context(), {0,0,1366,768}, &nodes)) return false;
           ui.on_window_resize(viewport[2]);
           if (!layout_at(ui.context(), viewport, &nodes) ||
               !expect(CalculatorUiTestAccess::state(ui)==before_resize &&
-                          CalculatorUiTestAccess::workspace(ui)==route,
-                      "resize preserves state and route")) return false;
+                          CalculatorUiTestAccess::workspace(ui)==route &&
+                          focused(focused_widget),
+                      "resize preserves state, route and eligible focus")) return false;
           std::printf("WORKSPACE\t%s\t%d\t%.0f\t%.0fx%.0f\t%s\tPASS\n",
                       language, color, font, viewport[2], viewport[3], routes[route]);
         }
