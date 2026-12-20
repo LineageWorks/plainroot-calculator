@@ -727,3 +727,6 @@ msgstr "Ergebnis nutzen"
 
 msgid "Reevaluate"
 msgstr "Neu berechnen"
+
+msgid "Use input"
+msgstr "Eingabe nutzen"

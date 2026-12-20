@@ -143,7 +143,7 @@ plainroot_ui_widget* CalculatorUi::build_history_view(std::string* error) {
   }
 
   auto* transfers = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
-  history_transfer_buttons_[0] = button(_("Use expression"), [](void* data, plainroot_ui_widget*) {
+  history_transfer_buttons_[0] = button(_("Use input"), [](void* data, plainroot_ui_widget*) {
     static_cast<CalculatorUi*>(data)->stage_history_transfer(HistoryTransfer::expression);
   });
   history_transfer_buttons_[1] = button(_("Use result"), [](void* data, plainroot_ui_widget*) {
@@ -174,6 +174,7 @@ plainroot_ui_widget* CalculatorUi::build_history_view(std::string* error) {
   const std::pair<plainroot_ui_widget*, const char*> names[] = {
       {history_inspect_, _("Inspect selected calculation")}, {history_clear_, _("Clear History")},
       {history_back_, _("Back to History")}, {history_confirm_clear_, _("Clear all calculations")},
+      {history_transfer_buttons_[0], _("Use expression")},
       {history_transfer_buttons_[1], _("Use result as expression")},
       {history_transfer_buttons_[2], _("Reevaluate expression")}};
   for (const auto& [widget, name] : names)
@@ -194,7 +195,7 @@ const CalculatorUi::HistoryEntry* CalculatorUi::selected_history() const {
 }
 
 bool CalculatorUi::history_transfer_eligible() const {
-  return history_open_ && !pending_history_transfer_ &&
+  return history_open_ && !history_dismiss_requested_ && !pending_history_transfer_ &&
       workspace_ != Workspace::graph && selected_history() != nullptr;
 }
 
@@ -228,6 +229,7 @@ void CalculatorUi::update_history_view() {
 
 void CalculatorUi::reset_history_presentation() {
   history_confirming_ = false;
+  history_dismiss_requested_ = false;
   selected_history_id_ = 0;
   history_selected_offset_ = 0.0F;
   (void)plainroot_ui_scroll_area_set_offset_v1(history_scroll_, 0.0F, 0.0F);
@@ -242,7 +244,7 @@ void CalculatorUi::reset_history_presentation() {
 }
 
 void CalculatorUi::select_history(std::size_t index) {
-  if (!history_open_ || pending_history_transfer_ || index >= history_.size()) return;
+  if (!history_open_ || history_dismiss_requested_ || pending_history_transfer_ || index >= history_.size()) return;
   selected_history_id_ = history_[index].id;
   // Preserve the selected row's position in the scroll content across the
   // same-sheet detail transition, including a resize while inspecting it.
@@ -259,7 +261,7 @@ void CalculatorUi::select_history(std::size_t index) {
 
 void CalculatorUi::inspect_history() {
   const auto* entry = selected_history();
-  if (!history_open_ || pending_history_transfer_ || entry == nullptr) return;
+  if (!history_open_ || history_dismiss_requested_ || pending_history_transfer_ || entry == nullptr) return;
   const bool degrees = entry->angle == CalculatorEngine::AngleUnit::degrees;
   const char* context = entry->angle == angle_unit_
       ? (degrees ? _("Result evaluated with degrees.") : _("Result evaluated with radians."))
@@ -277,7 +279,7 @@ void CalculatorUi::inspect_history() {
 }
 
 void CalculatorUi::back_to_history() {
-  if (!history_open_ || pending_history_transfer_) return;
+  if (!history_open_ || history_dismiss_requested_ || pending_history_transfer_) return;
   history_confirming_ = false;
   visible(history_detail_, false);
   visible(history_confirm_, false);
@@ -288,7 +290,7 @@ void CalculatorUi::back_to_history() {
 }
 
 void CalculatorUi::confirm_history_clear() {
-  if (!history_open_ || pending_history_transfer_ || history_.empty()) return;
+  if (!history_open_ || history_dismiss_requested_ || pending_history_transfer_ || history_.empty()) return;
   visible(history_overview_, false);
   visible(history_detail_, false);
   history_confirming_ = true;
@@ -302,7 +304,7 @@ void CalculatorUi::cancel_history_clear() {
 }
 
 void CalculatorUi::clear_history() {
-  if (!history_open_ || !history_confirming_ || pending_history_transfer_) return;
+  if (!history_open_ || history_dismiss_requested_ || !history_confirming_ || pending_history_transfer_) return;
   history_.clear();
   reset_history_presentation();
   focus(history_close_);
@@ -326,8 +328,10 @@ void CalculatorUi::open_history() {
 }
 
 void CalculatorUi::dismiss_history() {
-  if (history_open_ && !pending_history_transfer_ && window_ != nullptr)
-    (void)plainroot_toolkit_window_dismiss_sheet_v1(window_);
+  if (!history_open_ || pending_history_transfer_ || window_ == nullptr) return;
+  history_dismiss_requested_ = true;
+  (void)plainroot_toolkit_window_dismiss_sheet_v1(window_);
+
 }
 
 void CalculatorUi::stage_history_transfer(HistoryTransfer action) {
@@ -341,6 +345,7 @@ void CalculatorUi::stage_history_transfer(HistoryTransfer action) {
   }
   pending_history_transfer_ = PendingHistoryTransfer{
       action, record->id, workspace_, window_, state.window_id, payload};
+  history_dismiss_requested_ = true;
   const auto outcome = plainroot_toolkit_window_dismiss_sheet_v1(window_);
   if (outcome != PLAINROOT_TOOLKIT_RESULT_OK) {
     pending_history_transfer_.reset();
@@ -376,6 +381,7 @@ void CalculatorUi::complete_history_transfer(
     if (pending->action == HistoryTransfer::reevaluate) calculate();
   }
   history_open_ = false;
+  history_dismiss_requested_ = false;
 }
 
 bool CalculatorUi::build_memory_inspector(std::string* error) {

@@ -720,3 +720,6 @@ msgstr "שימוש בתוצאה"
 
 msgid "Reevaluate"
 msgstr "חישוב מחדש"
+
+msgid "Use input"
+msgstr "שימוש בקלט"

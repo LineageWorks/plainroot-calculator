@@ -722,3 +722,6 @@ msgstr "استخدام النتيجة"
 
 msgid "Reevaluate"
 msgstr "إعادة الحساب"
+
+msgid "Use input"
+msgstr "استخدم المدخل"

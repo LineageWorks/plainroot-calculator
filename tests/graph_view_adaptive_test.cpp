@@ -113,6 +113,7 @@ struct CalculatorUiTestAccess {
     return ui.selected_history_id_;
   }
   static bool pending(const CalculatorUi& ui) { return ui.pending_history_transfer_.has_value(); }
+  static void seed_dismiss_requested(CalculatorUi& ui) { ui.history_dismiss_requested_ = true; }
   static bool transfer_fixture(CalculatorUi& ui, int action, std::uint32_t flags = 0,
       std::uint64_t window_id = 17,
       plainroot_toolkit_sheet_dismiss_reason_v1 reason = PLAINROOT_TOOLKIT_SHEET_DISMISS_PROGRAMMATIC) {
@@ -146,6 +147,8 @@ struct CalculatorUiTestAccess {
   static auto history_inspect(CalculatorUi& ui) { return ui.history_inspect_; }
   static auto history_clear(CalculatorUi& ui) { return ui.history_clear_; }
   static auto history_back(CalculatorUi& ui) { return ui.history_back_; }
+  static auto history_confirm(CalculatorUi& ui) { return ui.history_confirm_clear_; }
+  static auto history_close(CalculatorUi& ui) { return ui.history_close_; }
   static auto history_cancel(CalculatorUi& ui) { return ui.history_cancel_clear_; }
   static auto memory_body(CalculatorUi& ui) { return ui.memory_content_; }
   static bool memory_open(const CalculatorUi& ui) { return ui.memory_open_; }
@@ -2393,6 +2396,15 @@ bool finish_memory_sheet(CalculatorUi& ui) {
   return !CalculatorUiTestAccess::memory_open(ui);
 }
 
+bool dc3_face(CalculatorUi& ui, plainroot_ui_widget* widget, const char* face,
+              float font, const std::array<float,4>& viewport) {
+  std::vector<AccessibleNode> nodes;
+  return expect(plainroot_ui_widget_accessibility_perform_action_v1(
+      widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) == PLAINROOT_UI_RESULT_OK, face) &&
+      layout_at(ui.context(),viewport,&nodes) && focused(widget) &&
+      text_ink_fits(ui.context(),widget,translated(face),font);
+}
+
 bool test_dc3_matrix(const char* language) {
   using A = CalculatorUiTestAccess;
   using Action = CalculatorUi::KeyAction;
@@ -2426,24 +2438,33 @@ bool test_dc3_matrix(const char* language) {
             auto* origin_widget=origin->widget;
             if (!expect(A::show_sheet(ui),"show History")||!expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2418")) return false;
             collect_accessible_nodes(A::history(ui), &nodes);
+            if (!dc3_face(ui,A::history_close(ui),"Close",font,viewport)) return false;
             if (!expect(A::history_selection(ui)==0 &&
                          !ui_enabled(A::history_inspect(ui)) &&
                          find_named(nodes,long_input) && find_named(nodes,"576"),
                          "unselected full independent rows") ||
                 !expect(action_widget(A::history_tile(ui,1)), "activate selection tile") ||
                 !expect(A::history_selection(ui)==A::history_id(ui,1),"select stable row") ||
+                !dc3_face(ui,A::history_inspect(ui),"Inspect",font,viewport) ||
                 !expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2426") ||
                 !expect(action_widget(A::history_inspect(ui)), "activate inspect") ||
                 !expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2428") ||
                 !expect(copy_value(ui,A::history_value(ui,false),A::history_block(ui,false),long_input,viewport), "history expression copy") ||
                 !expect(copy_value(ui,A::history_value(ui,true),A::history_block(ui,true),"1.5241579E48",viewport), "history result copy"))
               return false;
-            for (std::size_t i=0;i<3;++i)
+            const char* transfer_faces[]{"Use input","Use result","Reevaluate"};
+            for (std::size_t i=0;i<3;++i) {
               if (!expect(ui_enabled(A::history_button(ui,i))==(scenario!=2),"route transfer eligibility"))return false;
+              if (scenario!=2 && !dc3_face(ui,A::history_button(ui,i),transfer_faces[i],font,viewport))return false;
+            }
+            if (!dc3_face(ui,A::history_back(ui),"Back",font,viewport))return false;
             if (!expect(action_widget(A::history_back(ui)), "Back action") ||
                 !expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2435") ||
                 !expect(focused(A::history_tile(ui,1)),"Back restores selected row focus") ||
+                !dc3_face(ui,A::history_clear(ui),"Clear",font,viewport) ||
                 !expect(action_widget(A::history_clear(ui)), "activate clear") || !expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2437") ||
+                !dc3_face(ui,A::history_confirm(ui),"Clear all",font,viewport) ||
+                !dc3_face(ui,A::history_cancel(ui),"Cancel",font,viewport) ||
                 !expect(action_widget(A::history_cancel(ui)), "Cancel action") ||
                 !expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2439") ||
                 !expect(A::history_selection(ui)==A::history_id(ui,1) &&
@@ -2645,7 +2666,8 @@ bool test_dc3_state(const char* language) {
       calc("7+8");const auto before=state();
       ok=open()&&!A::show_sheet(ui)&&!A::show_memory(ui)&&!A::show_inspector(ui);
       send_shortcut(ui,"clear-ctrl-l");send_shortcut(ui,"calculate-enter");
-      ok=ok&&close()&&state()==before;
+      A::select_history(ui,0); A::seed_dismiss_requested(ui);
+      ok=ok&&!A::transfer_fixture(ui,0)&&close()&&state()==before;
     } else if(group==30) {
       calc("7+8");const auto before=state();
       ok=open()&&select(0)&&A::transfer_fixture(ui,0,PLAINROOT_TOOLKIT_WINDOW_CLOSE_REQUESTED)&&state()==before;

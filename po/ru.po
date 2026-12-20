@@ -728,3 +728,6 @@ msgstr "Взять результат"
 
 msgid "Reevaluate"
 msgstr "Пересчитать"
+
+msgid "Use input"
+msgstr "Взять ввод"

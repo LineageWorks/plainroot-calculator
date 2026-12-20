@@ -210,6 +210,7 @@ class CalculatorUi final {
   bool has_memory_ = false;
   bool history_open_ = false;
   bool history_confirming_ = false;
+  bool history_dismiss_requested_ = false;
   bool inspector_open_ = false;
   bool memory_open_ = false;
   Workspace workspace_ = Workspace::standard;
