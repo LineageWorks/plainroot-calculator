@@ -631,3 +631,94 @@ msgstr "تعذّر عرض سياق الحساب."
 #: src/calculator_ui.cpp:423 src/calculator_ui.cpp:438
 msgid "Unable to inspect the calculation."
 msgstr "تعذّر عرض تفاصيل الحساب."
+
+msgid "Back to History"
+msgstr "العودة إلى السجل"
+
+#, c-format
+msgid "Calculation %u"
+msgstr "الحساب %u"
+
+msgid "Calculation completed, but History cannot retain it."
+msgstr "اكتمل الحساب، لكن لا يمكن حفظه في السجل."
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "Clear History"
+msgstr "مسح السجل"
+
+msgid "Clear all calculations"
+msgstr "مسح كل الحسابات"
+
+msgid "Clear all retained calculations?"
+msgstr "هل تريد مسح كل الحسابات المحفوظة؟"
+
+msgid "Close memory details"
+msgstr "إغلاق تفاصيل الذاكرة"
+
+msgid "Complete memory value"
+msgstr "قيمة الذاكرة الكاملة"
+
+msgid "Inspect memory"
+msgstr "عرض الذاكرة"
+
+msgid "Inspect selected calculation"
+msgstr "عرض الحساب المحدد"
+
+msgid "Memory details"
+msgstr "تفاصيل الذاكرة"
+
+msgid "Memory empty"
+msgstr "الذاكرة فارغة"
+
+msgid "Memory set"
+msgstr "الذاكرة تحتوي على قيمة"
+
+msgid "Memory value viewport"
+msgstr "منطقة عرض قيمة الذاكرة"
+
+msgid "Reevaluate expression"
+msgstr "إعادة حساب التعبير"
+
+msgid "Stored value"
+msgstr "القيمة المحفوظة"
+
+msgid "Transfers are available in Standard and Scientific."
+msgstr "النقل متاح في الوضعين القياسي والعلمي."
+
+msgid "Transfers replace the current expression. Reevaluate uses the current angle mode."
+msgstr "يستبدل النقل التعبير الحالي. تستخدم إعادة الحساب وحدة الزاوية الحالية."
+
+msgid "Unable to dismiss History."
+msgstr "تعذر إغلاق السجل."
+
+msgid "Unable to inspect memory."
+msgstr "تعذر عرض الذاكرة."
+
+msgid "Unable to use this calculation."
+msgstr "تعذر استخدام هذا الحساب."
+
+msgid "Use expression"
+msgstr "استخدام التعبير"
+
+msgid "Use result as expression"
+msgstr "استخدام النتيجة كتعبير"
+
+msgid "Inspect"
+msgstr "عرض"
+
+msgid "Clear"
+msgstr "مسح"
+
+msgid "Back"
+msgstr "رجوع"
+
+msgid "Clear all"
+msgstr "مسح الكل"
+
+msgid "Use result"
+msgstr "استخدام النتيجة"
+
+msgid "Reevaluate"
+msgstr "إعادة الحساب"

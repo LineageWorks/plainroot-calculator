@@ -75,7 +75,9 @@ void set_display_text(plainroot_ui_widget* label, plainroot_ui_widget* scroll,
   (void)plainroot_ui_scroll_area_set_offset_v1(scroll, std::numeric_limits<float>::max(), 0.0F);
 }
 
-bool set_rich_value(plainroot_ui_widget* widget, std::string_view value) {
+}  // namespace
+
+bool CalculatorUi::set_rich_value(plainroot_ui_widget* widget, std::string_view value) {
   if (widget == nullptr || value.size() > std::numeric_limits<std::uint32_t>::max())
     return false;
   plainroot_ui_accessible_details_v1 details{};
@@ -88,8 +90,6 @@ bool set_rich_value(plainroot_ui_widget* widget, std::string_view value) {
       widget, value.data(), static_cast<std::uint32_t>(value.size())) ==
       PLAINROOT_UI_RESULT_OK;
 }
-
-}  // namespace
 
 CalculatorUi::CalculatorUi() = default;
 
@@ -196,6 +196,7 @@ void CalculatorUi::activate(const KeyBinding& binding) {
     case KeyAction::memory_clear:
       has_memory_ = false;
       memory_value_.clear();
+      update_memory_presence();
       set_status(_("Memory cleared."));
       return;
     case KeyAction::memory_recall:
@@ -223,6 +224,7 @@ void CalculatorUi::activate(const KeyBinding& binding) {
         }
         memory_value_ = std::move(result);
       }
+      update_memory_presence();
       set_status(_("Memory updated."));
       return;
     case KeyAction::memory_subtract:
@@ -231,10 +233,10 @@ void CalculatorUi::activate(const KeyBinding& binding) {
         return;
       }
       if (!has_memory_) {
-        memory_value_ = "0-(" + last_result_ + ")";
+        const auto operand = "0-(" + last_result_ + ")";
         std::string result;
         std::string error;
-        if (!engine_->evaluate(memory_value_, &result, &error, angle_unit_)) {
+        if (!engine_->evaluate(operand, &result, &error, angle_unit_)) {
           set_status(_("Unable to update calculator memory."));
           return;
         }
@@ -250,6 +252,7 @@ void CalculatorUi::activate(const KeyBinding& binding) {
         }
         memory_value_ = std::move(result);
       }
+      update_memory_presence();
       set_status(_("Memory updated."));
       return;
     case KeyAction::memory_store:
@@ -259,6 +262,7 @@ void CalculatorUi::activate(const KeyBinding& binding) {
       }
       memory_value_ = last_result_;
       has_memory_ = true;
+      update_memory_presence();
       set_status(_("Memory stored."));
       return;
     case KeyAction::insert:
@@ -289,10 +293,17 @@ void CalculatorUi::calculate() {
   result_angle_unit_ = angle_unit_;
   result_shown_ = true;
   set_result_display(result.c_str(), static_cast<std::uint32_t>(result.size()));
-  history_.insert(history_.begin(), {expression_, result});
-  if (history_.size() > kHistoryLimit) history_.resize(kHistoryLimit);
-  update_history_view();
-  set_status("");
+  if (next_history_id_ == 0 ||
+      expression_.size() > std::numeric_limits<std::uint32_t>::max() ||
+      result.size() > std::numeric_limits<std::uint32_t>::max()) {
+    set_status(_("Calculation completed, but History cannot retain it."));
+  } else {
+    history_.insert(history_.begin(), {expression_, result, next_history_id_, angle_unit_});
+    ++next_history_id_;  // Zero is the exhausted counter, never a record identity.
+    if (history_.size() > kHistoryLimit) history_.resize(kHistoryLimit);
+    update_history_view();
+    set_status("");
+  }
   update_result_context();
 }
 
@@ -442,59 +453,6 @@ void CalculatorUi::open_inspector() {
 void CalculatorUi::dismiss_inspector() {
   if (inspector_open_ && window_ != nullptr)
     (void)plainroot_toolkit_window_dismiss_sheet_v1(window_);
-}
-
-void CalculatorUi::open_history() {
-  if (window_ == nullptr || history_content_ == nullptr || modal_open()) return;
-
-  plainroot_toolkit_sheet_options_v1 options{};
-  options.struct_size = sizeof(options);
-  options.dismiss_on_escape = 1;
-  options.dismiss_on_backdrop = 1;
-  options.dismissed = [](void* data, plainroot_toolkit_window*,
-                         plainroot_toolkit_sheet_dismiss_reason_v1) {
-    static_cast<CalculatorUi*>(data)->history_open_ = false;
-  };
-  options.user_data = this;
-
-  // The sheet's dismissal callback runs after exit motion and focus restore.
-  // Keep the shortcut guard active through that whole interval.
-  history_open_ = true;
-  if (plainroot_toolkit_window_show_bottom_sheet_v1(
-          window_, history_content_, &options) != PLAINROOT_TOOLKIT_RESULT_OK)
-    history_open_ = false;
-}
-
-void CalculatorUi::dismiss_history() {
-  if (history_open_ && window_ != nullptr)
-    (void)plainroot_toolkit_window_dismiss_sheet_v1(window_);
-}
-
-void CalculatorUi::update_history_view() {
-  if (history_list_ == nullptr || history_header_ == nullptr ||
-      history_empty_label_ == nullptr)
-    return;
-
-  for (std::size_t index = 0; index < history_rows_.size(); ++index) {
-    const bool has_row = index < history_.size();
-    (void)plainroot_ui_widget_set_visible_v1(
-        history_rows_[index], static_cast<std::uint8_t>(has_row));
-    if (!has_row) continue;
-
-    const auto& entry = history_[index];
-    (void)plainroot_ui_widget_set_text_v1(
-        history_expressions_[index], entry.expression.c_str(),
-        static_cast<std::uint32_t>(entry.expression.size()));
-    (void)plainroot_ui_widget_set_text_v1(
-        history_results_[index], entry.result.c_str(),
-        static_cast<std::uint32_t>(entry.result.size()));
-  }
-
-  const auto has_history = static_cast<std::uint8_t>(!history_.empty());
-  (void)plainroot_ui_widget_set_visible_v1(history_header_, has_history);
-  (void)plainroot_ui_widget_set_visible_v1(history_list_, has_history);
-  (void)plainroot_ui_widget_set_visible_v1(
-      history_empty_label_, static_cast<std::uint8_t>(!has_history));
 }
 
 void CalculatorUi::set_status(const char* message) {

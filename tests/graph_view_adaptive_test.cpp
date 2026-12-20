@@ -68,6 +68,12 @@ struct CalculatorGraphViewTestAccess {
     return result;
   }
 
+  static bool plot(CalculatorGraphView& view) { return view.plot(); }
+  static bool add(CalculatorGraphView& view, const char* text) {
+    std::string error;
+    return view.append_function(text, &error);
+  }
+
   static std::uint64_t selected(CalculatorGraphView& view) {
     return view.selected_datum_id_;
   }
@@ -89,6 +95,83 @@ struct CalculatorUiTestAccess {
       values.push_back(row.result);
     }
     return values;
+  }
+  static std::uint64_t history_id(const CalculatorUi& ui, std::size_t index) {
+    return ui.history_.at(index).id;
+  }
+  static auto history_angle(const CalculatorUi& ui, std::size_t index) {
+    return ui.history_.at(index).angle;
+  }
+  static void seed_history_id(CalculatorUi& ui, std::uint64_t id) {
+    ui.next_history_id_ = id;
+  }
+  static void seed_history_expression(CalculatorUi& ui, std::size_t index, std::string value) {
+    ui.history_.at(index).expression = std::move(value);
+    ui.update_history_view();
+  }
+  static std::uint64_t history_selection(const CalculatorUi& ui) {
+    return ui.selected_history_id_;
+  }
+  static bool pending(const CalculatorUi& ui) { return ui.pending_history_transfer_.has_value(); }
+  static bool transfer_fixture(CalculatorUi& ui, int action, std::uint32_t flags = 0,
+      std::uint64_t window_id = 17,
+      plainroot_toolkit_sheet_dismiss_reason_v1 reason = PLAINROOT_TOOLKIT_SHEET_DISMISS_PROGRAMMATIC) {
+    if (!ui.history_transfer_eligible()) return false;
+    const auto* row = ui.selected_history();
+    const auto intent = static_cast<CalculatorUi::HistoryTransfer>(action);
+    ui.pending_history_transfer_ = CalculatorUi::PendingHistoryTransfer{
+        intent, row->id, ui.workspace_, nullptr, 17,
+        intent == CalculatorUi::HistoryTransfer::result ? row->result : row->expression};
+    plainroot_toolkit_window_state_v1 state{};
+    state.struct_size = sizeof(state);
+    state.window_id = window_id;
+    state.flags = flags;
+    // This is a synthetic completion-state control, not a native window witness.
+    ui.complete_history_transfer(nullptr, reason, state);
+    return !ui.pending_history_transfer_;
+  }
+  static auto history_value(CalculatorUi& ui, bool result) {
+    return result ? ui.history_result_text_ : ui.history_expression_text_;
+  }
+  static auto history_block(CalculatorUi& ui, bool result) {
+    return result ? ui.history_result_block_ : ui.history_expression_block_;
+  }
+  static auto history_tile(CalculatorUi& ui, std::size_t index) {
+    return ui.history_selectors_.at(index);
+  }
+  static auto history_button(CalculatorUi& ui, std::size_t index) {
+    return ui.history_transfer_buttons_.at(index);
+  }
+  static void select_history(CalculatorUi& ui, std::size_t index) { ui.select_history(index); }
+  static auto history_inspect(CalculatorUi& ui) { return ui.history_inspect_; }
+  static auto history_clear(CalculatorUi& ui) { return ui.history_clear_; }
+  static auto history_back(CalculatorUi& ui) { return ui.history_back_; }
+  static auto history_cancel(CalculatorUi& ui) { return ui.history_cancel_clear_; }
+  static auto memory_body(CalculatorUi& ui) { return ui.memory_content_; }
+  static bool memory_open(const CalculatorUi& ui) { return ui.memory_open_; }
+  static auto memory_text(CalculatorUi& ui) { return ui.memory_text_; }
+  static auto memory_block(CalculatorUi& ui) { return ui.memory_block_; }
+  static auto memory_button(CalculatorUi& ui) { return ui.memory_button_; }
+  static auto memory_presence(CalculatorUi& ui) { return ui.memory_presence_; }
+  static bool show_memory(CalculatorUi& ui) {
+    if (ui.modal_open() || !ui.prepare_memory()) return false;
+    ui.memory_open_ = true;
+    plainroot_ui_modal_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.dismiss_on_escape = 1;
+    options.dismiss_on_backdrop = 1;
+    if (plainroot_ui_context_show_sheet_v1(ui.context_, ui.memory_content_,
+        PLAINROOT_UI_SHEET_BOTTOM, &options,
+        [](void* data, std::uint32_t) { static_cast<CalculatorUi*>(data)->memory_open_ = false; },
+        &ui) != PLAINROOT_UI_RESULT_OK) {
+      ui.memory_open_ = false;
+      return false;
+    }
+    return true;
+  }
+  static void seed_invalid_result(CalculatorUi& ui) {
+    ui.last_result_ = "sin()";
+    ui.result_shown_ = true;
   }
   static void store_memory(CalculatorUi& ui) {
     ui.activate({&ui, nullptr, nullptr, CalculatorUi::KeyAction::memory_store});
@@ -143,6 +226,8 @@ struct CalculatorUiTestAccess {
   // primitive as the Toolkit. Native qualification exercises the Toolkit
   // entry point and consumer lifecycle callback separately.
   static bool show_sheet(CalculatorUi& ui) {
+    if (ui.modal_open()) return false;
+    ui.reset_history_presentation();
     plainroot_ui_modal_options_v1 options{};
     options.struct_size = sizeof(options);
     options.dismiss_on_escape = 1;
@@ -154,6 +239,7 @@ struct CalculatorUiTestAccess {
             }, &ui) != PLAINROOT_UI_RESULT_OK)
       return false;
     ui.history_open_ = true;
+    ui.update_history_actions();
     return true;
   }
 };
@@ -2258,9 +2344,387 @@ bool capture_dc2_baseline(const char* language) {
   return true;
 }
 
+bool ui_enabled(const plainroot_ui_widget* widget) {
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  return plainroot_ui_widget_accessibility_v1(widget, &info) == PLAINROOT_UI_RESULT_OK &&
+      (info.state & PLAINROOT_UI_WIDGET_STATE_ENABLED);
+}
+
+bool action_widget(plainroot_ui_widget* widget) {
+  return plainroot_ui_widget_accessibility_perform_action_v1(
+      widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) == PLAINROOT_UI_RESULT_OK;
+}
+
+bool copy_value(CalculatorUi& ui, plainroot_ui_widget* text,
+                plainroot_ui_widget* block, std::string_view expected,
+                const std::array<float,4>& viewport) {
+  std::vector<AccessibleNode> nodes;
+  plainroot_ui_accessible_details_v1 detail{};
+  detail.struct_size = sizeof(detail);
+  std::uint8_t handled = 0;
+  if (!expect(plainroot_ui_widget_accessible_details_v1(text,&detail)==PLAINROOT_UI_RESULT_OK &&
+              !detail.editable && detail.focusable && text_value(text)==expected,
+              "complete read-only bytes") ||
+      plainroot_ui_widget_accessibility_perform_action_v1(
+          text,PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)!=PLAINROOT_UI_RESULT_OK ||
+      !layout_at(ui.context(),viewport,&nodes) ||
+      !dispatch_key(ui,PLAINROOT_UI_KEY_SELECT_ALL,PLAINROOT_UI_MODIFIER_CONTROL) ||
+      !expect(selected_value(ui,expected),"full value selected") ||
+      !dispatch_key(ui,PLAINROOT_UI_KEY_COPY,PLAINROOT_UI_MODIFIER_CONTROL,&handled) ||
+      !expect(handled==PLAINROOT_UI_EVENT_HANDLED,"copy route") ||
+      !dispatch_key(ui,PLAINROOT_UI_KEY_CUT,PLAINROOT_UI_MODIFIER_CONTROL,&handled) ||
+      !expect(handled==PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT,"cut suppressed") ||
+      !dispatch_key(ui,PLAINROOT_UI_KEY_PASTE,PLAINROOT_UI_MODIFIER_CONTROL,&handled) ||
+      !expect(handled==PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT && selected_value(ui,expected),
+              "paste suppressed")) return false;
+  if (expected.size() > 2 && static_cast<unsigned char>(expected[expected.size()-2]) < 128) {
+    if (plainroot_ui_code_block_select_range_v1(block,expected.size(),expected.size()-2)!=PLAINROOT_UI_RESULT_OK ||
+        !selected_value(ui,expected.substr(expected.size()-2))) return false;
+  }
+  return true;
+}
+
+bool finish_memory_sheet(CalculatorUi& ui) {
+  for (int n=0; n<300 && CalculatorUiTestAccess::memory_open(ui); ++n) {
+    std::uint32_t redraw=0,active=0;
+    if (plainroot_ui_context_advance_animations_v1(ui.context(),0.016F,&redraw,&active)!=PLAINROOT_UI_RESULT_OK) return false;
+  }
+  return !CalculatorUiTestAccess::memory_open(ui);
+}
+
+bool test_dc3_matrix(const char* language) {
+  using A = CalculatorUiTestAccess;
+  using Action = CalculatorUi::KeyAction;
+  constexpr std::array<std::array<float,4>,4> viewports{{
+      {0,0,360,520},{0,0,390,844},{0,0,768,1024},{0,0,1366,768}}};
+  constexpr const char* routes[]{"Standard","Scientific","Graph"};
+  for (auto color : {PLAINROOT_UI_THEME_LIGHT,PLAINROOT_UI_THEME_DARK})
+    for (float font : {16.0F,24.0F,32.0F})
+      for (const auto& viewport : viewports)
+        for (int scenario=0;scenario<5;++scenario) {
+          CalculatorEngine engine; CalculatorUi ui; std::string error;
+          if (!engine.initialize(&error)||!ui.initialize({},language,&engine,&error)) return false;
+          auto calculate = [&](std::string_view expr) {
+            A::action(ui,Action::clear); A::text(ui,expr); A::action(ui,Action::evaluate);
+          };
+          plainroot_ui_theme_v5 theme{}; theme.struct_size=sizeof(theme);
+          if (plainroot_ui_theme_default_v5(color,&theme)!=PLAINROOT_UI_RESULT_OK) return false;
+          theme.base.base.base.base.font_size=font;
+          if (plainroot_ui_context_set_theme_v5(ui.context(),&theme)!=PLAINROOT_UI_RESULT_OK) return false;
+          ui.on_window_resize(viewport[2]);
+          std::vector<AccessibleNode> nodes;
+          if (!expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2408")) return false;
+          if (scenario<3) {
+            const std::string long_input="123456789012345678901234567890*12345678901234567890";
+            calculate(long_input); calculate("128*4.5");
+            if (!switch_to(ui,routes[scenario],viewport,&nodes)) return false;
+            auto before=A::state(ui);
+            const auto graph=CalculatorGraphViewTestAccess::fingerprint(A::graph(ui));
+            const auto* origin=find_named(nodes,translated("History"));
+            if (!expect(focus_node(origin),"focus origin")) return false;
+            auto* origin_widget=origin->widget;
+            if (!expect(A::show_sheet(ui),"show History")||!expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2418")) return false;
+            collect_accessible_nodes(A::history(ui), &nodes);
+            if (!expect(A::history_selection(ui)==0 &&
+                         !ui_enabled(A::history_inspect(ui)) &&
+                         find_named(nodes,long_input) && find_named(nodes,"576"),
+                         "unselected full independent rows") ||
+                !expect(action_widget(A::history_tile(ui,1)), "activate selection tile") ||
+                !expect(A::history_selection(ui)==A::history_id(ui,1),"select stable row") ||
+                !expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2426") ||
+                !expect(action_widget(A::history_inspect(ui)), "activate inspect") ||
+                !expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2428") ||
+                !expect(copy_value(ui,A::history_value(ui,false),A::history_block(ui,false),long_input,viewport), "history expression copy") ||
+                !expect(copy_value(ui,A::history_value(ui,true),A::history_block(ui,true),"1.5241579E48",viewport), "history result copy"))
+              return false;
+            for (std::size_t i=0;i<3;++i)
+              if (!expect(ui_enabled(A::history_button(ui,i))==(scenario!=2),"route transfer eligibility"))return false;
+            if (!expect(action_widget(A::history_back(ui)), "Back action") ||
+                !expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2435") ||
+                !expect(focused(A::history_tile(ui,1)),"Back restores selected row focus") ||
+                !expect(action_widget(A::history_clear(ui)), "activate clear") || !expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2437") ||
+                !expect(action_widget(A::history_cancel(ui)), "Cancel action") ||
+                !expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2439") ||
+                !expect(A::history_selection(ui)==A::history_id(ui,1) &&
+                    A::state(ui)==before,"clear cancellation and full values retained")) return false;
+            send_shortcut(ui,"clear-ctrl-l");
+            send_key(ui,PLAINROOT_UI_KEY_ESCAPE);
+            if (!expect(finish_sheet(ui),"advance History modal")||!expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2444")||
+                !expect(!A::history_open(ui)&&focused(origin_widget)&&A::state(ui)==before &&
+                  CalculatorGraphViewTestAccess::fingerprint(A::graph(ui))==graph,
+                  "History guard and restoration"))return false;
+          } else {
+            if (!switch_to(ui,routes[scenario-3],viewport,&nodes)) return false;
+            for (bool stored : {false,true}) {
+              if (stored) {calculate("1-1");A::action(ui,Action::memory_store);}
+              const auto before=A::state(ui);
+              const auto* origin=find_named(nodes,translated("Memory"));
+              if (!expect(focus_node(origin),"focus origin")||!expect(A::show_memory(ui),"show Memory")||!expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2454")) return false;
+              collect_accessible_nodes(A::memory_body(ui), &nodes);
+              if (!expect(text_value(A::memory_presence(ui))==translated(stored?"Memory set":"Memory empty"),
+                           "truthful Memory presence")) return false;
+              if (stored) {
+                if (!copy_value(ui,A::memory_text(ui),A::memory_block(ui),"0",viewport)) return false;
+              } else if (!expect(text_value(A::memory_text(ui)).empty() &&
+                                  find_named(nodes,translated("Memory is empty.")),
+                                  "empty Memory has no value")) return false;
+              send_shortcut(ui,"calculate-enter");
+              send_key(ui,PLAINROOT_UI_KEY_ESCAPE);
+              if (!expect(finish_memory_sheet(ui),"advance Memory modal")||!expect(layout_at(ui.context(),viewport,&nodes),"DC3 layout at source line 2465")||
+                  !expect(focused(A::memory_button(ui))&&A::state(ui)==before,
+                    "Memory closure and guard"))return false;
+            }
+          }
+          std::printf("DC3_MATRIX\t%s\t%u\t%.0f\t%.0fx%.0f\t%d\tPASS\n",
+                language,color,font,viewport[2],viewport[3],scenario);
+        }
+  return true;
+}
+
+bool test_dc3_state(const char* language) {
+  using A=CalculatorUiTestAccess;
+  using Action=CalculatorUi::KeyAction;
+  using Angle=CalculatorEngine::AngleUnit;
+  const std::array<float,4> viewport{0,0,390,844};
+  const std::string degrees=std::string_view(language).starts_with("ru")
+      ? "интервал(0.70710678; 0.70710679)" : "interval(0.70710678; 0.70710679)";
+  const std::string radians=std::string_view(language).starts_with("ru")
+      ? "интервал(0.85090352; 0.85090353)" : "interval(0.85090352; 0.85090353)";
+  for (int group=0; group<32; ++group) {
+    CalculatorEngine engine;CalculatorUi ui;std::string error;
+    if (!engine.initialize(&error)||!ui.initialize({},language,&engine,&error)) return false;
+    std::vector<AccessibleNode> nodes;
+    ui.on_window_resize(viewport[2]);
+    const auto layout=[&] {return layout_at(ui.context(),viewport,&nodes);};
+    if (!layout()) return false;
+    const auto act=[&](Action action){A::action(ui,action);};
+    const auto calc=[&](std::string_view expr) {
+      act(Action::clear);A::text(ui,expr);act(Action::evaluate);
+    };
+    const auto state=[&]{return A::state(ui);};
+    const auto fingerprint=[&]{return CalculatorGraphViewTestAccess::fingerprint(A::graph(ui));};
+    const auto open=[&]{return A::show_sheet(ui)&&layout();};
+    const auto close=[&]{
+      return plainroot_ui_context_dismiss_modal_immediately_v1(ui.context())==PLAINROOT_UI_RESULT_OK &&
+          !A::history_open(ui)&&layout();
+    };
+    const auto select=[&](std::size_t i){
+      return action_widget(A::history_tile(ui,i))&&layout()&&A::history_selection(ui)==A::history_id(ui,i);
+    };
+    const auto detail=[&]{return action_widget(A::history_inspect(ui))&&layout();};
+    const auto record=[&](int index,std::string_view expr,std::string_view result){
+      auto v=state(); return v.size()>static_cast<std::size_t>(7+index*2) &&
+          v[6+index*2]==expr && v[7+index*2]==result;
+    };
+    bool ok=false;
+    if (group==0) {
+      const auto before=state();
+      ok=true;
+      for (auto route : {"Standard","Scientific","Graph"})
+        ok=ok&&switch_to(ui,route,viewport,&nodes)&&open()&&
+            !ui_enabled(A::history_inspect(ui))&&A::history_selection(ui)==0&&close()&&state()==before;
+    } else if(group==1) {
+      calc("128*4.5");calc("7+8");calc("9*9");
+      ok=record(0,"9*9","81")&&record(1,"7+8","15")&&record(2,"128*4.5","576")&&
+          A::history_id(ui,0)>A::history_id(ui,1)&&A::history_id(ui,1)>A::history_id(ui,2)&&
+          A::history_angle(ui,0)==Angle::degrees;
+    } else if(group==2) {
+      calc("7+8");calc("7+8");calc("sin(45)");act(Action::toggle_angle_unit);calc("sin(45)");
+      ok=record(0,"sin(45)",radians)&&record(1,"sin(45)",degrees)&&
+          A::history_id(ui,2)!=A::history_id(ui,3)&&A::history_angle(ui,0)==Angle::radians&&
+          A::history_angle(ui,1)==Angle::degrees;
+    } else if(group==3) {
+      calc("1");const auto retired=A::history_id(ui,0);
+      calc("2");const auto survivor=A::history_id(ui,0);
+      for(int i=3;i<=13;++i)calc(std::to_string(i));
+      ok=A::history_size(ui)==12&&A::history_id(ui,11)==survivor&&survivor!=retired&&
+          record(0,"13","13")&&record(11,"2","2")&&open();
+      A::select_history(ui,12);
+      ok=ok&&A::history_selection(ui)==0&&close();
+    } else if(group==4) {
+      calc("7+8");calc("9*9");const auto before=state();
+      ok=open()&&plainroot_ui_widget_accessibility_perform_action_v1(A::history_tile(ui,1),
+          PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)==PLAINROOT_UI_RESULT_OK&&A::history_selection(ui)==0&&
+          select(1)&&detail()&&action_widget(A::history_back(ui))&&layout()&&
+          focused(A::history_tile(ui,1))&&!A::show_sheet(ui)&&close()&&state()==before;
+    } else if(group==5) {
+      const std::string input="123456789012345678901234567890*12345678901234567890";
+      calc(input);calc("128*4.5");
+      ok=open()&&select(0)&&detail()&&text_value(A::history_value(ui,true))=="576"&&
+          action_widget(A::history_back(ui))&&layout()&&select(1)&&detail()&&
+          text_value(A::history_value(ui,false))==input&&text_value(A::history_value(ui,true))=="1.5241579E48"&&close();
+    } else if(group==6 || group==7) {
+      const std::string input=group==6?"١٢٨*٤.٥":"sin(45)";
+      calc(input);const auto before=state();
+      ok=open()&&select(0)&&detail()&&copy_value(ui,A::history_value(ui,group==7),
+          A::history_block(ui,group==7),group==7?degrees:input,viewport)&&close()&&state()==before;
+    } else if(group>=8 && group<=11) {
+      calc("sin(45)");act(Action::memory_store);act(Action::toggle_angle_unit);
+      calc("7+8");act(Action::clear);A::text(ui,"9+");
+      if(group==11)A::seed_history_expression(ui,1,"sin()");
+      const auto before=state();const auto g=fingerprint();
+      ok=open()&&select(1)&&detail()&&A::transfer_fixture(ui,group==8?0:group==9?1:2)&&!A::pending(ui);
+      const auto after=state();
+      if(group==8||group==9)ok=ok&&after[0]==(group==8?"sin(45)":degrees)&&after[1].empty()&&after[4]=="0"&&after.size()==before.size();
+      if(group==10)ok=ok&&after[0]=="sin(45)"&&after[1]==radians&&after[4]=="1"&&after.size()==before.size()+2&&record(2,"sin(45)",degrees);
+      if(group==11)ok=ok&&after[0]=="sin()"&&after[4]=="0"&&after.size()==before.size();
+      ok=ok&&after[2]==before[2]&&after[3]==before[3]&&after[5]==before[5]&&fingerprint()==g;
+    } else if(group==12) {
+      calc("7+8");const auto before=state();const auto g=fingerprint();
+      ok=switch_to(ui,"Graph",viewport,&nodes)&&open()&&select(0)&&detail()&&
+          !ui_enabled(A::history_button(ui,0))&&!A::transfer_fixture(ui,0)&&close()&&
+          state()==before&&fingerprint()==g;
+    } else if(group==13) {
+      calc("7+8");const auto before=state();
+      ok=open()&&!A::transfer_fixture(ui,0);
+      A::select_history(ui,99);ok=ok&&A::history_selection(ui)==0&&close()&&state()==before;
+    } else if(group==14) {
+      calc("1+");calc("1/0");calc("sin()");calc("");act(Action::toggle_angle_unit);
+      ok=A::history_size(ui)==2&&record(0,"1/0","1 / 0")&&record(1,"1+","1");
+    } else if(group==15) {
+      A::seed_history_id(ui,std::numeric_limits<std::uint64_t>::max());
+      calc("1");calc("2");
+      ok=A::history_size(ui)==1&&A::history_id(ui,0)==std::numeric_limits<std::uint64_t>::max()&&state()[1]=="2"&&state()[4]=="1"&&record(0,"1","1");
+    } else if(group==16) {
+      const auto before=state();act(Action::memory_recall);
+      ok=state()==before&&A::show_memory(ui)&&layout()&&text_value(A::memory_text(ui)).empty()&&
+          plainroot_ui_context_dismiss_modal_immediately_v1(ui.context())==PLAINROOT_UI_RESULT_OK&&state()==before;
+    } else if(group==17) {
+      calc("1-1");act(Action::memory_store);const auto before=state();
+      ok=before[2]=="0"&&before[3]=="1"&&A::show_memory(ui)&&layout()&&
+         copy_value(ui,A::memory_text(ui),A::memory_block(ui),"0",viewport)&&
+         plainroot_ui_context_dismiss_modal_immediately_v1(ui.context())==PLAINROOT_UI_RESULT_OK;
+      act(Action::memory_recall);ok=ok&&state()[0]=="0"&&state()[4]=="0";
+      act(Action::memory_clear);ok=ok&&state()[3]=="0"&&state()[2].empty();
+    } else if(group==18) {
+      calc("7+8");act(Action::memory_add);ok=state()[2]=="15"&&state()[3]=="1";
+      act(Action::memory_clear);act(Action::memory_subtract);
+      ok=ok&&state()[2]=="-15"&&state()[3]=="1"&&state()[1]=="15"&&A::history_size(ui)==1;
+    } else if(group==19) {
+      calc("128*4.5");act(Action::memory_store);calc("7+8");act(Action::memory_add);
+      ok=state()[2]=="591";act(Action::memory_subtract);ok=ok&&state()[2]=="576";
+      act(Action::memory_recall);ok=ok&&state()[0]=="576"&&state()[4]=="0";
+      act(Action::memory_clear);ok=ok&&state()[3]=="0"&&A::history_size(ui)==2;
+    } else if(group==20) {
+      calc("7+8");act(Action::memory_store);act(Action::clear);A::text(ui,"7+");act(Action::memory_recall);
+      ok=state()[0]=="7+15"&&state()[4]=="0"&&A::history_size(ui)==1&&state()[2]=="15";
+    } else if(group==21) {
+      calc("sin(45)");act(Action::memory_store);act(Action::toggle_angle_unit);
+      ok=switch_to(ui,"Scientific",viewport,&nodes)&&A::show_memory(ui)&&layout()&&
+          copy_value(ui,A::memory_text(ui),A::memory_block(ui),degrees,viewport)&&
+          plainroot_ui_context_dismiss_modal_immediately_v1(ui.context())==PLAINROOT_UI_RESULT_OK&&state()[2]==degrees;
+    } else if(group==22) {
+      const auto before=state();
+      for(auto action:{Action::memory_store,Action::memory_add,Action::memory_subtract,Action::memory_recall,Action::memory_clear})act(action);
+      ok=state()==before;
+    } else if(group==23) {
+      A::seed_invalid_result(ui);act(Action::memory_subtract);ok=state()[2].empty()&&state()[3]=="0";
+      calc("7+8");act(Action::memory_store);A::seed_invalid_result(ui);
+      act(Action::memory_add);ok=ok&&state()[2]=="15";act(Action::memory_subtract);ok=ok&&state()[2]=="15"&&state()[3]=="1";
+    } else if(group==24) {
+      calc("sin(45)");act(Action::memory_store);const auto before=state();
+      ok=A::show_memory(ui)&&layout()&&copy_value(ui,A::memory_text(ui),A::memory_block(ui),degrees,viewport)&&
+          layout_at(ui.context(),{0,0,768,1024},&nodes)&&state()==before&&
+          plainroot_ui_context_dismiss_modal_immediately_v1(ui.context())==PLAINROOT_UI_RESULT_OK;
+    } else if(group==25 || group==28) {
+      calc("7+8");act(Action::memory_store);const auto g=fingerprint();const auto id=A::history_id(ui,0);
+      ok=open()&&select(0)&&action_widget(A::history_clear(ui))&&layout()&&
+        activate(find_named((collect_accessible_nodes(A::history(ui),&nodes),nodes),translated("Clear all calculations")))&&layout()&&
+        A::history_size(ui)==0&&A::history_selection(ui)==0&&state()[2]=="15"&&state()[1]=="15"&&fingerprint()==g&&close();
+      if(group==25){act(Action::memory_clear);ok=ok&&state()[3]=="0"&&state()[1]=="15";}
+      else{calc("2");ok=ok&&A::history_id(ui,0)>id;}
+    } else if(group==26) {
+      calc("7+8");act(Action::memory_store);act(Action::clear);calc("sin()");act(Action::toggle_angle_unit);
+      ok=A::history_size(ui)==1&&state()[2]=="15"&&state()[4]=="0";
+    } else if(group==27) {
+      calc("7+8");const auto before=state();
+      ok=open()&&select(0)&&action_widget(A::history_clear(ui))&&layout()&&action_widget(A::history_cancel(ui))&&
+          layout()&&A::history_selection(ui)==A::history_id(ui,0)&&close()&&open()&&A::history_selection(ui)==0&&close()&&state()==before;
+    } else if(group==29) {
+      calc("7+8");const auto before=state();
+      ok=open()&&!A::show_sheet(ui)&&!A::show_memory(ui)&&!A::show_inspector(ui);
+      send_shortcut(ui,"clear-ctrl-l");send_shortcut(ui,"calculate-enter");
+      ok=ok&&close()&&state()==before;
+    } else if(group==30) {
+      calc("7+8");const auto before=state();
+      ok=open()&&select(0)&&A::transfer_fixture(ui,0,PLAINROOT_TOOLKIT_WINDOW_CLOSE_REQUESTED)&&state()==before;
+      // The next synthetic fixture has a different window identity.
+      plainroot_ui_context_dismiss_modal_immediately_v1(ui.context());
+      ok=ok&&open()&&select(0)&&A::transfer_fixture(ui,0,0,18)&&state()==before;
+      plainroot_ui_context_dismiss_modal_immediately_v1(ui.context());
+      ok=ok&&open()&&select(0)&&A::transfer_fixture(ui,0,0,17,PLAINROOT_TOOLKIT_SHEET_DISMISS_ESCAPE)&&state()==before;
+    } else {
+      calc("7+8");act(Action::memory_store);
+      CalculatorUi fresh;
+      ok=fresh.initialize({},language,&engine,&error)&&A::history_size(fresh)==0&&A::state(fresh)[3]=="0"&&A::history_size(ui)==1;
+    }
+    char id[8]{};
+    std::snprintf(id,sizeof(id),"%c%02d",group<16?'H':group<26?'M':'C',
+        group<16?group+1:group<26?group-15:group-25);
+    if(!expect(ok,id))return false;
+    std::printf("DC3_STATE\t%s\t%s\tPASS\n",language,id);
+  }
+  return true;
+}
+
+// Pre-implementation controls of the unchanged engine, Memory and Graph.
+bool capture_dc34_baseline(const char* language) {
+  using Angle = CalculatorEngine::AngleUnit;
+  using Access = CalculatorUiTestAccess;
+  using Graph = CalculatorGraphViewTestAccess;
+  const auto hex = [](std::string_view value) {
+    for (unsigned char byte : value) std::printf("%02x", byte);
+  };
+  CalculatorEngine engine;
+  std::string error;
+  if (!engine.initialize(&error)) return false;
+  for (const char* input : {"1-1", "0-(15)", "576+(15)", "591-(15)", "0-(sin())", "15+(sin())", "15-(sin())"}) {
+    std::string result;
+    error.clear();
+    const bool ok = engine.evaluate(input, &result, &error, Angle::degrees);
+    std::printf("memory\t%s\t%d\t", input, ok);
+    hex(result); std::printf("\t"); hex(error); std::printf("\n");
+  }
+  CalculatorUi ui;
+  if (!ui.initialize("", language, &engine, &error)) return false;
+  Access::seed_invalid_result(ui);
+  Access::action(ui, CalculatorUi::KeyAction::memory_subtract);
+  const auto values = Access::state(ui);
+  std::printf("negative-memory\t%s\t", values[3].c_str());
+  hex(values[2]); std::printf("\n");
+  auto& graph = Access::graph(ui);
+  const auto dump = [&](const char* name) {
+    std::printf("graph\t%s\t", name);
+    hex(Graph::fingerprint(graph)); std::printf("\n");
+  };
+  dump("default");
+  const char* sin = "sin(x)";
+  if (plainroot_ui_widget_set_text_v1(Graph::field(graph, 0), sin, 6) != PLAINROOT_UI_RESULT_OK ||
+      !Graph::plot(graph)) return false;
+  dump("sin");
+  for (const char* input : {"cos(x)", "x/100", "-x/100", "x^2/10000", "-x^2/10000"})
+    if (!Graph::add(graph, input)) return false;
+  if (!Graph::plot(graph)) return false;
+  dump("six");
+  return true;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (argc == 5 && (std::string_view(argv[1]) == "--dc3-matrix" || std::string_view(argv[1]) == "--dc3-state")) {
+    const plainroot_i18n_options_v1 options{sizeof(options), argv[2], argv[3]};
+    if (plainroot_i18n_initialize_v1(&options, nullptr, 0) != PLAINROOT_I18N_RESULT_OK ||
+        plainroot_i18n_bind_domain_v1("plainroot-calculator", argv[4], nullptr, 0) != PLAINROOT_I18N_RESULT_OK) return 1;
+    return (std::string_view(argv[1]) == "--dc3-matrix" ? test_dc3_matrix(argv[3]) : test_dc3_state(argv[3])) ? 0 : 1;
+  }
+  if (argc == 5 && std::string_view(argv[1]) == "--dc34-baseline") {
+    const plainroot_i18n_options_v1 options{sizeof(options), argv[2], argv[3]};
+    if (plainroot_i18n_initialize_v1(&options, nullptr, 0) != PLAINROOT_I18N_RESULT_OK ||
+        plainroot_i18n_bind_domain_v1("plainroot-calculator", argv[4], nullptr, 0) != PLAINROOT_I18N_RESULT_OK) return 1;
+    return capture_dc34_baseline(argv[3]) ? 0 : 1;
+  }
   if (argc == 5 && (std::string_view(argv[1]) == "--dc2-matrix" ||
                     std::string_view(argv[1]) == "--dc2-state")) {
     const plainroot_i18n_options_v1 options{sizeof(options), argv[2], argv[3]};

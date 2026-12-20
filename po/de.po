@@ -636,3 +636,94 @@ msgstr "Der Berechnungskontext kann nicht angezeigt werden."
 #: src/calculator_ui.cpp:423 src/calculator_ui.cpp:438
 msgid "Unable to inspect the calculation."
 msgstr "Die Berechnung kann nicht angezeigt werden."
+
+msgid "Back to History"
+msgstr "Zurück zum Verlauf"
+
+#, c-format
+msgid "Calculation %u"
+msgstr "Berechnung %u"
+
+msgid "Calculation completed, but History cannot retain it."
+msgstr "Berechnung abgeschlossen, kann aber nicht im Verlauf gespeichert werden."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Clear History"
+msgstr "Verlauf löschen"
+
+msgid "Clear all calculations"
+msgstr "Alle Berechnungen löschen"
+
+msgid "Clear all retained calculations?"
+msgstr "Alle gespeicherten Berechnungen löschen?"
+
+msgid "Close memory details"
+msgstr "Speicherdetails schließen"
+
+msgid "Complete memory value"
+msgstr "Vollständiger Speicherwert"
+
+msgid "Inspect memory"
+msgstr "Speicher anzeigen"
+
+msgid "Inspect selected calculation"
+msgstr "Ausgewählte Berechnung ansehen"
+
+msgid "Memory details"
+msgstr "Speicherdetails"
+
+msgid "Memory empty"
+msgstr "Speicher leer"
+
+msgid "Memory set"
+msgstr "Speicher belegt"
+
+msgid "Memory value viewport"
+msgstr "Ansicht des Speicherwerts"
+
+msgid "Reevaluate expression"
+msgstr "Ausdruck neu berechnen"
+
+msgid "Stored value"
+msgstr "Gespeicherter Wert"
+
+msgid "Transfers are available in Standard and Scientific."
+msgstr "Übernahme ist in Standard und Wissenschaftlich möglich."
+
+msgid "Transfers replace the current expression. Reevaluate uses the current angle mode."
+msgstr "Die Übernahme ersetzt den Ausdruck. Die Neuberechnung verwendet die aktuelle Winkeleinheit."
+
+msgid "Unable to dismiss History."
+msgstr "Verlauf kann nicht geschlossen werden."
+
+msgid "Unable to inspect memory."
+msgstr "Speicher kann nicht angezeigt werden."
+
+msgid "Unable to use this calculation."
+msgstr "Berechnung kann nicht übernommen werden."
+
+msgid "Use expression"
+msgstr "Eingabe nutzen"
+
+msgid "Use result as expression"
+msgstr "Ergebnis als Ausdruck übernehmen"
+
+msgid "Inspect"
+msgstr "Ansehen"
+
+msgid "Clear"
+msgstr "Löschen"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Clear all"
+msgstr "Alles löschen"
+
+msgid "Use result"
+msgstr "Ergebnis nutzen"
+
+msgid "Reevaluate"
+msgstr "Neu berechnen"

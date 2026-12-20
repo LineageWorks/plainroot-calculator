@@ -8,6 +8,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <string_view>
 #include <string>
 #include <vector>
 
@@ -62,6 +64,18 @@ class CalculatorUi final {
   struct HistoryEntry {
     std::string expression;
     std::string result;
+    std::uint64_t id = 0;
+    CalculatorEngine::AngleUnit angle = CalculatorEngine::AngleUnit::degrees;
+  };
+
+  enum class HistoryTransfer { expression, result, reevaluate };
+  struct PendingHistoryTransfer {
+    HistoryTransfer action;
+    std::uint64_t record_id;
+    Workspace origin;
+    plainroot_toolkit_window* window;
+    std::uint64_t window_id;
+    std::string payload;
   };
 
   static void key_activated(void* user_data, plainroot_ui_widget* button);
@@ -75,7 +89,31 @@ class CalculatorUi final {
   bool prepare_inspector();
   void open_inspector();
   void dismiss_inspector();
-  bool modal_open() const { return history_open_ || inspector_open_; }
+  bool modal_open() const { return history_open_ || inspector_open_ || memory_open_; }
+  static bool set_rich_value(plainroot_ui_widget*, std::string_view);
+  bool build_readonly_value(plainroot_ui_widget* parent, const char* name,
+      const char* viewport, const char* complete, const char* absent,
+      plainroot_ui_widget*& block, plainroot_ui_widget*& text,
+      plainroot_ui_widget*& empty, std::string* error);
+  bool build_memory_inspector(std::string* error);
+  bool prepare_memory();
+  void open_memory();
+  void update_memory_presence();
+  void select_history(std::size_t index);
+  const HistoryEntry* selected_history() const;
+  void reset_history_presentation();
+  void inspect_history();
+  void back_to_history();
+  void confirm_history_clear();
+  void cancel_history_clear();
+  void clear_history();
+  void stage_history_transfer(HistoryTransfer);
+  void history_dismissed(plainroot_toolkit_window*, plainroot_toolkit_sheet_dismiss_reason_v1);
+  void complete_history_transfer(plainroot_toolkit_window*,
+      plainroot_toolkit_sheet_dismiss_reason_v1, const plainroot_toolkit_window_state_v1&);
+
+  bool history_transfer_eligible() const;
+  void update_history_actions();
   const char* result_context_text() const;
   void update_result_context();
   static plainroot_ui_result_v1 inspector_input(
@@ -123,11 +161,35 @@ class CalculatorUi final {
   plainroot_ui_widget* scientific_panel_ = nullptr;
   plainroot_ui_widget* memory_button_ = nullptr;
   plainroot_ui_widget* memory_menu_ = nullptr;
+  plainroot_ui_widget* memory_presence_ = nullptr;
+  plainroot_ui_widget* memory_content_ = nullptr;
+  plainroot_ui_widget* memory_block_ = nullptr;
+  plainroot_ui_widget* memory_text_ = nullptr;
+  plainroot_ui_widget* memory_empty_ = nullptr;
   plainroot_ui_widget* angle_button_ = nullptr;
   plainroot_ui_widget* history_content_ = nullptr;
   plainroot_ui_widget* history_header_ = nullptr;
   plainroot_ui_widget* history_list_ = nullptr;
   plainroot_ui_widget* history_empty_label_ = nullptr;
+  plainroot_ui_widget* history_overview_ = nullptr;
+  plainroot_ui_widget* history_detail_ = nullptr;
+  plainroot_ui_widget* history_confirm_ = nullptr;
+  plainroot_ui_widget* history_close_ = nullptr;
+  plainroot_ui_widget* history_inspect_ = nullptr;
+  plainroot_ui_widget* history_clear_ = nullptr;
+  plainroot_ui_widget* history_confirm_clear_ = nullptr;
+  plainroot_ui_widget* history_cancel_clear_ = nullptr;
+  plainroot_ui_widget* history_back_ = nullptr;
+  plainroot_ui_widget* history_expression_block_ = nullptr;
+  plainroot_ui_widget* history_result_block_ = nullptr;
+  plainroot_ui_widget* history_expression_text_ = nullptr;
+  plainroot_ui_widget* history_result_text_ = nullptr;
+  plainroot_ui_widget* history_empty_expression_ = nullptr;
+  plainroot_ui_widget* history_empty_result_ = nullptr;
+  plainroot_ui_widget* history_context_ = nullptr;
+  plainroot_ui_widget* history_transfer_note_ = nullptr;
+  std::array<plainroot_ui_widget*, 3> history_transfer_buttons_{};
+  std::array<plainroot_ui_widget*, kHistoryLimit> history_selectors_{};
   std::unique_ptr<CalculatorGraphView> graph_view_;
   std::uint32_t text_direction_ = PLAINROOT_UI_TEXT_LTR;
   std::array<KeyBinding, 96> key_bindings_{};
@@ -136,13 +198,18 @@ class CalculatorUi final {
   std::array<plainroot_ui_widget*, kHistoryLimit> history_results_{};
   std::size_t key_binding_count_ = 0;
   std::vector<HistoryEntry> history_;
+  std::uint64_t next_history_id_ = 1;
+  std::uint64_t selected_history_id_ = 0;
+  std::optional<PendingHistoryTransfer> pending_history_transfer_;
   std::string expression_;
   std::string last_result_;
   std::string memory_value_;
   bool result_shown_ = false;
   bool has_memory_ = false;
   bool history_open_ = false;
+  bool history_confirming_ = false;
   bool inspector_open_ = false;
+  bool memory_open_ = false;
   Workspace workspace_ = Workspace::standard;
   float content_width_ = 0.0F;
   CalculatorEngine::AngleUnit angle_unit_ =

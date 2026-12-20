@@ -637,3 +637,94 @@ msgstr "Не удалось показать контекст вычислени
 #: src/calculator_ui.cpp:423 src/calculator_ui.cpp:438
 msgid "Unable to inspect the calculation."
 msgstr "Не удалось открыть подробности расчёта."
+
+msgid "Back to History"
+msgstr "Назад к истории"
+
+#, c-format
+msgid "Calculation %u"
+msgstr "Вычисление %u"
+
+msgid "Calculation completed, but History cannot retain it."
+msgstr "Вычисление завершено, но его нельзя сохранить в истории."
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Clear History"
+msgstr "Очистить историю"
+
+msgid "Clear all calculations"
+msgstr "Удалить все вычисления"
+
+msgid "Clear all retained calculations?"
+msgstr "Удалить все сохранённые вычисления?"
+
+msgid "Close memory details"
+msgstr "Закрыть сведения о памяти"
+
+msgid "Complete memory value"
+msgstr "Полное значение в памяти"
+
+msgid "Inspect memory"
+msgstr "Просмотреть память"
+
+msgid "Inspect selected calculation"
+msgstr "Просмотреть выбранное вычисление"
+
+msgid "Memory details"
+msgstr "Сведения о памяти"
+
+msgid "Memory empty"
+msgstr "Память пуста"
+
+msgid "Memory set"
+msgstr "Память заполнена"
+
+msgid "Memory value viewport"
+msgstr "Область значения в памяти"
+
+msgid "Reevaluate expression"
+msgstr "Пересчитать выражение"
+
+msgid "Stored value"
+msgstr "Сохранённое значение"
+
+msgid "Transfers are available in Standard and Scientific."
+msgstr "Перенос доступен в обычном и научном режимах."
+
+msgid "Transfers replace the current expression. Reevaluate uses the current angle mode."
+msgstr "Перенос заменяет выражение. Пересчёт использует текущую единицу угла."
+
+msgid "Unable to dismiss History."
+msgstr "Не удалось закрыть историю."
+
+msgid "Unable to inspect memory."
+msgstr "Не удалось просмотреть память."
+
+msgid "Unable to use this calculation."
+msgstr "Не удалось использовать это вычисление."
+
+msgid "Use expression"
+msgstr "Взять выражение"
+
+msgid "Use result as expression"
+msgstr "Использовать результат как выражение"
+
+msgid "Inspect"
+msgstr "Просмотр"
+
+msgid "Clear"
+msgstr "Очистить"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Clear all"
+msgstr "Удалить всё"
+
+msgid "Use result"
+msgstr "Взять результат"
+
+msgid "Reevaluate"
+msgstr "Пересчитать"

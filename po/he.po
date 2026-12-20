@@ -629,3 +629,94 @@ msgstr "לא ניתן להציג את הקשר החישוב."
 #: src/calculator_ui.cpp:423 src/calculator_ui.cpp:438
 msgid "Unable to inspect the calculation."
 msgstr "לא ניתן להציג את פרטי החישוב."
+
+msgid "Back to History"
+msgstr "חזרה להיסטוריה"
+
+#, c-format
+msgid "Calculation %u"
+msgstr "חישוב %u"
+
+msgid "Calculation completed, but History cannot retain it."
+msgstr "החישוב הושלם, אך אי אפשר לשמור אותו בהיסטוריה."
+
+msgid "Cancel"
+msgstr "ביטול"
+
+msgid "Clear History"
+msgstr "ניקוי ההיסטוריה"
+
+msgid "Clear all calculations"
+msgstr "מחיקת כל החישובים"
+
+msgid "Clear all retained calculations?"
+msgstr "למחוק את כל החישובים שנשמרו?"
+
+msgid "Close memory details"
+msgstr "סגירת פרטי הזיכרון"
+
+msgid "Complete memory value"
+msgstr "ערך הזיכרון המלא"
+
+msgid "Inspect memory"
+msgstr "הצגת הזיכרון"
+
+msgid "Inspect selected calculation"
+msgstr "הצגת החישוב הנבחר"
+
+msgid "Memory details"
+msgstr "פרטי זיכרון"
+
+msgid "Memory empty"
+msgstr "הזיכרון ריק"
+
+msgid "Memory set"
+msgstr "יש ערך בזיכרון"
+
+msgid "Memory value viewport"
+msgstr "אזור הצגת ערך הזיכרון"
+
+msgid "Reevaluate expression"
+msgstr "חישוב מחדש של הביטוי"
+
+msgid "Stored value"
+msgstr "ערך שמור"
+
+msgid "Transfers are available in Standard and Scientific."
+msgstr "העברה זמינה במצב הרגיל והמדעי."
+
+msgid "Transfers replace the current expression. Reevaluate uses the current angle mode."
+msgstr "ההעברה מחליפה את הביטוי. חישוב מחדש משתמש ביחידת הזווית הנוכחית."
+
+msgid "Unable to dismiss History."
+msgstr "לא ניתן לסגור את ההיסטוריה."
+
+msgid "Unable to inspect memory."
+msgstr "לא ניתן להציג את הזיכרון."
+
+msgid "Unable to use this calculation."
+msgstr "לא ניתן להשתמש בחישוב הזה."
+
+msgid "Use expression"
+msgstr "שימוש בביטוי"
+
+msgid "Use result as expression"
+msgstr "שימוש בתוצאה כביטוי"
+
+msgid "Inspect"
+msgstr "הצגה"
+
+msgid "Clear"
+msgstr "ניקוי"
+
+msgid "Back"
+msgstr "חזרה"
+
+msgid "Clear all"
+msgstr "מחיקת הכול"
+
+msgid "Use result"
+msgstr "שימוש בתוצאה"
+
+msgid "Reevaluate"
+msgstr "חישוב מחדש"

@@ -234,6 +234,27 @@ bool CalculatorUi::build_display(plainroot_ui_widget* parent, std::string* error
           PLAINROOT_UI_RESULT_OK;
 }
 
+bool CalculatorUi::build_readonly_value(
+    plainroot_ui_widget* body, const char* name, const char* viewport,
+    const char* complete, const char* absent, plainroot_ui_widget*& block,
+    plainroot_ui_widget*& text, plainroot_ui_widget*& empty, std::string* error) {
+  auto* label = plainroot_ui_label_create_v1(
+      context_, name, length(name), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+  block = plainroot_ui_code_block_create_v1(context_, "", 0, 0.0F, 2, 0.0F);
+  empty = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
+  return append(body, label, error) && append(body, block, error) &&
+      append(body, empty, error) &&
+      plainroot_ui_rich_text_set_plain_text_v1(empty, absent, length(absent)) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_code_block_get_text_widget_v1(block, &text) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_accessible_name_v1(block, viewport, length(viewport)) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_accessible_name_v1(text, complete, length(complete)) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_input_callbacks_v1(text, inspector_input, nullptr, nullptr, this) ==
+          PLAINROOT_UI_RESULT_OK;
+}
+
 bool CalculatorUi::build_inspector(std::string* error) {
   const char* title = _("Calculation details");
   const char* close = _("Close calculation details");
@@ -251,25 +272,6 @@ bool CalculatorUi::build_inspector(std::string* error) {
   auto* scroll = plainroot_ui_vertical_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
   auto* body = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 1.0F);
   inspector_context_ = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
-  const auto add_value = [&](const char* name, const char* viewport, const char* complete,
-                             const char* absent, plainroot_ui_widget*& block,
-                             plainroot_ui_widget*& text, plainroot_ui_widget*& empty) {
-    auto* label = plainroot_ui_label_create_v1(
-        context_, name, length(name), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
-    block = plainroot_ui_code_block_create_v1(context_, "", 0, 0.0F, 2, 0.0F);
-    empty = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
-    return append(body, label, error) && append(body, block, error) &&
-        append(body, empty, error) &&
-        plainroot_ui_rich_text_set_plain_text_v1(empty, absent, length(absent)) ==
-            PLAINROOT_UI_RESULT_OK &&
-        plainroot_ui_code_block_get_text_widget_v1(block, &text) == PLAINROOT_UI_RESULT_OK &&
-        plainroot_ui_widget_set_accessible_name_v1(block, viewport, length(viewport)) ==
-            PLAINROOT_UI_RESULT_OK &&
-        plainroot_ui_widget_set_accessible_name_v1(text, complete, length(complete)) ==
-            PLAINROOT_UI_RESULT_OK &&
-        plainroot_ui_widget_set_input_callbacks_v1(text, inspector_input, nullptr, nullptr, this) ==
-            PLAINROOT_UI_RESULT_OK;
-  };
   return append(inspector_content_, header, error) && append(header, heading, error) &&
       append(header, header_actions, error) && append(header_actions, close_button, error) &&
       plainroot_ui_widget_set_accessible_name_v1(inspector_content_, title, length(title)) ==
@@ -284,12 +286,12 @@ bool CalculatorUi::build_inspector(std::string* error) {
           PLAINROOT_UI_RESULT_OK &&
       append(inspector_content_, scroll, error) && append(scroll, body, error) &&
       plainroot_ui_scroll_area_set_keyboard_navigation_v1(scroll, 1) == PLAINROOT_UI_RESULT_OK &&
-      add_value(_("Expression"), _("Expression viewport"), _("Complete expression"),
+      build_readonly_value(body, _("Expression"), _("Expression viewport"), _("Complete expression"),
                 _("No expression entered."), inspector_expression_block_,
-                inspector_expression_text_, inspector_empty_expression_) &&
-      add_value(_("Result"), _("Result viewport"), _("Complete result"),
+                inspector_expression_text_, inspector_empty_expression_, error) &&
+      build_readonly_value(body, _("Result"), _("Result viewport"), _("Complete result"),
                 _("No result available."), inspector_result_block_,
-                inspector_result_text_, inspector_empty_result_) &&
+                inspector_result_text_, inspector_empty_result_, error) &&
       append(body, inspector_context_, error);
 }
 
@@ -442,8 +444,10 @@ bool CalculatorUi::build(std::string* error) {
         (void)plainroot_ui_menu_set_open_v1(owner.memory_menu_, 1);
       }, this);
   memory_menu_ = plainroot_ui_menu_create_v1(context_, memory_button_, 0.0F);
+  memory_presence_ = plainroot_ui_label_create_v1(
+      context_, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (!append(toolbar, angle_button_, error) || !append(toolbar, memory_button_, error) ||
-      memory_menu_ == nullptr ||
+      !append(toolbar, memory_presence_, error) || memory_menu_ == nullptr ||
       plainroot_ui_button_set_style_v1(angle_button_, PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_button_set_style_v1(memory_button_, PLAINROOT_UI_BUTTON_STYLE_OUTLINED) != PLAINROOT_UI_RESULT_OK)
     return false;
@@ -456,6 +460,15 @@ bool CalculatorUi::build(std::string* error) {
         context_, label, length(label), 0.0F, key_activated, &binding), error))
       return false;
   }
+
+  const char* inspect_memory = _("Inspect memory");
+  if (!append(memory_menu_, plainroot_ui_menu_item_create_v1(
+      context_, inspect_memory, length(inspect_memory), 0.0F,
+      [](void* data, plainroot_ui_widget*) {
+        static_cast<CalculatorUi*>(data)->open_memory();
+      }, this), error) || !build_memory_inspector(error)) return false;
+
+  update_memory_presence();
 
   status_label_ = plainroot_ui_label_create_v1(
       context_, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
@@ -495,6 +508,7 @@ void CalculatorUi::update_workspace() {
   (void)plainroot_ui_widget_set_visible_v1(scientific_panel_, scientific);
   (void)plainroot_ui_widget_set_visible_v1(angle_button_, scientific);
   (void)plainroot_ui_widget_set_visible_v1(memory_button_, calculation);
+  (void)plainroot_ui_widget_set_visible_v1(memory_presence_, calculation);
   update_responsive_layout();
 }
 

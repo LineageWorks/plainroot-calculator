@@ -566,3 +566,94 @@ msgstr ""
 #: src/calculator_ui.cpp:423 src/calculator_ui.cpp:438
 msgid "Unable to inspect the calculation."
 msgstr ""
+
+msgid "Back to History"
+msgstr ""
+
+#, c-format
+msgid "Calculation %u"
+msgstr ""
+
+msgid "Calculation completed, but History cannot retain it."
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Clear History"
+msgstr ""
+
+msgid "Clear all calculations"
+msgstr ""
+
+msgid "Clear all retained calculations?"
+msgstr ""
+
+msgid "Close memory details"
+msgstr ""
+
+msgid "Complete memory value"
+msgstr ""
+
+msgid "Inspect memory"
+msgstr ""
+
+msgid "Inspect selected calculation"
+msgstr ""
+
+msgid "Memory details"
+msgstr ""
+
+msgid "Memory empty"
+msgstr ""
+
+msgid "Memory set"
+msgstr ""
+
+msgid "Memory value viewport"
+msgstr ""
+
+msgid "Reevaluate expression"
+msgstr ""
+
+msgid "Stored value"
+msgstr ""
+
+msgid "Transfers are available in Standard and Scientific."
+msgstr ""
+
+msgid "Transfers replace the current expression. Reevaluate uses the current angle mode."
+msgstr ""
+
+msgid "Unable to dismiss History."
+msgstr ""
+
+msgid "Unable to inspect memory."
+msgstr ""
+
+msgid "Unable to use this calculation."
+msgstr ""
+
+msgid "Use expression"
+msgstr ""
+
+msgid "Use result as expression"
+msgstr ""
+
+msgid "Inspect"
+msgstr ""
+
+msgid "Clear"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Clear all"
+msgstr ""
+
+msgid "Use result"
+msgstr ""
+
+msgid "Reevaluate"
+msgstr ""
