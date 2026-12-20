@@ -730,3 +730,108 @@ msgstr "Neu berechnen"
 
 msgid "Use input"
 msgstr "Eingabe nutzen"
+
+#, c-format
+msgid "%s. Not plotted."
+msgstr "%s. Nicht gezeichnet."
+
+#, c-format
+msgid "%s. Plotted series."
+msgstr "%s. Gezeichnete Reihe."
+
+msgid "Circle"
+msgstr "Kreis"
+
+msgid "Close graph details"
+msgstr "Diagrammdetails schließen"
+
+msgid "Cross marker"
+msgstr "Kreuz"
+
+msgid "Diamond"
+msgstr "Raute"
+
+msgid "Exit chart focus"
+msgstr "Fokus beenden"
+
+msgid "Focus chart"
+msgstr "Diagrammfokus"
+
+msgid "Graph details"
+msgstr "Diagrammdetails"
+
+msgid "Inspect graph"
+msgstr "Diagramm ansehen"
+
+msgid "No sample selected."
+msgstr "Kein Punkt ausgewählt."
+
+msgid "No valid sample in the visible x range."
+msgstr "Kein gültiger Punkt im sichtbaren x-Bereich."
+
+msgid "Numerical sample evaluated in degrees."
+msgstr "Numerischer Punkt in Grad berechnet."
+
+msgid "Numerical sample evaluated in radians."
+msgstr "Numerischer Punkt im Bogenmaß berechnet."
+
+msgid "Pan"
+msgstr "Verschieben"
+
+msgid "Pan down"
+msgstr "Nach unten verschieben"
+
+msgid "Pan left"
+msgstr "Nach links verschieben"
+
+msgid "Pan right"
+msgstr "Nach rechts verschieben"
+
+msgid "Pan up"
+msgstr "Nach oben verschieben"
+
+msgid "Plus marker"
+msgstr "Pluszeichen"
+
+msgid "Sampled definition"
+msgstr "Berechnete Definition"
+
+msgid "Sampled input"
+msgstr "Berechnete Eingabe"
+
+#, c-format
+msgid "Select function %u"
+msgstr "Funktion %u auswählen"
+
+msgid "Square marker"
+msgstr "Quadrat"
+
+msgid "Stored sample x"
+msgstr "Gespeicherter x-Wert"
+
+msgid "Stored sample y"
+msgstr "Gespeicherter y-Wert"
+
+msgid "The current angle mode differs from the sampled angle."
+msgstr "Die aktuelle Winkeleinheit unterscheidet sich von der berechneten."
+
+msgid "The current function input differs from the sampled input."
+msgstr "Die aktuelle Funktionseingabe unterscheidet sich von der berechneten."
+
+msgid "The selected sample is no longer available."
+msgstr "Der ausgewählte Punkt ist nicht mehr verfügbar."
+
+msgid "The selected sample is outside the visible range."
+msgstr "Der ausgewählte Punkt liegt außerhalb des sichtbaren Bereichs."
+
+msgid "Triangle"
+msgstr "Dreieck"
+
+msgid "Unable to inspect the graph."
+msgstr "Diagramm kann nicht angezeigt werden."
+
+msgid "Visible x range"
+msgstr "Sichtbarer x-Bereich"
+
+msgid "Visible y range"
+msgstr "Sichtbarer y-Bereich"

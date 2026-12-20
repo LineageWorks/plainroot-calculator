@@ -660,3 +660,108 @@ msgstr ""
 
 msgid "Use input"
 msgstr ""
+
+#, c-format
+msgid "%s. Not plotted."
+msgstr ""
+
+#, c-format
+msgid "%s. Plotted series."
+msgstr ""
+
+msgid "Circle"
+msgstr ""
+
+msgid "Close graph details"
+msgstr ""
+
+msgid "Cross marker"
+msgstr ""
+
+msgid "Diamond"
+msgstr ""
+
+msgid "Exit chart focus"
+msgstr ""
+
+msgid "Focus chart"
+msgstr ""
+
+msgid "Graph details"
+msgstr ""
+
+msgid "Inspect graph"
+msgstr ""
+
+msgid "No sample selected."
+msgstr ""
+
+msgid "No valid sample in the visible x range."
+msgstr ""
+
+msgid "Numerical sample evaluated in degrees."
+msgstr ""
+
+msgid "Numerical sample evaluated in radians."
+msgstr ""
+
+msgid "Pan"
+msgstr ""
+
+msgid "Pan down"
+msgstr ""
+
+msgid "Pan left"
+msgstr ""
+
+msgid "Pan right"
+msgstr ""
+
+msgid "Pan up"
+msgstr ""
+
+msgid "Plus marker"
+msgstr ""
+
+msgid "Sampled definition"
+msgstr ""
+
+msgid "Sampled input"
+msgstr ""
+
+#, c-format
+msgid "Select function %u"
+msgstr ""
+
+msgid "Square marker"
+msgstr ""
+
+msgid "Stored sample x"
+msgstr ""
+
+msgid "Stored sample y"
+msgstr ""
+
+msgid "The current angle mode differs from the sampled angle."
+msgstr ""
+
+msgid "The current function input differs from the sampled input."
+msgstr ""
+
+msgid "The selected sample is no longer available."
+msgstr ""
+
+msgid "The selected sample is outside the visible range."
+msgstr ""
+
+msgid "Triangle"
+msgstr ""
+
+msgid "Unable to inspect the graph."
+msgstr ""
+
+msgid "Visible x range"
+msgstr ""
+
+msgid "Visible y range"
+msgstr ""

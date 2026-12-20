@@ -725,3 +725,108 @@ msgstr "إعادة الحساب"
 
 msgid "Use input"
 msgstr "استخدم المدخل"
+
+#, c-format
+msgid "%s. Not plotted."
+msgstr "%s. غير مرسومة."
+
+#, c-format
+msgid "%s. Plotted series."
+msgstr "%s. سلسلة مرسومة."
+
+msgid "Circle"
+msgstr "دائرة"
+
+msgid "Close graph details"
+msgstr "إغلاق تفاصيل الرسم"
+
+msgid "Cross marker"
+msgstr "علامة ضرب"
+
+msgid "Diamond"
+msgstr "معين"
+
+msgid "Exit chart focus"
+msgstr "إنهاء تركيز الرسم"
+
+msgid "Focus chart"
+msgstr "تركيز الرسم"
+
+msgid "Graph details"
+msgstr "تفاصيل الرسم"
+
+msgid "Inspect graph"
+msgstr "عرض الرسم"
+
+msgid "No sample selected."
+msgstr "لم تُحدد عينة."
+
+msgid "No valid sample in the visible x range."
+msgstr "لا توجد عينة صالحة في مجال x المرئي."
+
+msgid "Numerical sample evaluated in degrees."
+msgstr "حُسبت العينة العددية بالدرجات."
+
+msgid "Numerical sample evaluated in radians."
+msgstr "حُسبت العينة العددية بالراديان."
+
+msgid "Pan"
+msgstr "تحريك"
+
+msgid "Pan down"
+msgstr "تحريك لأسفل"
+
+msgid "Pan left"
+msgstr "تحريك لليسار"
+
+msgid "Pan right"
+msgstr "تحريك لليمين"
+
+msgid "Pan up"
+msgstr "تحريك لأعلى"
+
+msgid "Plus marker"
+msgstr "علامة جمع"
+
+msgid "Sampled definition"
+msgstr "التعريف المستخدم للحساب"
+
+msgid "Sampled input"
+msgstr "المدخل المستخدم للحساب"
+
+#, c-format
+msgid "Select function %u"
+msgstr "تحديد الدالة %u"
+
+msgid "Square marker"
+msgstr "مربع"
+
+msgid "Stored sample x"
+msgstr "قيمة العينة x المحفوظة"
+
+msgid "Stored sample y"
+msgstr "قيمة العينة y المحفوظة"
+
+msgid "The current angle mode differs from the sampled angle."
+msgstr "تختلف وحدة الزاوية الحالية عن المستخدمة في حساب العينة."
+
+msgid "The current function input differs from the sampled input."
+msgstr "يختلف مدخل الدالة الحالي عن المدخل المستخدم لحساب العينة."
+
+msgid "The selected sample is no longer available."
+msgstr "لم تعد العينة المحددة متاحة."
+
+msgid "The selected sample is outside the visible range."
+msgstr "العينة المحددة خارج المجال المرئي."
+
+msgid "Triangle"
+msgstr "مثلث"
+
+msgid "Unable to inspect the graph."
+msgstr "تعذر عرض تفاصيل الرسم."
+
+msgid "Visible x range"
+msgstr "مجال x المرئي"
+
+msgid "Visible y range"
+msgstr "مجال y المرئي"

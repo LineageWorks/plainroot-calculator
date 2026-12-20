@@ -731,3 +731,108 @@ msgstr "Пересчитать"
 
 msgid "Use input"
 msgstr "Взять ввод"
+
+#, c-format
+msgid "%s. Not plotted."
+msgstr "%s. Без графика."
+
+#, c-format
+msgid "%s. Plotted series."
+msgstr "%s. Построенная серия."
+
+msgid "Circle"
+msgstr "Круг"
+
+msgid "Close graph details"
+msgstr "Закрыть сведения о графике"
+
+msgid "Cross marker"
+msgstr "Крест"
+
+msgid "Diamond"
+msgstr "Ромб"
+
+msgid "Exit chart focus"
+msgstr "Выйти из фокуса"
+
+msgid "Focus chart"
+msgstr "Фокус графика"
+
+msgid "Graph details"
+msgstr "Сведения о графике"
+
+msgid "Inspect graph"
+msgstr "Просмотр графика"
+
+msgid "No sample selected."
+msgstr "Точка не выбрана."
+
+msgid "No valid sample in the visible x range."
+msgstr "Нет допустимой точки в видимом диапазоне x."
+
+msgid "Numerical sample evaluated in degrees."
+msgstr "Численная точка вычислена в градусах."
+
+msgid "Numerical sample evaluated in radians."
+msgstr "Численная точка вычислена в радианах."
+
+msgid "Pan"
+msgstr "Сдвиг"
+
+msgid "Pan down"
+msgstr "Сдвинуть вниз"
+
+msgid "Pan left"
+msgstr "Сдвинуть влево"
+
+msgid "Pan right"
+msgstr "Сдвинуть вправо"
+
+msgid "Pan up"
+msgstr "Сдвинуть вверх"
+
+msgid "Plus marker"
+msgstr "Плюс"
+
+msgid "Sampled definition"
+msgstr "Вычисленная функция"
+
+msgid "Sampled input"
+msgstr "Исходный ввод"
+
+#, c-format
+msgid "Select function %u"
+msgstr "Выбрать функцию %u"
+
+msgid "Square marker"
+msgstr "Квадрат"
+
+msgid "Stored sample x"
+msgstr "Сохранённое значение x"
+
+msgid "Stored sample y"
+msgstr "Сохранённое значение y"
+
+msgid "The current angle mode differs from the sampled angle."
+msgstr "Текущая единица угла отличается от использованной при вычислении."
+
+msgid "The current function input differs from the sampled input."
+msgstr "Текущий ввод функции отличается от вычисленного."
+
+msgid "The selected sample is no longer available."
+msgstr "Выбранная точка больше недоступна."
+
+msgid "The selected sample is outside the visible range."
+msgstr "Выбранная точка вне видимого диапазона."
+
+msgid "Triangle"
+msgstr "Треугольник"
+
+msgid "Unable to inspect the graph."
+msgstr "Не удалось просмотреть сведения о графике."
+
+msgid "Visible x range"
+msgstr "Видимый диапазон x"
+
+msgid "Visible y range"
+msgstr "Видимый диапазон y"

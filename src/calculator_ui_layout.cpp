@@ -505,6 +505,7 @@ void CalculatorUi::update_workspace() {
   const bool calculation = scientific || workspace_ == Workspace::standard;
   const std::uint32_t view = calculation ? 0U : 1U;
   (void)plainroot_ui_view_switcher_set_active_v1(view_switcher_, view);
+  (void)plainroot_ui_widget_set_flex_v1(view_switcher_, calculation ? 0.0F : 1.0F);
   (void)plainroot_ui_widget_set_visible_v1(scientific_panel_, scientific);
   (void)plainroot_ui_widget_set_visible_v1(angle_button_, scientific);
   (void)plainroot_ui_widget_set_visible_v1(memory_button_, calculation);

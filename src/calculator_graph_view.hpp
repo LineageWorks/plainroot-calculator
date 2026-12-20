@@ -8,7 +8,9 @@
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/widgets.h>
 
+#include <array>
 #include <chrono>
+#include <optional>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -33,6 +35,7 @@ class CalculatorGraphView final {
   plainroot_ui_widget* widget() const { return root_; }
   void set_window(plainroot_toolkit_window* window) { window_ = window; }
   void set_angle_unit(CalculatorEngine::AngleUnit angle_unit);
+  bool modal_open() const { return inspector_open_; }
 
  private:
   friend struct CalculatorGraphViewTestAccess;
@@ -44,6 +47,11 @@ class CalculatorGraphView final {
     plainroot_render_text_metrics_v1 metrics{};
   };
 
+  struct AxisLabel {
+    std::string text;
+    plainroot::render::Point origin;
+  };
+
   struct PlotFrame {
     plainroot::graph::CartesianTransform transform{};
     plainroot::render::Rect bounds{};
@@ -52,6 +60,16 @@ class CalculatorGraphView final {
     std::vector<double> y_ticks;
     std::uint32_t x_tick_count = 0;
     std::uint32_t y_tick_count = 0;
+    std::vector<AxisLabel> x_labels;
+    std::vector<AxisLabel> y_labels;
+  };
+
+  struct SampledDefinition {
+    std::string raw;
+    std::size_t first = 0;
+    std::size_t length = 0;
+    CalculatorEngine::AngleUnit angle = CalculatorEngine::AngleUnit::degrees;
+    std::uint64_t revision = 0;
   };
 
   struct FunctionSeries {
@@ -61,6 +79,9 @@ class CalculatorGraphView final {
     std::uint32_t ordinal = 0;
     plainroot_ui_widget* row = nullptr;
     plainroot_ui_widget* field = nullptr;
+    plainroot_ui_widget* legend_item = nullptr;
+    plainroot_ui_widget* legend_chip = nullptr;
+    std::optional<SampledDefinition> definition;
     std::vector<plainroot_graph_sample_v1> samples;
   };
 
@@ -107,6 +128,20 @@ class CalculatorGraphView final {
                                   std::uint32_t phase, float x, float y);
 
   bool build(std::string* error);
+  bool build_inspector(std::string* error);
+  void toggle_chart_focus();
+  void select_series(FunctionSeries& series);
+  void update_legend();
+  void open_inspector();
+  bool prepare_inspector();
+  static plainroot_ui_result_v1 inspector_input(void*, plainroot_ui_widget*,
+      const plainroot_ui_event_v1*, std::uint8_t*);
+  void commit_samples(std::vector<std::vector<plainroot_graph_sample_v1>>&,
+      std::vector<std::optional<SampledDefinition>>&);
+  bool prepare_axis_labels(const plainroot::graph::Scale&, bool horizontal,
+      std::uint32_t maximum, const PlotFrame&, float, std::vector<double>&,
+      std::uint32_t&, std::vector<AxisLabel>&);
+
   bool append(plainroot_ui_widget* parent, plainroot_ui_widget* child,
               std::string* error);
   bool append_function(std::string_view initial, std::string* error);
@@ -120,7 +155,8 @@ class CalculatorGraphView final {
   bool sample_all_graph_domain(
       double x_min, double x_max,
       std::vector<std::vector<plainroot_graph_sample_v1>>* series_samples,
-      std::vector<double>* y_values, std::string* error);
+      std::vector<double>* y_values, std::string* error,
+      std::vector<std::optional<SampledDefinition>>* definitions);
   void rebuild_flat_samples();
   bool refresh_samples_for_x_view(bool force = false, bool refit_y = false);
   bool prepare_frame(plainroot::render::Rect bounds, float label_size,
@@ -146,6 +182,16 @@ class CalculatorGraphView final {
   plainroot_toolkit_window* window_ = nullptr;
   plainroot_ui_widget* root_ = nullptr;
   plainroot_ui_widget* function_list_ = nullptr;
+  plainroot_ui_widget* functions_disclosure_ = nullptr;
+  plainroot_ui_widget* focus_button_ = nullptr;
+  plainroot_ui_widget* add_button_ = nullptr;
+  plainroot_ui_widget* legend_ = nullptr;
+  plainroot_ui_widget* pan_menu_ = nullptr;
+  plainroot_ui_widget* inspector_content_ = nullptr;
+  plainroot_ui_widget* inspector_status_ = nullptr;
+  std::array<plainroot_ui_widget*,6> inspector_blocks_{};
+  std::array<plainroot_ui_widget*,6> inspector_values_{};
+  std::array<plainroot_ui_widget*,4> inspector_sample_labels_{};
   plainroot_ui_widget* chart_ = nullptr;
   plainroot_ui_widget* selection_label_ = nullptr;
   plainroot_ui_widget* status_label_ = nullptr;
@@ -169,6 +215,16 @@ class CalculatorGraphView final {
   double reset_y_min_ = -1.0;
   double reset_y_max_ = 1.0;
   std::uint64_t selected_datum_id_ = 0;
+  std::uint64_t sample_revision_ = 0;
+  double gutter_width_ = 0.0;
+  double gutter_height_ = 0.0;
+  float gutter_font_ = 0.0F;
+  double gutter_left_ = 0.0;
+  double gutter_right_ = 0.0;
+  double gutter_top_ = 0.0;
+  double gutter_bottom_ = 0.0;
+  bool chart_focus_ = false;
+  bool inspector_open_ = false;
   std::string language_tag_ = "en";
   CalculatorEngine::AngleUnit angle_unit_ =
       CalculatorEngine::AngleUnit::degrees;

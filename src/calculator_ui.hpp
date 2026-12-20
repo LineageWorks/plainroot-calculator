@@ -89,7 +89,7 @@ class CalculatorUi final {
   bool prepare_inspector();
   void open_inspector();
   void dismiss_inspector();
-  bool modal_open() const { return history_open_ || inspector_open_ || memory_open_; }
+  bool modal_open() const;
   static bool set_rich_value(plainroot_ui_widget*, std::string_view);
   bool build_readonly_value(plainroot_ui_widget* parent, const char* name,
       const char* viewport, const char* complete, const char* absent,

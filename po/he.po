@@ -723,3 +723,108 @@ msgstr "חישוב מחדש"
 
 msgid "Use input"
 msgstr "שימוש בקלט"
+
+#, c-format
+msgid "%s. Not plotted."
+msgstr "%s. לא שורטט."
+
+#, c-format
+msgid "%s. Plotted series."
+msgstr "%s. סדרה משורטטת."
+
+msgid "Circle"
+msgstr "עיגול"
+
+msgid "Close graph details"
+msgstr "סגירת פרטי הגרף"
+
+msgid "Cross marker"
+msgstr "צלב"
+
+msgid "Diamond"
+msgstr "מעוין"
+
+msgid "Exit chart focus"
+msgstr "יציאה ממיקוד בגרף"
+
+msgid "Focus chart"
+msgstr "מיקוד בגרף"
+
+msgid "Graph details"
+msgstr "פרטי גרף"
+
+msgid "Inspect graph"
+msgstr "הצגת גרף"
+
+msgid "No sample selected."
+msgstr "לא נבחרה דגימה."
+
+msgid "No valid sample in the visible x range."
+msgstr "אין דגימה תקינה בתחום x המוצג."
+
+msgid "Numerical sample evaluated in degrees."
+msgstr "הדגימה המספרית חושבה במעלות."
+
+msgid "Numerical sample evaluated in radians."
+msgstr "הדגימה המספרית חושבה ברדיאנים."
+
+msgid "Pan"
+msgstr "הזזה"
+
+msgid "Pan down"
+msgstr "הזזה למטה"
+
+msgid "Pan left"
+msgstr "הזזה שמאלה"
+
+msgid "Pan right"
+msgstr "הזזה ימינה"
+
+msgid "Pan up"
+msgstr "הזזה למעלה"
+
+msgid "Plus marker"
+msgstr "סימן פלוס"
+
+msgid "Sampled definition"
+msgstr "הגדרה ששימשה לדגימה"
+
+msgid "Sampled input"
+msgstr "קלט ששימש לדגימה"
+
+#, c-format
+msgid "Select function %u"
+msgstr "בחירת פונקציה %u"
+
+msgid "Square marker"
+msgstr "ריבוע"
+
+msgid "Stored sample x"
+msgstr "ערך x השמור"
+
+msgid "Stored sample y"
+msgstr "ערך y השמור"
+
+msgid "The current angle mode differs from the sampled angle."
+msgstr "יחידת הזווית הנוכחית שונה מזו ששימשה לדגימה."
+
+msgid "The current function input differs from the sampled input."
+msgstr "קלט הפונקציה הנוכחי שונה מהקלט ששימש לדגימה."
+
+msgid "The selected sample is no longer available."
+msgstr "הדגימה שנבחרה אינה זמינה עוד."
+
+msgid "The selected sample is outside the visible range."
+msgstr "הדגימה שנבחרה מחוץ לתחום המוצג."
+
+msgid "Triangle"
+msgstr "משולש"
+
+msgid "Unable to inspect the graph."
+msgstr "לא ניתן להציג את פרטי הגרף."
+
+msgid "Visible x range"
+msgstr "תחום x המוצג"
+
+msgid "Visible y range"
+msgstr "תחום y המוצג"

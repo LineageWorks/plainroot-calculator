@@ -93,6 +93,11 @@ bool CalculatorUi::set_rich_value(plainroot_ui_widget* widget, std::string_view 
 
 CalculatorUi::CalculatorUi() = default;
 
+bool CalculatorUi::modal_open() const {
+  return history_open_ || inspector_open_ || memory_open_ ||
+      (graph_view_ != nullptr && graph_view_->modal_open());
+}
+
 CalculatorUi::~CalculatorUi() {
   if (app_bar_ != nullptr) plainroot_toolkit_app_bar_destroy(app_bar_);
   graph_view_.reset();
