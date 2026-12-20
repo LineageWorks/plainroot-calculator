@@ -12,17 +12,20 @@ character, and **±** negates the current expression or result. Long expressions
 and results scroll horizontally. Focus an overflowing readout and use the
 arrow keys, Home, or End to inspect it.
 
-The workspace selector opens **Standard**, **Scientific**, and **Graph**.
+The workspace selector opens **Standard** and **Graph**. In Standard, the
+**Scientific** toggle adds or hides the scientific controls while keeping
+the same arithmetic keypad and calculation. It starts off in a new process
+and retains its selection when visiting Graph during the session.
 The independent **History** action opens a read-only sheet of recent calculations.
 **Inspect calculation** opens a read-only sheet with the complete expression and
 result. Focus either value to select and copy its original text. The result
 shows the angle unit in effect when it was evaluated, alongside the current
 unit if they differ.
-Standard and Scientific share the current expression and result. Scientific
-adds functions, parentheses, and the angle selector. Trigonometry starts in
-degrees, and the angle button switches to radians. The **Memory** menu in both
-calculation workspaces can store a result, add or subtract a result, and recall
-it into an expression.
+Scientific adds functions and parentheses to the existing calculation.
+Trigonometry starts in degrees, and the angle button switches to radians
+with or without the Scientific controls shown. The **Memory** menu in
+Standard can store a result, add or subtract a result, and recall it into
+an expression.
 
 The keypad uses a period as its decimal separator in every interface language.
 The scientific controls include libqalculate functions and constants.
@@ -94,8 +97,7 @@ licensed under GPL-2.0-or-later and is linked as a library.
 History retains the twelve latest successful ordinary evaluations for the
 current process. Select a calculation, then inspect its complete expression,
 result and evaluation angle. Use Ctrl+C after selecting text for native copy.
-The explicit transfer actions replace the active expression in Standard or
-Scientific; reevaluation also calculates once using the current settings.
+The explicit transfer actions replace the active expression in Standard; reevaluation also calculates once using the current settings.
 History can be inspected or cleared from Graph without changing the graph.
 Memory remains a separate session-local register. Its menu includes a
 read-only inspection action, and MC clears only Memory.

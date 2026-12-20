@@ -173,7 +173,8 @@ void CalculatorUi::key_activated(void* user_data, plainroot_ui_widget*) {
 }
 
 void CalculatorUi::activate(const KeyBinding& binding) {
-  if (modal_open()) return;
+  if (modal_open() || workspace_ != Workspace::standard ||
+      (binding.scientific_only && !scientific_enabled_)) return;
   switch (binding.action) {
     case KeyAction::evaluate:
       calculate();

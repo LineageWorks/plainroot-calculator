@@ -619,7 +619,7 @@ msgstr ""
 msgid "Stored value"
 msgstr ""
 
-msgid "Transfers are available in Standard and Scientific."
+msgid "Transfers are available in Standard."
 msgstr ""
 
 msgid "Transfers replace the current expression. Reevaluate uses the current angle mode."
@@ -764,4 +764,10 @@ msgid "Visible x range"
 msgstr ""
 
 msgid "Visible y range"
+msgstr ""
+
+msgid "Scientific controls"
+msgstr ""
+
+msgid "Show or hide scientific controls"
 msgstr ""

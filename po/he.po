@@ -682,8 +682,8 @@ msgstr "חישוב מחדש של הביטוי"
 msgid "Stored value"
 msgstr "ערך שמור"
 
-msgid "Transfers are available in Standard and Scientific."
-msgstr "העברה זמינה במצב הרגיל והמדעי."
+msgid "Transfers are available in Standard."
+msgstr "העברה זמינה במצב הרגיל."
 
 msgid "Transfers replace the current expression. Reevaluate uses the current angle mode."
 msgstr "ההעברה מחליפה את הביטוי. חישוב מחדש משתמש ביחידת הזווית הנוכחית."
@@ -828,3 +828,9 @@ msgstr "תחום x המוצג"
 
 msgid "Visible y range"
 msgstr "תחום y המוצג"
+
+msgid "Scientific controls"
+msgstr "פקדים מדעיים"
+
+msgid "Show or hide scientific controls"
+msgstr "הצגה או הסתרה של הפקדים המדעיים"

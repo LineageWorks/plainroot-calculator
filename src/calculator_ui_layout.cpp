@@ -186,6 +186,22 @@ constexpr KeySpec kMemoryKeys[] = {
      PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
 };
 
+bool contains_focus(const plainroot_ui_widget* widget) {
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  if (plainroot_ui_widget_accessibility_v1(widget, &info) == PLAINROOT_UI_RESULT_OK &&
+      (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0) return true;
+  std::size_t count = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(widget, &count) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  for (std::size_t index = 0; index < count; ++index) {
+    const plainroot_ui_widget* child = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(widget, index, &child) == PLAINROOT_UI_RESULT_OK &&
+        contains_focus(child)) return true;
+  }
+  return false;
+}
+
 }  // namespace
 
 bool CalculatorUi::append(plainroot_ui_widget* parent,
@@ -356,6 +372,8 @@ bool CalculatorUi::build(std::string* error) {
   auto* page_scroll = plainroot_ui_vertical_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
   page_padding_ = plainroot_ui_padding_create_v1(context_, kPageInset, 12.0F, kPageInset, 20.0F, 1.0F);
   auto* content = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 1.0F);
+  auto* toolbar_layout = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
   auto* toolbar = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
   const char* workspace_label = _("Calculator workspace");
   workspace_selector_ = plainroot_ui_dropdown_create_v1(
@@ -364,7 +382,8 @@ bool CalculatorUi::build(std::string* error) {
 
   if (app_bar_ == nullptr || !append(root, plainroot_toolkit_app_bar_get_widget_v1(app_bar_), error) ||
       !append(root, page_scroll, error) || !append(page_scroll, page_padding_, error) ||
-      !append(page_padding_, content, error) || !append(content, toolbar, error) ||
+      !append(page_padding_, content, error) || !append(content, toolbar_layout, error) ||
+      !append(toolbar_layout, toolbar, error) ||
       !append(toolbar, workspace_selector_, error) || !append(content, view_switcher_, error) ||
       plainroot_ui_scroll_area_set_keyboard_navigation_v1(page_scroll, 1) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_name_v1(
@@ -373,13 +392,27 @@ bool CalculatorUi::build(std::string* error) {
 
   const std::pair<Workspace, const char*> workspaces[] = {
       {Workspace::standard, _("Standard")},
-      {Workspace::scientific, _("Scientific")},
       {Workspace::graph, _("Graph")},
   };
   for (const auto& [workspace, label] : workspaces)
     if (!append(workspace_selector_, plainroot_ui_list_box_option_create_v1(
         context_, label, length(label), static_cast<int32_t>(workspace), 0.0F), error))
       return false;
+
+  const char* scientific = _("Scientific");
+  scientific_toggle_ = plainroot_ui_chip_create_v2(
+      context_, PLAINROOT_UI_CHIP_FILTER, scientific, length(scientific),
+      0, 1, 0.0F, scientific_activated, this);
+  const char* scientific_name = _("Scientific controls");
+  const char* scientific_description = _("Show or hide scientific controls");
+  // The chip's focus ring occupies its face. Allocate the measured toolbar
+  // row across the available width so the label has room in either state.
+  if (!append(toolbar_layout, scientific_toggle_, error) ||
+      plainroot_ui_widget_set_accessible_name_v1(scientific_toggle_, scientific_name,
+          length(scientific_name)) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_accessible_description_v1(scientific_toggle_,
+          scientific_description, length(scientific_description)) != PLAINROOT_UI_RESULT_OK)
+    return false;
 
   auto* calculation = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, kSectionSpacing, 0.0F);
   history_content_ = build_history_view(error);
@@ -395,13 +428,15 @@ bool CalculatorUi::build(std::string* error) {
   scientific_panel_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, kKeypadColumnSpacing, 1.0F);
   auto* standard_keypad = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
 
-  const auto add_keys = [&](plainroot_ui_widget* group, const auto* keys, std::size_t count) {
+  const auto add_keys = [&](plainroot_ui_widget* group, const auto* keys, std::size_t count,
+                            bool scientific_only) {
     if (plainroot_ui_widget_set_text_direction_v1(group, PLAINROOT_UI_TEXT_LTR) !=
         PLAINROOT_UI_RESULT_OK) return false;
     for (std::size_t i = 0; i < count; ++i) {
       const auto& key = keys[i];
       auto& binding = key_bindings_[key_binding_count_++];
-      binding = {this, key.token, translate_accessible_name(key.accessible_name), key.action};
+      binding = {this, key.token, translate_accessible_name(key.accessible_name),
+                 key.action, scientific_only};
       auto* button = plainroot_ui_button_create_v1(
           context_, key.face, length(key.face), 0.0F, key_activated, &binding);
       const auto* classes = key.style == PLAINROOT_UI_BUTTON_STYLE_FILLED &&
@@ -425,12 +460,12 @@ bool CalculatorUi::build(std::string* error) {
     auto* group = plainroot_ui_wrap_create_v1(
         context_, kKeypadColumnSpacing, kKeypadColumnSpacing, 0.0F);
     if (!append(scientific_panel_, group, error) ||
-        !add_keys(group, kScientificKeys + first, 4)) return false;
+        !add_keys(group, kScientificKeys + first, 4, true)) return false;
   }
   auto* grid = plainroot_ui_adaptive_grid_create_v1(
       context_, kKeyWidth, 4, kKeypadColumnSpacing, kKeypadColumnSpacing, 0.0F);
   if (!append(standard_keypad, grid, error) ||
-      !add_keys(grid, kBasicKeys, std::size(kBasicKeys))) return false;
+      !add_keys(grid, kBasicKeys, std::size(kBasicKeys), false)) return false;
 
   auto& angle_binding = key_bindings_[key_binding_count_++];
   angle_binding = {this, nullptr, nullptr, KeyAction::toggle_angle_unit};
@@ -441,7 +476,8 @@ bool CalculatorUi::build(std::string* error) {
       context_, memory, length(memory), 0.0F,
       [](void* data, plainroot_ui_widget*) {
         auto& owner = *static_cast<CalculatorUi*>(data);
-        (void)plainroot_ui_menu_set_open_v1(owner.memory_menu_, 1);
+        if (!owner.modal_open() && owner.workspace_ == Workspace::standard)
+          (void)plainroot_ui_menu_set_open_v1(owner.memory_menu_, 1);
       }, this);
   memory_menu_ = plainroot_ui_menu_create_v1(context_, memory_button_, 0.0F);
   memory_presence_ = plainroot_ui_label_create_v1(
@@ -489,25 +525,53 @@ bool CalculatorUi::build(std::string* error) {
 
 void CalculatorUi::workspace_changed(void* user_data, plainroot_ui_widget* dropdown) {
   auto& owner = *static_cast<CalculatorUi*>(user_data);
-  if (owner.modal_open()) return;
   std::int32_t value = 0;
   std::uint32_t has_value = 0;
   if (plainroot_ui_dropdown_get_value_v1(dropdown, &value, &has_value) != PLAINROOT_UI_RESULT_OK ||
-      has_value == 0 || value < static_cast<int32_t>(Workspace::standard) ||
-      value > static_cast<int32_t>(Workspace::graph))
+      has_value == 0) return;
+  const auto committed = static_cast<std::int32_t>(owner.workspace_);
+  // Restoring the committed value can notify synchronously. The equal-value
+  // path returns immediately, so a rejected request cannot commit recursively.
+  if (value == committed) return;
+  if (owner.modal_open() || (value != static_cast<std::int32_t>(Workspace::standard) &&
+                            value != static_cast<std::int32_t>(Workspace::graph))) {
+    (void)plainroot_ui_dropdown_set_value_v1(dropdown, committed);
     return;
+  }
+  if (value == static_cast<std::int32_t>(Workspace::graph))
+    (void)plainroot_ui_menu_set_open_v1(owner.memory_menu_, 0);
+  (void)plainroot_ui_widget_accessibility_perform_action_v1(
+      owner.workspace_selector_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
   owner.workspace_ = static_cast<Workspace>(value);
   owner.update_workspace();
 }
 
+void CalculatorUi::scientific_activated(void* user_data, plainroot_ui_widget* chip) {
+  auto& owner = *static_cast<CalculatorUi*>(user_data);
+  std::uint32_t selected = 0;
+  if (plainroot_ui_chip_get_selected_v1(chip, &selected) != PLAINROOT_UI_RESULT_OK) return;
+  if (owner.modal_open() || owner.workspace_ != Workspace::standard) {
+    (void)plainroot_ui_chip_set_selected_v1(chip, owner.scientific_enabled_);
+    return;
+  }
+  const bool enabled = selected != 0;
+  if (enabled == owner.scientific_enabled_) return;
+  if (!enabled && contains_focus(owner.scientific_panel_))
+    (void)plainroot_ui_widget_accessibility_perform_action_v1(
+        chip, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  owner.scientific_enabled_ = enabled;
+  owner.update_workspace();
+}
+
 void CalculatorUi::update_workspace() {
-  const bool scientific = workspace_ == Workspace::scientific;
-  const bool calculation = scientific || workspace_ == Workspace::standard;
+  const bool calculation = workspace_ == Workspace::standard;
   const std::uint32_t view = calculation ? 0U : 1U;
   (void)plainroot_ui_view_switcher_set_active_v1(view_switcher_, view);
   (void)plainroot_ui_widget_set_flex_v1(view_switcher_, calculation ? 0.0F : 1.0F);
-  (void)plainroot_ui_widget_set_visible_v1(scientific_panel_, scientific);
-  (void)plainroot_ui_widget_set_visible_v1(angle_button_, scientific);
+  (void)plainroot_ui_chip_set_selected_v1(scientific_toggle_, scientific_enabled_);
+  (void)plainroot_ui_widget_set_visible_v1(scientific_toggle_, calculation);
+  (void)plainroot_ui_widget_set_visible_v1(scientific_panel_, calculation && scientific_enabled_);
+  (void)plainroot_ui_widget_set_visible_v1(angle_button_, calculation);
   (void)plainroot_ui_widget_set_visible_v1(memory_button_, calculation);
   (void)plainroot_ui_widget_set_visible_v1(memory_presence_, calculation);
   update_responsive_layout();
@@ -515,15 +579,19 @@ void CalculatorUi::update_workspace() {
 
 void CalculatorUi::on_window_resize(float content_width) {
   content_width_ = content_width;
+  // The selected dropdown text is consumer-owned. Refresh it at the actual
+  // window allocation after Toolkit applies the active text theme.
+  (void)plainroot_ui_dropdown_set_value_v1(
+      workspace_selector_, static_cast<std::int32_t>(workspace_));
   update_responsive_layout();
 }
 
 void CalculatorUi::update_responsive_layout() {
   float inset = kPageInset;
-  if (workspace_ == Workspace::standard)
-    inset = std::max(kPageInset, (content_width_ - kStandardWidth) / 2.0F);
-  else if (workspace_ == Workspace::scientific)
-    inset = std::max(kPageInset, (content_width_ - kScientificWidth) / 2.0F);
+  if (workspace_ == Workspace::standard) {
+    const float width = scientific_enabled_ ? kScientificWidth : kStandardWidth;
+    inset = std::max(kPageInset, (content_width_ - width) / 2.0F);
+  }
   (void)plainroot_ui_padding_set_insets_v1(page_padding_, inset, 12.0F, inset, 20.0F);
 }
 

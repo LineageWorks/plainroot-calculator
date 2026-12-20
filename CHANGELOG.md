@@ -2,6 +2,11 @@
 
 ## 0.1.0 (unreleased)
 
+- Keep Standard as the calculation workspace and expose Scientific as a
+  session-local extension with accessible checked state. Preserve the
+  existing arithmetic and scientific banks, angle and Memory access,
+  mathematical context, and activation across visits to Graph.
+
 - Add a read-only calculation inspector with complete expression and result
   selection and copy, and show the angle setting used for the displayed result.
 - Wrap measured scientific control groups and the workspace toolbar using

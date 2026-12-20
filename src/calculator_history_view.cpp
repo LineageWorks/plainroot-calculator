@@ -206,7 +206,7 @@ void CalculatorUi::update_history_actions() {
   for (auto* button : history_transfer_buttons_)
     (void)plainroot_ui_widget_set_enabled_v1(button, history_transfer_eligible());
   (void)set_rich_value(history_transfer_note_,
-      workspace_ == Workspace::graph ? _("Transfers are available in Standard and Scientific.") :
+      workspace_ == Workspace::graph ? _("Transfers are available in Standard.") :
       _("Transfers replace the current expression. Reevaluate uses the current angle mode."));
 }
 
@@ -344,7 +344,7 @@ void CalculatorUi::stage_history_transfer(HistoryTransfer action) {
     return;
   }
   pending_history_transfer_ = PendingHistoryTransfer{
-      action, record->id, workspace_, window_, state.window_id, payload};
+      action, record->id, workspace_, scientific_enabled_, window_, state.window_id, payload};
   history_dismiss_requested_ = true;
   const auto outcome = plainroot_toolkit_window_dismiss_sheet_v1(window_);
   if (outcome != PLAINROOT_TOOLKIT_RESULT_OK) {
@@ -370,6 +370,7 @@ void CalculatorUi::complete_history_transfer(
       state.window_id != 0 && state.window_id == pending->window_id &&
       (state.flags & (PLAINROOT_TOOLKIT_WINDOW_CLOSED | PLAINROOT_TOOLKIT_WINDOW_CLOSE_REQUESTED)) == 0 &&
       workspace_ == pending->origin && workspace_ != Workspace::graph &&
+      scientific_enabled_ == pending->scientific_origin &&
       selected_history_id_ == pending->record_id && selected_history() != nullptr &&
       pending->payload == (pending->action == HistoryTransfer::result
           ? selected_history()->result : selected_history()->expression)) {

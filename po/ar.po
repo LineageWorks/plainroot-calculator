@@ -684,8 +684,8 @@ msgstr "إعادة حساب التعبير"
 msgid "Stored value"
 msgstr "القيمة المحفوظة"
 
-msgid "Transfers are available in Standard and Scientific."
-msgstr "النقل متاح في الوضعين القياسي والعلمي."
+msgid "Transfers are available in Standard."
+msgstr "النقل متاح في الوضع القياسي."
 
 msgid "Transfers replace the current expression. Reevaluate uses the current angle mode."
 msgstr "يستبدل النقل التعبير الحالي. تستخدم إعادة الحساب وحدة الزاوية الحالية."
@@ -830,3 +830,9 @@ msgstr "مجال x المرئي"
 
 msgid "Visible y range"
 msgstr "مجال y المرئي"
+
+msgid "Scientific controls"
+msgstr "عناصر التحكم العلمية"
+
+msgid "Show or hide scientific controls"
+msgstr "إظهار عناصر التحكم العلمية أو إخفاؤها"

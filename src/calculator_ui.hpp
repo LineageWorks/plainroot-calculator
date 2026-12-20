@@ -38,6 +38,7 @@ class CalculatorUi final {
     const char* token = nullptr;
     const char* accessible_name = nullptr;
     KeyAction action = KeyAction::insert;
+    bool scientific_only = false;
   };
 
   ~CalculatorUi();
@@ -58,7 +59,7 @@ class CalculatorUi final {
 
  private:
   friend struct CalculatorUiTestAccess;
-  enum class Workspace : std::int32_t { standard = 0, scientific = 1, graph = 2 };
+  enum class Workspace : std::int32_t { standard = 0, graph = 2 };
   static constexpr std::size_t kHistoryLimit = 12;
 
   struct HistoryEntry {
@@ -73,6 +74,7 @@ class CalculatorUi final {
     HistoryTransfer action;
     std::uint64_t record_id;
     Workspace origin;
+    bool scientific_origin;
     plainroot_toolkit_window* window;
     std::uint64_t window_id;
     std::string payload;
@@ -80,6 +82,7 @@ class CalculatorUi final {
 
   static void key_activated(void* user_data, plainroot_ui_widget* button);
   static void workspace_changed(void* user_data, plainroot_ui_widget* dropdown);
+  static void scientific_activated(void* user_data, plainroot_ui_widget* chip);
 
   void activate(const KeyBinding& binding);
   bool build(std::string* error);
@@ -158,6 +161,7 @@ class CalculatorUi final {
   plainroot_ui_widget* page_padding_ = nullptr;
   plainroot_ui_widget* view_switcher_ = nullptr;
   plainroot_ui_widget* workspace_selector_ = nullptr;
+  plainroot_ui_widget* scientific_toggle_ = nullptr;
   plainroot_ui_widget* scientific_panel_ = nullptr;
   plainroot_ui_widget* memory_button_ = nullptr;
   plainroot_ui_widget* memory_menu_ = nullptr;
@@ -214,6 +218,7 @@ class CalculatorUi final {
   bool inspector_open_ = false;
   bool memory_open_ = false;
   Workspace workspace_ = Workspace::standard;
+  bool scientific_enabled_ = false;
   float content_width_ = 0.0F;
   CalculatorEngine::AngleUnit angle_unit_ =
       CalculatorEngine::AngleUnit::degrees;

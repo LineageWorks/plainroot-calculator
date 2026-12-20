@@ -690,8 +690,8 @@ msgstr "Пересчитать выражение"
 msgid "Stored value"
 msgstr "Сохранённое значение"
 
-msgid "Transfers are available in Standard and Scientific."
-msgstr "Перенос доступен в обычном и научном режимах."
+msgid "Transfers are available in Standard."
+msgstr "Перенос доступен в обычном режиме."
 
 msgid "Transfers replace the current expression. Reevaluate uses the current angle mode."
 msgstr "Перенос заменяет выражение. Пересчёт использует текущую единицу угла."
@@ -836,3 +836,9 @@ msgstr "Видимый диапазон x"
 
 msgid "Visible y range"
 msgstr "Видимый диапазон y"
+
+msgid "Scientific controls"
+msgstr "Инженерные функции"
+
+msgid "Show or hide scientific controls"
+msgstr "Показать или скрыть инженерные функции"
