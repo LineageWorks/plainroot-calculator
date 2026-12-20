@@ -3053,12 +3053,22 @@ bool test_dc4_state(const char* language) {
       G::pan(graph,3.0,0.0);ok=ok&&G::sample_revision(graph)!=rev;
       rev=G::sample_revision(graph);ok=ok&&G::refresh(graph,true)&&G::sample_revision(graph)!=rev;
     }else if(group==8){
-      ok=plot("sin(x)")&&G::disclose(graph);auto* field_widget=G::field(graph,0);auto* chart=G::chart(graph);auto baseline=G::fingerprint(graph);
-      ok=ok&&layout()&&action_widget(G::focus_button(graph))&&layout_at(ui.context(),{0,0,1366,768},&nodes)&&
+      ok=plot("sin(x)")&&G::disclose(graph);
+      auto* field_widget=G::field(graph,0);auto* chart=G::chart(graph);auto baseline=G::fingerprint(graph);
+      ok=ok&&layout()&&plainroot_ui_widget_accessibility_perform_action_v1(
+          field_widget,PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)==PLAINROOT_UI_RESULT_OK&&
+          plainroot_ui_widget_accessible_select_text_v1(field_widget,5,1)==PLAINROOT_UI_RESULT_OK;
+      plainroot_ui_accessible_details_v1 original_selection{};original_selection.struct_size=sizeof(original_selection);
+      ok=ok&&plainroot_ui_widget_accessible_details_v1(field_widget,&original_selection)==PLAINROOT_UI_RESULT_OK&&
+          original_selection.anchor_byte==5&&original_selection.caret_byte==1;
+      ok=ok&&action_widget(G::focus_button(graph))&&layout_at(ui.context(),{0,0,1366,768},&nodes)&&
          G::chart_focus(graph)&&action_widget(G::focus_button(graph))&&layout()&&
          G::chart(graph)==chart&&G::field(graph,0)==field_widget&&G::fingerprint(graph)==baseline;
-      // Record the earlier reference profile under the explicitly approved
-      // 240-unit minimum and newly admitted focused presentation.
+      // Reopening the stable editor preserves the actual UTF-8 selection and caret.
+      plainroot_ui_accessible_details_v1 restored{};restored.struct_size=sizeof(restored);
+      ok=ok&&plainroot_ui_widget_accessible_details_v1(field_widget,&restored)==PLAINROOT_UI_RESULT_OK&&
+          restored.anchor_byte==original_selection.anchor_byte&&restored.caret_byte==original_selection.caret_byte;
+      // Record the previous reference profile under the admitted 240-unit floor.
       ok=ok&&action_widget(G::focus_button(graph))&&layout_at(ui.context(),{0,0,358,760},&nodes);
       plainroot_ui_rect_v1 focused_chart{};focused_chart.struct_size=sizeof(focused_chart);
       ok=ok&&plainroot_ui_widget_bounds_v1(chart,&focused_chart)==PLAINROOT_UI_RESULT_OK&&focused_chart.height>=240.0F;
@@ -3129,7 +3139,15 @@ bool test_dc4_state(const char* language) {
         }
       }
     }else if(group==16||group==17){
-      ok=plot("sin(x)");GraphSnapshot before{},after{};
+      ok=plot("sin(x)");
+      if(group==16){
+        plainroot_ui_theme_v5 enlarged{};enlarged.struct_size=sizeof(enlarged);
+        ok=ok&&plainroot_ui_theme_default_v5(PLAINROOT_UI_THEME_DARK,&enlarged)==PLAINROOT_UI_RESULT_OK;
+        enlarged.base.base.base.base.font_size=32;
+        ok=ok&&plainroot_ui_context_set_theme_v5(ui.context(),&enlarged)==PLAINROOT_UI_RESULT_OK&&
+            layout()&&graph_axes(ui,graph,v,32);
+      }
+      GraphSnapshot before{},after{};
       ok=ok&&snapshot(before);
       const double x=before.plot.x+before.plot.width*0.73,y=before.plot.y+before.plot.height*0.36;
       double wx=0,wy=0;ok=ok&&world_at_point(before,x,y,&wx,&wy);
