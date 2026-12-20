@@ -3582,6 +3582,96 @@ bool test_dc4a_state(const char* language) {
   return true;
 }
 
+// Record rendered ink and the bundled CHECK glyph, without changing layout.
+bool trace_dc4b_ink(plainroot_ui_context* context, plainroot_ui_widget* widget,
+                    const char* language, bool selected, const char* phase) {
+  plainroot_ui_rect_v1 bounds{}; bounds.struct_size=sizeof(bounds);
+  if(plainroot_ui_widget_visual_bounds_v1(widget,&bounds)!=PLAINROOT_UI_RESULT_OK)return false;
+  auto cmds=std::unique_ptr<plainroot_render_command_list_v2,
+      decltype(&plainroot_render_command_list_v2_destroy)>(
+      plainroot_render_command_list_v2_create(),plainroot_render_command_list_v2_destroy);
+  if(!cmds || plainroot_ui_context_emit_v1(context,cmds.get())!=PLAINROOT_UI_RESULT_OK)return false;
+  bool label=false,indicator=false;
+  for(std::size_t i=0;i<plainroot_render_command_list_v2_count(cmds.get());++i) {
+    plainroot_render_command_v2 c{}; c.struct_size=sizeof(c);
+    if(!plainroot_render_command_list_v2_get(cmds.get(),i,&c) ||
+       c.base.type!=PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT || !c.layout ||
+       c.base.x<bounds.x-0.1F || c.base.x>=bounds.x+bounds.width ||
+       c.base.y<bounds.y-0.1F || c.base.y>=bounds.y+bounds.height) continue;
+    std::uint32_t n=0; const char* value=plainroot_render_text_layout_utf8(c.layout,&n);
+    if(!value)continue;
+    const std::string_view text(value,n);
+    const bool is_label=text==translated("Scientific");
+    const bool is_indicator=text=="\xee\x99\xa8"; // Bundled U+E668 CHECK.
+    if(!is_label && !is_indicator)continue;
+    plainroot_render_text_metrics_v1 m{}; m.struct_size=sizeof(m);
+    if(!plainroot_render_text_layout_metrics_v1(c.layout,&m))return false;
+    const float l=c.base.x+m.ink_x,t=c.base.y+m.ink_y,r=l+m.ink_width,b=t+m.ink_height;
+    const bool within=l>=bounds.x-0.1F && r<=bounds.x+bounds.width+0.1F &&
+        t>=bounds.y-0.1F && b<=bounds.y+bounds.height+0.1F &&
+        (!c.base.has_clip || (l>=c.base.clip_x-0.1F && t>=c.base.clip_y-0.1F &&
+         r<=c.base.clip_x+c.base.clip_width+0.1F && b<=c.base.clip_y+c.base.clip_height+0.1F));
+    std::printf("CB_INK\t%s\t%s\t%d\t%s\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%d\n",
+      language,phase,selected?1:0,is_label?"label":"indicator",m.font_size,l,t,r,b,
+      c.base.clip_x,c.base.clip_y,c.base.clip_width,c.base.clip_height,c.base.has_clip);
+    if(!within)return false;
+    if(is_label)label=true; else indicator=true;
+  }
+  return label && (indicator==selected);
+}
+
+// CAL-DC4.B: independent visual bounds and state witness; native hit testing,
+// real clipboard, GPU identity and image comparisons remain separate checks.
+bool test_dc4b_layout(const char* language) {
+  using A=CalculatorUiTestAccess;
+  using G=CalculatorGraphViewTestAccess;
+  constexpr std::array<std::array<float,4>,4> viewports{{{0,0,360,520},{0,0,390,844},{0,0,768,1024},{0,0,1366,768}}};
+  for(auto color:{PLAINROOT_UI_THEME_LIGHT,PLAINROOT_UI_THEME_DARK})
+    for(float font:{16.0F,24.0F,32.0F})
+      for(const auto& viewport:viewports) {
+        CalculatorEngine engine; CalculatorUi ui; std::string error;
+        if(!engine.initialize(&error)||!ui.initialize({},language,&engine,&error))return false;
+        plainroot_ui_theme_v5 theme{}; theme.struct_size=sizeof(theme);
+        if(plainroot_ui_theme_default_v5(color,&theme)!=PLAINROOT_UI_RESULT_OK)return false;
+        theme.base.base.base.base.font_size=font;
+        if(plainroot_ui_context_set_theme_v5(ui.context(),&theme)!=PLAINROOT_UI_RESULT_OK)return false;
+        ui.on_window_resize(viewport[2]); std::vector<AccessibleNode> nodes;
+        if(!layout_at(ui.context(),viewport,&nodes))return false;
+        A::text(ui,"128*4.5"); A::action(ui,CalculatorUi::KeyAction::evaluate);
+        const auto state=A::composition_state(ui);
+        auto& graph=A::graph(ui); const auto fingerprint=G::composition_fingerprint(graph);
+        const auto* original=A::scientific_toggle(ui);
+        for(bool selected:{false,true}) {
+          if(!set_extension(ui,selected,viewport,nodes)||!toolbar_fit(ui,viewport,font,nodes))return false;
+          auto* chip=A::scientific_toggle(ui);
+          if(!trace_dc4b_ink(ui.context(),chip,language,selected,"unfocused"))return false;
+          if(plainroot_ui_widget_accessibility_perform_action_v1(chip,PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)!=PLAINROOT_UI_RESULT_OK ||
+             !layout_at(ui.context(),viewport,&nodes) ||
+             !trace_dc4b_ink(ui.context(),chip,language,selected,"focused"))return false;
+          plainroot_ui_rect_v1 bounds{}; bounds.struct_size=sizeof(bounds);
+          plainroot_ui_accessibility_info_v1 info{}; info.struct_size=sizeof(info);
+          if(!expect(chip==original && plainroot_ui_widget_visual_bounds_v1(chip,&bounds)==PLAINROOT_UI_RESULT_OK &&
+              bounds.width>0 && bounds.height>0 &&
+              plainroot_ui_widget_accessibility_v1(chip,&info)==PLAINROOT_UI_RESULT_OK &&
+              ((info.state&PLAINROOT_UI_WIDGET_STATE_CHECKED)!=0)==selected &&
+              std::string_view(info.name_utf8,info.name_length)==translated("Scientific controls") &&
+              A::composition_state(ui)==state && G::composition_fingerprint(graph)==fingerprint,
+              "DC4.B checked state, exact names and mathematical continuity"))return false;
+          for(auto* other:{A::selector(ui),A::angle(ui),A::memory_button(ui)}) {
+            plainroot_ui_rect_v1 r{}; r.struct_size=sizeof(r);
+            if(plainroot_ui_widget_visual_bounds_v1(other,&r)!=PLAINROOT_UI_RESULT_OK)return false;
+            const bool overlap=bounds.x<r.x+r.width-0.1F && r.x<bounds.x+bounds.width-0.1F &&
+                               bounds.y<r.y+r.height-0.1F && r.y<bounds.y+bounds.height-0.1F;
+            if(!expect(!overlap,"DC4.B toolbar rectangles must not overlap"))return false;
+          }
+          std::printf("CB_LAYOUT\t%s\t%s\t%.0f\t%.0fx%.0f\t%d\t%.2f\t%.2f\t%.2f\t%.2f\tPASS\n",
+              language,color==PLAINROOT_UI_THEME_LIGHT?"light":"dark",font,viewport[2],viewport[3],
+              selected?1:0,bounds.x,bounds.y,bounds.width,bounds.height);
+        }
+      }
+  return true;
+}
+
 // Pre-implementation controls of the unchanged engine, Memory and Graph.
 bool capture_dc34_baseline(const char* language) {
   using Angle = CalculatorEngine::AngleUnit;
@@ -3627,6 +3717,12 @@ bool capture_dc34_baseline(const char* language) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  if(argc==5 && std::string_view(argv[1])=="--dc4b-layout") {
+    const plainroot_i18n_options_v1 options{sizeof(options),argv[2],argv[3]};
+    if(plainroot_i18n_initialize_v1(&options,nullptr,0)!=PLAINROOT_I18N_RESULT_OK ||
+       plainroot_i18n_bind_domain_v1("plainroot-calculator",argv[4],nullptr,0)!=PLAINROOT_I18N_RESULT_OK)return 1;
+    return test_dc4b_layout(argv[3])?0:1;
+  }
   if(argc==5&&(std::string_view(argv[1])=="--dc4a-matrix"||std::string_view(argv[1])=="--dc4a-state")) {
     const plainroot_i18n_options_v1 options{sizeof(options),argv[2],argv[3]};
     if(plainroot_i18n_initialize_v1(&options,nullptr,0)!=PLAINROOT_I18N_RESULT_OK||plainroot_i18n_bind_domain_v1("plainroot-calculator",argv[4],nullptr,0)!=PLAINROOT_I18N_RESULT_OK)return 1;
