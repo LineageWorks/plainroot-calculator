@@ -1747,7 +1747,8 @@ void CalculatorGraphView::select_series(FunctionSeries& series) {
   const auto current = std::find_if(samples_.begin(), samples_.end(), [this](const auto& sample) {
     return sample.valid && sample.datum_id == selected_datum_id_;
   });
-  const bool have_current = current != samples_.end();
+  const bool have_current = current != samples_.end() &&
+      current->x >= x_scale_.domain_min && current->x <= x_scale_.domain_max;
   const plainroot_graph_sample_v1* nearest = nullptr;
   for (const auto& sample : series.samples) {
     if (!sample.valid || sample.x < x_scale_.domain_min || sample.x > x_scale_.domain_max)

@@ -679,19 +679,27 @@ bool test_combined_graph_input(plainroot_ui_context* context,
                   layout_and_read(),
               "establishes a nonzero ancestor scroll offset"))
     return false;
-  float ancestor_before_x = 0.0F;
-  float ancestor_before_y = 0.0F;
-  if (!offsets(&ancestor_before_x, &ancestor_before_y) ||
-      !expect(scroll_input(5.0F, 5.0F, 0, 0.0F, 5.0F) && layout_and_read(),
-              "routes an outside-chart wheel event through its ancestor"))
-    return false;
-  float ancestor_after_x = 0.0F;
-  float ancestor_after_y = 0.0F;
-  if (!expect(offsets(&ancestor_after_x, &ancestor_after_y) &&
-                  (std::abs(ancestor_after_y - ancestor_before_y) > 0.01F ||
-                   std::abs(ancestor_after_x - ancestor_before_x) > 0.01F),
-              "scrolls the ancestor outside the plotted chart"))
-    return false;
+  // The chart now comes first and the enlarged reference page can fit.
+  // Exercise the same ancestor route at an actual compact overflowing
+  // viewport, with a witnessed point outside the chart on its action strip.
+  const std::array<float,4> compact_view{0,0,358,520};
+  if (!layout_at(context,compact_view,nodes))return false;
+  const auto* plot_action=find_named_role(*nodes,"Plot",PLAINROOT_UI_WIDGET_BUTTON);
+  const auto plot_bounds=plot_action?plot_action->bounds:plainroot_ui_rect_v1{};
+  const auto chart_bounds=chart_rect();
+  const float outside_x=plot_bounds.x+plot_bounds.width*0.5F;
+  const float outside_y=plot_bounds.y+plot_bounds.height*0.5F;
+  if(!expect(plot_action&&outside_y>=chart_bounds.y+chart_bounds.height&&outside_y<520.0F,
+      "actual action-strip point outside chart"))return false;
+  float ancestor_before_x=0.0F,ancestor_before_y=0.0F;
+  if(!offsets(&ancestor_before_x,&ancestor_before_y)||
+      !expect(scroll_input(outside_x,outside_y,0,0.0F,5.0F)&&layout_at(context,compact_view,nodes),
+          "routes an outside-chart wheel event through its ancestor"))return false;
+  float ancestor_after_x=0.0F,ancestor_after_y=0.0F;
+  if(!expect(offsets(&ancestor_after_x,&ancestor_after_y)&&
+        (std::abs(ancestor_after_y-ancestor_before_y)>0.01F||
+         std::abs(ancestor_after_x-ancestor_before_x)>0.01F),
+        "scrolls the ancestor outside the plotted chart")||!layout_and_read())return false;
 
   GraphSnapshot initial{};
   auto rect = chart_rect();
@@ -2982,6 +2990,7 @@ bool test_dc4_state(const char* language) {
   using A=CalculatorUiTestAccess;using G=CalculatorGraphViewTestAccess;
   using Angle=CalculatorEngine::AngleUnit;
   const std::array<float,4> v{0,0,390,844};
+  std::printf("DC4_LAYOUT\t%s\tsample=%zu\tgeometry=%zu\n",language,sizeof(plainroot_graph_sample_v1),sizeof(plainroot_graph_geometry_v1));
   for(int group=1;group<=24;++group) {
     CalculatorEngine engine;CalculatorUi ui;std::string error;
     if(!engine.initialize(&error)||!ui.initialize({},language,&engine,&error))return false;
@@ -3071,6 +3080,17 @@ bool test_dc4_state(const char* language) {
       const auto rev=G::sample_revision(graph);auto expected=G::samples(graph,1)[128].datum_id;
       ok=ok&&action_widget(G::legend(graph,1))&&G::selected(graph)==expected&&G::sample_revision(graph)==rev;
       ok=ok&&action_widget(G::legend(graph,1))&&G::selected(graph)==expected;
+      // A selected x beyond the visible domain does not establish a
+      // preferred point for another series. Choose the first eligible x.
+      const auto outgoing=G::samples(graph,1).back();
+      G::select(graph,outgoing.datum_id);
+      G::set_domain(graph,-50,50,-2,2);
+      const auto values=G::samples(graph,0);
+      const auto first=std::find_if(values.begin(),values.end(),[](const auto& value){
+        return value.valid&&value.x>=-50&&value.x<=50;
+      });
+      ok=ok&&first!=values.end()&&layout()&&action_widget(G::legend(graph,0))&&
+          G::selected(graph)==first->datum_id&&G::sample_revision(graph)==rev;
     }else if(group==11){
       ok=plot("sin(x)");auto sample=G::samples(graph,0)[11];G::select(graph,sample.datum_id);
       ok=ok&&inspect();
