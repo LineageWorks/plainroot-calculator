@@ -99,3 +99,12 @@ Scientific; reevaluation also calculates once using the current settings.
 History can be inspected or cleared from Graph without changing the graph.
 Memory remains a separate session-local register. Its menu includes a
 read-only inspection action, and MC clears only Memory.
+
+The Graph workspace presents the chart first. Open Functions to edit the
+existing function definitions, or use Focus chart to give the same chart
+more space. Series markers and numbered legend controls provide named
+selection independent of color. Inspect graph shows the actual sampled
+input and angle, stored numerical coordinates and visible axis ranges.
+These values are numerical samples from the plotted data. They can be
+selected and copied without evaluating the function again. A failed plot
+retains the previous successful graph and its sampled-input provenance.

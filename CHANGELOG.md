@@ -27,3 +27,12 @@
   remain separate operations.
 - Inspect the single Memory value and distinguish an empty register from zero.
   Clear History separately through an in-sheet confirmation.
+
+### Graph refinement (candidate)
+
+- Chart-first adaptive composition, independently disclosed function controls
+  and in-window chart focus.
+- Measured tick labels, stable plot gutters, semantic series colors with
+  matching geometric markers, and explicit series selection and pan actions.
+- Read-only sample and visible-range inspection with successful-sample
+  definition and angle provenance.

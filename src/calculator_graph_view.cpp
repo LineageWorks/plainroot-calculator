@@ -1210,8 +1210,10 @@ bool CalculatorGraphView::prepare_frame(Rect bounds, float label_size,
           &data_geometry_count_) != PLAINROOT_GRAPH_RESULT_OK)
     return false;
 
-  const auto x_max=static_cast<std::uint32_t>(std::clamp(frame->plot.width/(74.0*label_scale),3.0,12.0));
-  const auto y_max=static_cast<std::uint32_t>(std::clamp(frame->plot.height/(52.0*label_scale),3.0,6.0));
+  // Try the existing upper bounds and reduce by actual ink fit. A heuristic
+  // request of three can produce just the zero tick for narrow signed ranges.
+  constexpr std::uint32_t x_max=12;
+  constexpr std::uint32_t y_max=6;
   if (!prepare_axis_labels(frame->transform.x,true,x_max,*frame,label_size,
           frame->x_ticks,frame->x_tick_count,frame->x_labels) ||
       !prepare_axis_labels(frame->transform.y,false,y_max,*frame,label_size,
@@ -1310,13 +1312,8 @@ int CalculatorGraphView::draw_graph(
       (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
   const float focus_width = theme == nullptr ? 2.0F : theme->focus_width;
   if (self->samples_.empty()) {
-    auto* cached = self->text_layout(_("Enter a function and choose Plot."), label_size);
-    if (cached == nullptr) return 0;
-    if (cached->metrics.ink_width + 16.0 <= bounds.width &&
-        cached->metrics.ink_height + 16.0 <= bounds.height &&
-        !canvas.draw_text_layout(cached->layout,
-            {bounds.x+(bounds.width-cached->metrics.ink_width)*0.5-cached->metrics.ink_x,
-             bounds.y+(bounds.height-cached->metrics.ink_height)*0.5-cached->metrics.ink_y},axis)) return 0;
+    // The empty-state instruction is in the ordinary measured and
+    // scrollable readout, with the same accessible chart focus.
     if (focused && !draw_chart_focus(canvas,bounds,focus,focus_width)) return 0;
     return canvas.finish();
   }
@@ -1442,7 +1439,6 @@ plainroot_ui_result_v1 CalculatorGraphView::handle_graph_input(
   *handled = 0;
 
   if (event->type == PLAINROOT_UI_EVENT_FOCUS_LOST) {
-    self->focused_ = false;
     self->cancel_middle_preview();
     self->request_redraw();
     *handled = 1;
@@ -1537,14 +1533,12 @@ plainroot_ui_result_v1 CalculatorGraphView::handle_graph_input(
     } else {
       return PLAINROOT_UI_RESULT_OK;
     }
-    self->focused_ = true;
     self->request_redraw();
     *handled = 1;
     return PLAINROOT_UI_RESULT_OK;
   }
 
   if (event->type == PLAINROOT_UI_EVENT_POINTER_DOWN) {
-    self->focused_ = true;
     self->dragging_ = true;
     self->drag_moved_ = false;
     self->last_pointer_x_ = event->x;
@@ -1710,7 +1704,6 @@ void CalculatorGraphView::handle_graph_middle(void* user_data,
     self->middle_preview_.baseline_auto_fit_y = self->auto_fit_y_;
     self->middle_preview_.active = true;
     self->middle_preview_.valid = true;
-    self->focused_ = true;
     self->request_redraw();
     return;
   }
@@ -1789,7 +1782,7 @@ void CalculatorGraphView::update_selection_text() {
         return candidate.datum_id == selected_datum_id_ && candidate.valid != 0;
       });
   if (sample == samples_.end()) {
-    (void)plainroot_ui_rich_text_set_plain_text_v1(selection_label_, nullptr, 0);
+    (void)set_rich(selection_label_, samples_.empty() ? _("Enter a function and choose Plot.") : "");
     return;
   }
   const std::string x_text = format_number(sample->x);

@@ -13,6 +13,8 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <memory>
@@ -68,6 +70,67 @@ struct CalculatorGraphViewTestAccess {
     return result;
   }
 
+  static auto chart(CalculatorGraphView& view) { return view.chart_; }
+  static auto disclosure(CalculatorGraphView& view) { return view.functions_disclosure_; }
+  static auto focus_button(CalculatorGraphView& view) { return view.focus_button_; }
+  static auto pan_menu(CalculatorGraphView& view) { return view.pan_menu_; }
+  static auto legend(CalculatorGraphView& view, std::size_t index) { return view.function_series_.at(index)->legend_chip; }
+  static auto inspector(CalculatorGraphView& view) { return view.inspector_content_; }
+  static auto inspector_text(CalculatorGraphView& view, std::size_t index) { return view.inspector_values_.at(index); }
+  static auto inspector_block(CalculatorGraphView& view, std::size_t index) { return view.inspector_blocks_.at(index); }
+  static auto inspector_status(CalculatorGraphView& view) { return view.inspector_status_; }
+  static auto sample_revision(CalculatorGraphView& view) { return view.sample_revision_; }
+  static auto series_count(CalculatorGraphView& view) { return view.function_series_.size(); }
+  static auto definition(CalculatorGraphView& view, std::size_t index) { return view.function_series_.at(index)->definition; }
+  static auto samples(CalculatorGraphView& view, std::size_t index) { return view.function_series_.at(index)->samples; }
+  static bool inspector_open(CalculatorGraphView& view) { return view.inspector_open_; }
+  static bool chart_focus(CalculatorGraphView& view) { return view.chart_focus_; }
+  static void select(CalculatorGraphView& view,std::uint64_t datum) { view.update_selection(datum); }
+  static void remove(CalculatorGraphView& view,std::size_t index) { view.remove_function(view.function_series_.at(index)->id); }
+  static void zoom(CalculatorGraphView& view,double factor,bool x=true,bool y=true) { view.zoom(factor,x,y); }
+  static void pan(CalculatorGraphView& view,double x,double y) { view.pan(x,y); }
+  static bool refresh(CalculatorGraphView& view,bool force) { return view.refresh_samples_for_x_view(force); }
+  static void set_domain(CalculatorGraphView& view,double xmin,double xmax,double ymin,double ymax) {
+    view.x_scale_.domain_min=xmin;view.x_scale_.domain_max=xmax;
+    view.y_scale_.domain_min=ymin;view.y_scale_.domain_max=ymax;
+  }
+  static void seed_axis_data(CalculatorGraphView& view,double xmin,double xmax,double ymin,double ymax) {
+    set_domain(view,xmin,xmax,ymin,ymax);
+    auto& series=*view.function_series_.front();
+    series.samples.clear();
+    for(std::uint64_t i=0;i<5;++i) {
+      const double fraction=static_cast<double>(i)/4.0;
+      series.samples.push_back({std::lerp(xmin,xmax,fraction),std::lerp(ymin,ymax,fraction),
+          (series.id<<32U)|(i+1),1});
+    }
+    view.rebuild_flat_samples();
+  }
+  static void seed_negative_zero(CalculatorGraphView& view) {
+    auto& sample=view.function_series_.front()->samples.at(128);
+    sample.x=-0.0;sample.y=-0.0;
+    view.rebuild_flat_samples();
+    view.update_selection(sample.datum_id);
+  }
+  static void seed_revision(CalculatorGraphView& view,std::uint64_t revision) { view.sample_revision_=revision; }
+  static bool show_inspector(CalculatorGraphView& view) {
+    if (view.inspector_open_ || !view.prepare_inspector()) return false;
+    plainroot_ui_modal_options_v1 options{};
+    options.struct_size=sizeof(options);options.dismiss_on_escape=1;options.dismiss_on_backdrop=1;
+    view.inspector_open_=true;
+    if(plainroot_ui_context_show_sheet_v1(view.context_,view.inspector_content_,PLAINROOT_UI_SHEET_BOTTOM,
+        &options,[](void* data,std::uint32_t){static_cast<CalculatorGraphView*>(data)->inspector_open_=false;},
+        &view)!=PLAINROOT_UI_RESULT_OK){view.inspector_open_=false;return false;}
+    return true;
+  }
+  static bool axis_witness(CalculatorGraphView& view,plainroot::render::Rect bounds,float font,
+      std::vector<std::string>& x,std::vector<std::string>& y) {
+    CalculatorGraphView::PlotFrame frame{};
+    if(!view.prepare_frame(bounds,font,&frame))return false;
+    x.clear();y.clear();
+    for(const auto& value:frame.x_labels)x.push_back(value.text);
+    for(const auto& value:frame.y_labels)y.push_back(value.text);
+    return frame.plot.width>=24&&frame.plot.height>=24;
+  }
   static bool plot(CalculatorGraphView& view) { return view.plot(); }
   static bool cached_middle_delta(CalculatorGraphView& view,double width) {
     const double target=view.x_scale_.domain_min-31.0/width*
@@ -924,7 +987,6 @@ bool test_combined_graph_input(plainroot_ui_context* context,
     return false;
   GraphSnapshot committed{};
   if (!capture_graph(view, *nodes, &committed)) return false;
-  std::fprintf(stderr, "preview %.17g %.17g %.17g %.17g committed %.17g %.17g %.17g %.17g selection %s expected %s\n", final_preview.x.domain_min,final_preview.x.domain_max,final_preview.y.domain_min,final_preview.y.domain_max,committed.x.domain_min,committed.x.domain_max,committed.y.domain_min,committed.y.domain_max,find_selection(*nodes)?find_selection(*nodes)->name.c_str():"absent",middle_selection_name.c_str());
   if (!expect(close_to(committed.x.domain_min, final_preview.x.domain_min,
                        std::abs(span(final_preview.x)) * 1.0e-10) &&
                   close_to(committed.x.domain_max, final_preview.x.domain_max,
@@ -2722,6 +2784,384 @@ bool test_dc3_state(const char* language) {
   return true;
 }
 
+bool graph_axes(CalculatorUi& ui, CalculatorGraphView& graph,
+                const std::array<float,4>& viewport, float theme_font,
+                bool ordinary=true) {
+  using G=CalculatorGraphViewTestAccess;
+  std::vector<AccessibleNode> nodes;
+  if(!layout_at(ui.context(),viewport,&nodes))return false;
+  plainroot_ui_rect_v1 bounds{};bounds.struct_size=sizeof(bounds);
+  if(plainroot_ui_widget_bounds_v1(G::chart(graph),&bounds)!=PLAINROOT_UI_RESULT_OK)return false;
+  const float font=theme_font*(bounds.width<420.0F?0.75F:0.875F);
+  auto commands=std::unique_ptr<plainroot_render_command_list_v2,decltype(&plainroot_render_command_list_v2_destroy)>(
+      plainroot_render_command_list_v2_create(),plainroot_render_command_list_v2_destroy);
+  if(!commands||plainroot_ui_context_emit_v1(ui.context(),commands.get())!=PLAINROOT_UI_RESULT_OK)return false;
+  std::vector<std::string> x,y;
+  if(!G::axis_witness(graph,{bounds.x,bounds.y,bounds.width,bounds.height},font,x,y))return false;
+  if(ordinary&&!expect(x.size()>=2&&y.size()>=2,"at least two actual distinct axis labels")) {
+    std::fprintf(stderr,"labels x=%zu y=%zu chart=%.1fx%.1f font=%.1f\n",x.size(),y.size(),bounds.width,bounds.height,font);
+    return false;
+  }
+  auto unique=[](const auto& labels){
+    for(std::size_t i=0;i<labels.size();++i)
+      for(std::size_t j=0;j<i;++j)if(labels[i]==labels[j])return false;
+    return true;
+  };
+  if(!expect(unique(x)&&unique(y),"axis label uniqueness"))return false;
+  std::vector<std::array<float,4>> ink;
+  std::vector<std::string> emitted;
+  for(std::size_t i=0;i<plainroot_render_command_list_v2_count(commands.get());++i){
+    plainroot_render_command_v2 command{};command.struct_size=sizeof(command);
+    if(!plainroot_render_command_list_v2_get(commands.get(),i,&command)||
+       command.base.type!=PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT||!command.layout||
+       command.base.x<bounds.x||command.base.x>=bounds.x+bounds.width||
+       command.base.y<bounds.y||command.base.y>=bounds.y+bounds.height)continue;
+    plainroot_render_text_metrics_v1 m{};m.struct_size=sizeof(m);
+    if(!plainroot_render_text_layout_metrics_v1(command.layout,&m))return false;
+    const float l=command.base.x+m.ink_x,t=command.base.y+m.ink_y,r=l+m.ink_width,b=t+m.ink_height;
+    if(!expect(std::abs(m.font_size-font)<0.1F&&l>=bounds.x-0.1F&&r<=bounds.x+bounds.width+0.1F&&
+        t>=bounds.y-0.1F&&b<=bounds.y+bounds.height+0.1F&&has_no_missing_glyphs(command.layout),
+        "actual axis ink and configured font"))return false;
+    for(const auto& prior:ink)if(!expect(r<=prior[0]||l>=prior[2]||b<=prior[1]||t>=prior[3],"nonoverlapping actual axis ink"))return false;
+    ink.push_back({l,t,r,b});
+    std::uint32_t n=0;const char* text=plainroot_render_text_layout_utf8(command.layout,&n);
+    emitted.emplace_back(text,n);
+  }
+  auto intended=x;intended.insert(intended.end(),y.begin(),y.end());
+  std::sort(emitted.begin(),emitted.end());std::sort(intended.begin(),intended.end());
+  return expect(emitted==intended,"actual emitted labels match measured tick identities");
+}
+
+bool test_dc4_matrix(const char* language) {
+  using A=CalculatorUiTestAccess;using G=CalculatorGraphViewTestAccess;
+  CalculatorEngine engine;CalculatorUi ui;std::string error;
+  if(!engine.initialize(&error)||!ui.initialize({},language,&engine,&error))return false;
+  auto& graph=A::graph(ui);
+  constexpr std::array<std::array<float,4>,4> viewports{{
+      {0,0,360,520},{0,0,390,844},{0,0,768,1024},{0,0,1366,768}}};
+  std::vector<AccessibleNode> nodes;
+  if(!layout_at(ui.context(),viewports[0],&nodes)||!switch_to(ui,"Graph",viewports[0],&nodes))return false;
+  auto* chart=G::chart(graph);auto* first_field=G::field(graph,0);
+  if(plainroot_ui_widget_set_text_v1(first_field,"sin(x)",6)!=PLAINROOT_UI_RESULT_OK||!G::plot(graph))return false;
+  for(int workload=0;workload<2;++workload) {
+    if(workload==1){
+      for(const char* input:{"cos(x)","x/100","-x/100","x^2/10000","-x^2/10000"})if(!G::add(graph,input))return false;
+      if(!G::plot(graph))return false;
+    }
+    auto expected=G::fingerprint(graph);const auto revision=G::sample_revision(graph);
+    for(auto color:{PLAINROOT_UI_THEME_LIGHT,PLAINROOT_UI_THEME_DARK})
+      for(float font:{16.0F,24.0F,32.0F})
+        for(const auto& viewport:viewports){
+          plainroot_ui_theme_v5 theme{};theme.struct_size=sizeof(theme);
+          if(plainroot_ui_theme_default_v5(color,&theme)!=PLAINROOT_UI_RESULT_OK)return false;
+          theme.base.base.base.base.font_size=font;
+          if(plainroot_ui_context_set_theme_v5(ui.context(),&theme)!=PLAINROOT_UI_RESULT_OK)return false;
+          ui.on_window_resize(viewport[2]);
+          if(G::chart_focus(graph)&&!action_widget(G::focus_button(graph)))return false;
+          if(plainroot_ui_disclosure_set_expanded_v1(G::disclosure(graph),0)!=PLAINROOT_UI_RESULT_OK)return false;
+          for(int mode=0;mode<3;++mode){
+            if(mode==1&&!action_widget(G::disclosure(graph)))return false;
+            if(mode==2&&!action_widget(G::focus_button(graph)))return false;
+            if(!layout_at(ui.context(),viewport,&nodes))return false;
+            if(plainroot_ui_widget_accessibility_perform_action_v1(chart,PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)!=PLAINROOT_UI_RESULT_OK||
+               !layout_at(ui.context(),viewport,&nodes))return false;
+            plainroot_ui_rect_v1 r{},editor{};r.struct_size=sizeof(r);editor.struct_size=sizeof(editor);
+            if(plainroot_ui_widget_bounds_v1(chart,&r)!=PLAINROOT_UI_RESULT_OK||
+               plainroot_ui_widget_bounds_v1(G::disclosure(graph),&editor)!=PLAINROOT_UI_RESULT_OK)return false;
+            if(!expect(chart==G::chart(graph)&&first_field==G::field(graph,0)&&G::fingerprint(graph)==expected&&
+                G::sample_revision(graph)==revision&&r.width>=240.0F&&r.height>=240.0F&&r.x>=-0.5F&&r.x+r.width<=viewport[2]+0.5F,
+                "stable graph geometry, source data and presentation-only revision"))return false;
+            if(mode==1&&std::abs(editor.y-r.y)<1.0F&&editor.width>0)
+              if(!expect(viewport[2]>=960.0F&&r.width+0.5F>=editor.width,"two-pane chart half share"))return false;
+            if(!graph_axes(ui,graph,viewport,font)){
+              std::fprintf(stderr,"DC4 matrix %s %u %.0f %.0fx%.0f mode %d workload %d\n",language,color,font,viewport[2],viewport[3],mode,workload);
+              return false;
+            }
+            std::printf("DC4_MATRIX\t%s\t%u\t%.0f\t%.0fx%.0f\t%d\t%d\tPASS\n",
+                language,color,font,viewport[2],viewport[3],mode,workload);
+          }
+        }
+  }
+  return true;
+}
+
+bool same_graph_samples(const std::vector<plainroot_graph_sample_v1>& a,
+                        const std::vector<plainroot_graph_sample_v1>& b) {
+  if(a.size()!=b.size())return false;
+  for(std::size_t i=0;i<a.size();++i)
+    if(std::bit_cast<std::uint64_t>(a[i].x)!=std::bit_cast<std::uint64_t>(b[i].x)||
+       std::bit_cast<std::uint64_t>(a[i].y)!=std::bit_cast<std::uint64_t>(b[i].y)||
+       a[i].datum_id!=b[i].datum_id||a[i].valid!=b[i].valid) return false;
+  return true;
+}
+
+bool graph_marker_witness(CalculatorUi& ui,CalculatorGraphView& graph,const std::array<float,4>& viewport) {
+  using G=CalculatorGraphViewTestAccess;
+  std::vector<AccessibleNode> nodes;
+  if(!layout_at(ui.context(),viewport,&nodes))return false;
+  plainroot_ui_rect_v1 bounds{};bounds.struct_size=sizeof(bounds);
+  if(plainroot_ui_widget_bounds_v1(G::chart(graph),&bounds)!=PLAINROOT_UI_RESULT_OK)return false;
+  GraphSnapshot frame{};
+  if(!G::capture(graph,{bounds.x,bounds.y,bounds.width,bounds.height},&frame))return false;
+  struct Primitive {std::uint32_t type;double x,y,w,h;};
+  std::vector<Primitive> expected;
+  const auto line=[&](double x1,double y1,double x2,double y2,double width){
+    expected.push_back({PLAINROOT_RENDER_COMMAND_PATH_STROKE,std::min(x1,x2)-width/2,
+      std::min(y1,y2)-width/2,std::abs(x2-x1)+width,std::abs(y2-y1)+width});
+  };
+  for(std::size_t series=0;series<G::series_count(graph);++series) {
+    const auto samples=G::samples(graph,series);
+    std::vector<std::uint64_t> used;
+    for(double fraction:{0.25,0.5,0.75}) {
+      const double target=std::lerp(frame.x.domain_min,frame.x.domain_max,fraction);
+      double distance=std::numeric_limits<double>::infinity(),x=0,y=0;std::uint64_t id=0;
+      for(const auto& s:samples) {
+        if(!s.valid||std::find(used.begin(),used.end(),s.datum_id)!=used.end())continue;
+        double sx=0,sy=0;
+        if(!map_world_point(frame,s.x,s.y,&sx,&sy)||
+           sx<frame.plot.x+5||sx>frame.plot.x+frame.plot.width-5||
+           sy<frame.plot.y+5||sy>frame.plot.y+frame.plot.height-5)continue;
+        if(std::abs(s.x-target)<distance){distance=std::abs(s.x-target);x=sx;y=sy;id=s.datum_id;}
+      }
+      if(!id)continue;
+      used.push_back(id);
+      switch(series) {
+        case 0:expected.push_back({PLAINROOT_RENDER_COMMAND_ELLIPSE,x-4,y-4,8,8});break;
+        case 1:expected.push_back({PLAINROOT_RENDER_COMMAND_RECTANGLE,x-4,y-4,8,8});break;
+        case 2:line(x,y-4,x-4,y+4,1.8);line(x-4,y+4,x+4,y+4,1.8);line(x+4,y+4,x,y-4,1.8);break;
+        case 3:line(x,y-4,x+4,y,1.8);line(x+4,y,x,y+4,1.8);line(x,y+4,x-4,y,1.8);line(x-4,y,x,y-4,1.8);break;
+        case 4:line(x-4,y,x+4,y,2);line(x,y-4,x,y+4,2);break;
+        case 5:line(x-4,y-4,x+4,y+4,2);line(x+4,y-4,x-4,y+4,2);break;
+      }
+    }
+  }
+  auto commands=std::unique_ptr<plainroot_render_command_list_v2,decltype(&plainroot_render_command_list_v2_destroy)>(
+      plainroot_render_command_list_v2_create(),plainroot_render_command_list_v2_destroy);
+  if(!commands||plainroot_ui_context_emit_v1(ui.context(),commands.get())!=PLAINROOT_UI_RESULT_OK)return false;
+  std::vector<Primitive> actual;
+  for(std::size_t i=0;i<plainroot_render_command_list_v2_count(commands.get());++i){
+    plainroot_render_command_v2 command{};command.struct_size=sizeof(command);
+    if(!plainroot_render_command_list_v2_get(commands.get(),i,&command))return false;
+    const auto& c=command.base;
+    if(c.x<frame.plot.x||c.y<frame.plot.y||c.x+c.width>frame.plot.x+frame.plot.width||
+       c.y+c.height>frame.plot.y+frame.plot.height)continue;
+    if(((c.type==PLAINROOT_RENDER_COMMAND_RECTANGLE||c.type==PLAINROOT_RENDER_COMMAND_ELLIPSE)&&
+        std::abs(c.width-8.0F)<0.01F&&std::abs(c.height-8.0F)<0.01F)||
+       (c.type==PLAINROOT_RENDER_COMMAND_PATH_STROKE&&(std::abs(c.corner_radius-1.8F)<0.01F||
+        std::abs(c.corner_radius-2.0F)<0.01F)&&c.width<=11.0F&&c.height<=11.0F))
+      actual.push_back({c.type,c.x,c.y,c.width,c.height});
+  }
+  if(!expect(actual.size()==expected.size()&&actual.size()<=72&&!actual.empty(),"bounded actual marker primitives")) {
+    std::fprintf(stderr,"markers: actual %zu independent %zu\n",actual.size(),expected.size());return false;
+  }
+  for(std::size_t i=0;i<actual.size();++i){
+    const auto a=actual[i],e=expected[i];
+    if(!expect(a.type==e.type&&std::abs(a.x-e.x)<0.15&&std::abs(a.y-e.y)<0.15&&
+        std::abs(a.w-e.w)<0.15&&std::abs(a.h-e.h)<0.15,"marker shape at actual stored sample"))return false;
+  }
+  return true;
+}
+
+bool test_dc4_state(const char* language) {
+  using A=CalculatorUiTestAccess;using G=CalculatorGraphViewTestAccess;
+  using Angle=CalculatorEngine::AngleUnit;
+  const std::array<float,4> v{0,0,390,844};
+  for(int group=1;group<=24;++group) {
+    CalculatorEngine engine;CalculatorUi ui;std::string error;
+    if(!engine.initialize(&error)||!ui.initialize({},language,&engine,&error))return false;
+    auto& graph=A::graph(ui);std::vector<AccessibleNode> nodes;
+    ui.on_window_resize(v[2]);
+    if(!layout_at(ui.context(),v,&nodes)||!switch_to(ui,"Graph",v,&nodes))return false;
+    const auto layout=[&]{return layout_at(ui.context(),v,&nodes);};
+    const auto field=[&](std::size_t index,std::string_view input){
+      return plainroot_ui_widget_set_text_v1(G::field(graph,index),input.data(),input.size())==PLAINROOT_UI_RESULT_OK;
+    };
+    const auto plot=[&](std::string_view input){return field(0,input)&&G::plot(graph)&&layout();};
+    const auto snapshot=[&](GraphSnapshot& s){
+      plainroot_ui_rect_v1 b{};b.struct_size=sizeof(b);
+      return plainroot_ui_widget_bounds_v1(G::chart(graph),&b)==PLAINROOT_UI_RESULT_OK&&
+          G::capture(graph,{b.x,b.y,b.width,b.height},&s);
+    };
+    const auto inspect=[&]{return G::show_inspector(graph)&&layout();};
+    const auto close=[&]{return plainroot_ui_context_dismiss_modal_immediately_v1(ui.context())==PLAINROOT_UI_RESULT_OK&&!G::inspector_open(graph)&&layout();};
+    const auto select_middle=[&]{
+      auto values=G::samples(graph,0);G::select(graph,values[values.size()/2].datum_id);
+    };
+    bool ok=false;
+    if(group==1){
+      auto data=G::samples(graph,0);auto def=G::definition(graph,0);
+      ok=def&&def->raw=="x^2"&&def->angle==Angle::degrees&&data.size()==257&&
+          data.front().x==-100&&data.front().y==10000&&data[128].x==0&&data[128].y==0&&
+          G::selected(graph)==0;
+    }else if(group==2){
+      ok=plot("sin(x)")&&G::add(graph,"cos(x)")&&G::plot(graph)&&layout();
+      auto one=G::samples(graph,0),two=G::samples(graph,1);
+      ok=ok&&one.size()==257&&two.size()==257&&std::abs(one[128].y)<1e-12&&two[128].y==1&&
+         G::definition(graph,0)->raw=="sin(x)"&&G::definition(graph,1)->raw=="cos(x)";
+    }else if(group==3){
+      auto original=G::samples(graph,0);const auto rev=G::sample_revision(graph);
+      ok=true;for(int i=0;i<5;++i)ok=ok&&G::add(graph,"");
+      ok=ok&&!G::add(graph,"")&&G::series_count(graph)==6&&G::sample_revision(graph)==rev&&
+          same_graph_samples(original,G::samples(graph,0));
+      G::remove(graph,1);ok=ok&&G::add(graph,"")&&!G::definition(graph,5)&&G::series_count(graph)==6;
+    }else if(group==4){
+      ok=plot("sin(x)")&&G::add(graph,"")&&G::plot(graph);
+      const auto original=G::samples(graph,0);const auto rev=G::sample_revision(graph);
+      ok=ok&&G::samples(graph,1).empty()&&!G::definition(graph,1)&&field(0,"sin()")&&
+          !G::plot(graph)&&same_graph_samples(original,G::samples(graph,0))&&
+          G::sample_revision(graph)==rev&&G::definition(graph,0)->raw=="sin(x)";
+      ok=ok&&field(0,"")&&!G::plot(graph)&&G::sample_revision(graph)==rev;
+    }else if(group==5){
+      ok=plot(" sin(x) ");select_middle();const auto rev=G::sample_revision(graph);const auto data=G::samples(graph,0);
+      ok=ok&&field(0,"cos(x)")&&inspect()&&text_value(G::inspector_text(graph,0))==" sin(x) "&&
+          text_value(G::inspector_text(graph,1))=="sin(x)"&&close()&&G::sample_revision(graph)==rev&&same_graph_samples(data,G::samples(graph,0));
+      ok=ok&&G::refresh(graph,true)&&G::definition(graph,0)->raw=="cos(x)"&&G::sample_revision(graph)!=rev;
+    }else if(group==6){
+      ok=plot("sin(x)")&&field(0,"sin()");
+      graph.set_angle_unit(Angle::radians);
+      ok=ok&&G::definition(graph,0)->angle==Angle::degrees;
+      ok=ok&&field(0,"sin(x)")&&G::plot(graph)&&G::definition(graph,0)->angle==Angle::radians;
+    }else if(group==7){
+      ok=plot("sin(x)");auto rev=G::sample_revision(graph);
+      G::zoom(graph,1.05);ok=ok&&G::sample_revision(graph)==rev;
+      G::zoom(graph,1.25,false,true);G::pan(graph,0.0,0.1);ok=ok&&G::sample_revision(graph)==rev;
+      G::pan(graph,3.0,0.0);ok=ok&&G::sample_revision(graph)!=rev;
+      rev=G::sample_revision(graph);ok=ok&&G::refresh(graph,true)&&G::sample_revision(graph)!=rev;
+    }else if(group==8){
+      ok=plot("sin(x)")&&G::disclose(graph);auto* field_widget=G::field(graph,0);auto* chart=G::chart(graph);auto baseline=G::fingerprint(graph);
+      ok=ok&&layout()&&action_widget(G::focus_button(graph))&&layout_at(ui.context(),{0,0,1366,768},&nodes)&&
+         G::chart_focus(graph)&&action_widget(G::focus_button(graph))&&layout()&&
+         G::chart(graph)==chart&&G::field(graph,0)==field_widget&&G::fingerprint(graph)==baseline;
+      // Preserve the earlier useful-chart height at its reference profile
+      // through the newly admitted focused presentation.
+      ok=ok&&action_widget(G::focus_button(graph))&&layout_at(ui.context(),{0,0,358,760},&nodes);
+      plainroot_ui_rect_v1 focused_chart{};focused_chart.struct_size=sizeof(focused_chart);
+      ok=ok&&plainroot_ui_widget_bounds_v1(chart,&focused_chart)==PLAINROOT_UI_RESULT_OK&&focused_chart.height>=280.0F;
+    }else if(group==9){
+      ok=plot("sin(x)");
+      for(const char* expr:{"cos(x)","x/100","-x/100","x^2/10000","-x^2/10000"})ok=ok&&G::add(graph,expr);
+      ok=ok&&G::plot(graph)&&layout()&&graph_marker_witness(ui,graph,v);
+      plainroot_ui_theme_v5 same{};same.struct_size=sizeof(same);
+      if(plainroot_ui_theme_default_v5(PLAINROOT_UI_THEME_DARK,&same)!=PLAINROOT_UI_RESULT_OK)return false;
+      const auto* color=same.base.base.colors[PLAINROOT_UI_COLOR_PRIMARY_V3];
+      for(unsigned role:{PLAINROOT_UI_COLOR_SECONDARY_V3,PLAINROOT_UI_COLOR_TERTIARY_V3})
+        std::copy_n(color,4,same.base.base.colors[role]);
+      for(unsigned role:{PLAINROOT_UI_COLOR_INFO_V5,PLAINROOT_UI_COLOR_SUCCESS_V5,PLAINROOT_UI_COLOR_WARNING_V5})
+        std::copy_n(color,4,same.status_colors[role-PLAINROOT_UI_COLOR_ROLE_COUNT_V3]);
+      ok=ok&&plainroot_ui_context_set_theme_v5(ui.context(),&same)==PLAINROOT_UI_RESULT_OK&&graph_marker_witness(ui,graph,v);
+    }else if(group==10){
+      ok=plot("sin(x)")&&G::add(graph,"cos(x)")&&G::plot(graph)&&layout();select_middle();
+      const auto rev=G::sample_revision(graph);auto expected=G::samples(graph,1)[128].datum_id;
+      ok=ok&&action_widget(G::legend(graph,1))&&G::selected(graph)==expected&&G::sample_revision(graph)==rev;
+      ok=ok&&action_widget(G::legend(graph,1))&&G::selected(graph)==expected;
+    }else if(group==11){
+      ok=plot("sin(x)");auto sample=G::samples(graph,0)[11];G::select(graph,sample.datum_id);
+      ok=ok&&inspect();
+      for(std::size_t i=0;i<2;++i){
+        const auto text=text_value(G::inspector_text(graph,i+2));double decoded=0;
+        const auto parsed=std::from_chars(text.data(),text.data()+text.size(),decoded);
+        ok=ok&&parsed.ec==std::errc{}&&parsed.ptr==text.data()+text.size()&&
+           std::bit_cast<std::uint64_t>(decoded)==std::bit_cast<std::uint64_t>(i?sample.y:sample.x);
+      }ok=ok&&close();
+      G::seed_negative_zero(graph);
+      ok=ok&&inspect()&&text_value(G::inspector_text(graph,2))=="-0"&&
+          text_value(G::inspector_text(graph,3))=="-0"&&close();
+    }else if(group==12){
+      ok=plot(" sin(x) ");select_middle();
+      ok=ok&&field(0,"sin()");graph.set_angle_unit(Angle::radians);
+      G::set_domain(graph,1,2,1,2);
+      ok=ok&&inspect()&&text_value(G::inspector_text(graph,0))==" sin(x) "&&
+          text_value(G::inspector_status(graph)).find(translated("The selected sample is outside the visible range."))!=std::string::npos&&close();
+      G::remove(graph,0);ok=ok&&G::add(graph,"x")&&inspect()&&text_value(G::inspector_text(graph,2)).empty()&&close();
+      G::seed_revision(graph,std::numeric_limits<std::uint64_t>::max());
+      ok=ok&&G::plot(graph)&&G::sample_revision(graph)==1&&G::definition(graph,0)->revision==1;
+    }else if(group==13){
+      ok=plot(" sin(x) ");select_middle();const auto before=G::fingerprint(graph);
+      ok=ok&&inspect()&&copy_value(ui,G::inspector_text(graph,0),G::inspector_block(graph,0)," sin(x) ",v)&&
+          close()&&G::fingerprint(graph)==before;
+    }else if(group==14){
+      ok=plot("sin(x)")&&graph_axes(ui,graph,v,16);
+      ok=ok&&layout_at(ui.context(),{0,0,768,1024},&nodes)&&graph_axes(ui,graph,{0,0,768,1024},16);
+    }else if(group==15){
+      ok=plot("sin(x)");
+      for(const auto limits:{std::array<double,4>{0,1e-8,0,1e-8},{1e12,1e12+2,-1e-8,1e-8},{-1e100,1e100,-1e100,1e100}}){
+        G::seed_axis_data(graph,limits[0],limits[1],limits[2],limits[3]);
+        if(!graph_axes(ui,graph,v,16,false)) {
+          std::fprintf(stderr,"extreme axis %.17g %.17g %.17g %.17g\n",limits[0],limits[1],limits[2],limits[3]);
+          ok=false;
+        }
+      }
+    }else if(group==16||group==17){
+      ok=plot("sin(x)");GraphSnapshot before{},after{};
+      ok=ok&&snapshot(before);
+      const double x=before.plot.x+before.plot.width*0.73,y=before.plot.y+before.plot.height*0.36;
+      double wx=0,wy=0;ok=ok&&world_at_point(before,x,y,&wx,&wy);
+      plainroot_ui_scroll_input_v1 input{};input.struct_size=sizeof(input);
+      input.x=x;input.y=y;input.modifiers=PLAINROOT_UI_MODIFIER_CONTROL;
+      input.delta_y=group==16?5:0;input.delta_x=group==17?5:0;
+      ok=ok&&plainroot_ui_context_handle_scroll_v2(ui.context(),&input)==PLAINROOT_UI_RESULT_OK&&layout()&&snapshot(after);
+      double ax=0,ay=0;ok=ok&&map_world_point(after,wx,wy,&ax,&ay);
+      if(group==16)ok=ok&&std::abs(ax-x)<=0.5&&std::abs(ay-y)<=0.5&&
+         std::abs((after.x.domain_max-after.x.domain_min)/(before.x.domain_max-before.x.domain_min)-1.0/1.05)<1e-8;
+      else ok=ok&&after.x.domain_min==before.x.domain_min&&after.y.domain_min==before.y.domain_min;
+    }else if(group==18||group==19){
+      ok=plot("sin(x)");select_middle();GraphSnapshot before{},after{};ok=ok&&snapshot(before);
+      float x=before.plot.x+before.plot.width/2,y=before.plot.y+before.plot.height/2;
+      const auto selected=G::selected(graph);
+      if(group==18){
+        for(auto type:{PLAINROOT_UI_EVENT_POINTER_DOWN,PLAINROOT_UI_EVENT_POINTER_MOVE,PLAINROOT_UI_EVENT_POINTER_UP}){
+          plainroot_ui_event_v1 event{};event.struct_size=sizeof(event);event.type=type;
+          event.x=x+(type==PLAINROOT_UI_EVENT_POINTER_DOWN?0:8);event.y=y;
+          std::uint8_t handled=0;
+          ok=ok&&plainroot_ui_context_handle_event_v2(ui.context(),&event,&handled)==PLAINROOT_UI_RESULT_OK&&handled;
+        }ok=ok&&layout()&&snapshot(after)&&before.x.domain_min!=after.x.domain_min;
+      }else{
+        std::uint8_t delivered=0;
+        ok=ok&&plainroot_ui_context_handle_middle_v1(ui.context(),PLAINROOT_UI_MIDDLE_BEGIN,x,y,&delivered)==PLAINROOT_UI_RESULT_OK&&delivered&&
+          plainroot_ui_context_handle_middle_v1(ui.context(),PLAINROOT_UI_MIDDLE_UPDATE,x+8,y+6,&delivered)==PLAINROOT_UI_RESULT_OK&&delivered&&
+          plainroot_ui_context_handle_middle_v1(ui.context(),PLAINROOT_UI_MIDDLE_CANCEL,x+8,y+6,&delivered)==PLAINROOT_UI_RESULT_OK&&
+          layout()&&snapshot(after)&&before.x.domain_min==after.x.domain_min&&G::selected(graph)==selected;
+      }
+    }else if(group==20){
+      ok=plot("sin(x)")&&plainroot_ui_widget_accessibility_perform_action_v1(G::chart(graph),PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)==PLAINROOT_UI_RESULT_OK;
+      send_key(ui,PLAINROOT_UI_KEY_HOME);auto first=G::selected(graph);send_key(ui,PLAINROOT_UI_KEY_END);ok=ok&&first!=G::selected(graph);
+      GraphSnapshot before{},after{};ok=ok&&layout()&&snapshot(before)&&action_widget(G::focus_button(graph))&&layout();
+      ok=ok&&expect(activate(find_named(nodes,translated("Pan"))),"open named Pan menu")&&layout();
+      std::vector<AccessibleNode> options;
+      collect_accessible_nodes(G::pan_menu(graph),&options);
+      ok=ok&&expect(activate(find_named(options,translated("Pan up"))),"activate Pan up")&&layout()&&snapshot(after);
+      ok=ok&&std::abs(after.y.domain_min-(before.y.domain_min-0.1*(before.y.domain_max-before.y.domain_min)))<1e-7;
+    }else if(group==21){
+      ok=plot("sin(x)")&&plainroot_ui_widget_accessibility_perform_action_v1(G::chart(graph),PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)==PLAINROOT_UI_RESULT_OK&&layout()&&focused(G::chart(graph));
+      G::remove(graph,0);ok=ok&&layout()&&focused(G::chart(graph))&&G::series_count(graph)==0&&
+         find_named(nodes,translated("Enter a function and choose Plot."))!=nullptr;
+    }else if(group==22){
+      ok=plot("sin(x)");select_middle();const auto graph_before=G::fingerprint(graph);const auto math=A::state(ui);
+      ok=ok&&inspect()&&!G::show_inspector(graph)&&!A::show_sheet(ui)&&!A::show_memory(ui);
+      send_shortcut(ui,"insert-57-0");send_shortcut(ui,"calculate-enter");
+      ok=ok&&close()&&graph_before==G::fingerprint(graph)&&math==A::state(ui);
+    }else if(group==23){
+      ok=plot("sin(x)");select_middle();auto data=G::samples(graph,0);auto rev=G::sample_revision(graph);
+      ok=ok&&field(0,"sin()")&&!G::plot(graph)&&!G::refresh(graph,true)&&
+          same_graph_samples(data,G::samples(graph,0))&&G::definition(graph,0)->raw=="sin(x)"&&G::sample_revision(graph)==rev;
+    }else{
+      ok=plot("sin(x)")&&field(0,"sin()");select_middle();auto rev=G::sample_revision(graph);
+      const auto before=G::fingerprint(graph);const auto math=A::state(ui);
+      for(auto viewport : {v,std::array<float,4>{0,0,360,520},{0,0,768,1024},{0,0,1366,768}}){
+        ui.on_window_resize(viewport[2]);ok=ok&&layout_at(ui.context(),viewport,&nodes)&&
+            action_widget(G::focus_button(graph))&&layout_at(ui.context(),viewport,&nodes)&&
+            action_widget(G::focus_button(graph))&&layout_at(ui.context(),viewport,&nodes);
+      }ok=ok&&inspect()&&close()&&A::show_sheet(ui)&&
+          plainroot_ui_context_dismiss_modal_immediately_v1(ui.context())==PLAINROOT_UI_RESULT_OK&&
+          G::sample_revision(graph)==rev&&G::fingerprint(graph)==before&&A::state(ui)==math;
+    }
+    char id[8]{};std::snprintf(id,sizeof(id),"B%02d",group);
+    if(!expect(ok,id))return false;
+    std::printf("DC4_STATE\t%s\t%s\tPASS\n",language,id);
+  }
+  return true;
+}
+
 // Pre-implementation controls of the unchanged engine, Memory and Graph.
 bool capture_dc34_baseline(const char* language) {
   using Angle = CalculatorEngine::AngleUnit;
@@ -2767,6 +3207,12 @@ bool capture_dc34_baseline(const char* language) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (argc == 5 && (std::string_view(argv[1]) == "--dc4-matrix" || std::string_view(argv[1]) == "--dc4-state")) {
+    const plainroot_i18n_options_v1 options{sizeof(options), argv[2], argv[3]};
+    if (plainroot_i18n_initialize_v1(&options, nullptr, 0) != PLAINROOT_I18N_RESULT_OK ||
+        plainroot_i18n_bind_domain_v1("plainroot-calculator", argv[4], nullptr, 0) != PLAINROOT_I18N_RESULT_OK) return 1;
+    return (std::string_view(argv[1])=="--dc4-matrix"?test_dc4_matrix(argv[3]):test_dc4_state(argv[3]))?0:1;
+  }
   if (argc == 5 && (std::string_view(argv[1]) == "--dc3-matrix" || std::string_view(argv[1]) == "--dc3-state")) {
     const plainroot_i18n_options_v1 options{sizeof(options), argv[2], argv[3]};
     if (plainroot_i18n_initialize_v1(&options, nullptr, 0) != PLAINROOT_I18N_RESULT_OK ||

@@ -233,7 +233,6 @@ class CalculatorGraphView final {
   float last_font_size_ = 16.0F;
   float last_plot_width_ = 0.0F;
   float last_plot_height_ = 0.0F;
-  bool focused_ = false;
   bool dragging_ = false;
   bool drag_moved_ = false;
   MiddlePreview middle_preview_{};
