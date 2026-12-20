@@ -3672,6 +3672,22 @@ bool test_dc4b_layout(const char* language) {
   return true;
 }
 
+bool test_dc4b_inspect_fit(const char* language) {
+  using A=CalculatorUiTestAccess;
+  CalculatorEngine engine; CalculatorUi ui; std::string error;
+  if(!engine.initialize(&error)||!ui.initialize({},language,&engine,&error))return false;
+  plainroot_ui_theme_v5 theme{}; theme.struct_size=sizeof(theme);
+  if(plainroot_ui_theme_default_v5(PLAINROOT_UI_THEME_LIGHT,&theme)!=PLAINROOT_UI_RESULT_OK)return false;
+  theme.base.base.base.base.font_size=32;
+  if(plainroot_ui_context_set_theme_v5(ui.context(),&theme)!=PLAINROOT_UI_RESULT_OK)return false;
+  constexpr std::array<float,4> viewport{0,0,390,844};
+  ui.on_window_resize(viewport[2]); std::vector<AccessibleNode> nodes;
+  if(!layout_at(ui.context(),viewport,&nodes)||!set_extension(ui,true,viewport,nodes))return false;
+  const auto* node=find_named(nodes,translated("Inspect calculation"));
+  if(!node)return false;
+  return text_ink_fits(ui.context(),node->widget,translated("Inspect calculation"),32);
+}
+
 // Pre-implementation controls of the unchanged engine, Memory and Graph.
 bool capture_dc34_baseline(const char* language) {
   using Angle = CalculatorEngine::AngleUnit;
@@ -3717,6 +3733,12 @@ bool capture_dc34_baseline(const char* language) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  if(argc==5 && std::string_view(argv[1])=="--dc4b-inspect-fit") {
+    const plainroot_i18n_options_v1 options{sizeof(options),argv[2],argv[3]};
+    if(plainroot_i18n_initialize_v1(&options,nullptr,0)!=PLAINROOT_I18N_RESULT_OK ||
+       plainroot_i18n_bind_domain_v1("plainroot-calculator",argv[4],nullptr,0)!=PLAINROOT_I18N_RESULT_OK)return 1;
+    return test_dc4b_inspect_fit(argv[3])?0:1;
+  }
   if(argc==5 && std::string_view(argv[1])=="--dc4b-layout") {
     const plainroot_i18n_options_v1 options{sizeof(options),argv[2],argv[3]};
     if(plainroot_i18n_initialize_v1(&options,nullptr,0)!=PLAINROOT_I18N_RESULT_OK ||
