@@ -52,7 +52,7 @@ plainroot_ui_widget* CalculatorUi::build_history_view(std::string* error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
   auto* heading = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
   auto* actions = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
-  auto* scroll = plainroot_ui_vertical_scroll_area_create_v1(
+  history_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(
       context_, 0.0F, 0.0F, 1.0F);
   auto* views = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 1.0F);
@@ -90,14 +90,14 @@ plainroot_ui_widget* CalculatorUi::build_history_view(std::string* error) {
   history_transfer_note_ = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
   if (!append(sheet, header, error) || !append(header, heading, error) ||
       !append(header, actions, error) || !append(actions, history_close_, error) ||
-      !append(sheet, scroll, error) || !append(scroll, views, error) ||
+      !append(sheet, history_scroll_, error) || !append(history_scroll_, views, error) ||
       !append(views, history_overview_, error) || !append(views, history_detail_, error) ||
       !append(views, history_confirm_, error) ||
       plainroot_ui_widget_set_accessible_name_v1(sheet, title, length(title)) != PLAINROOT_UI_RESULT_OK ||
       !set_rich_value(heading, title) ||
       plainroot_ui_widget_set_accessible_name_v1(history_close_, _("Close History"), length(_("Close History"))) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_button_set_style_v1(history_close_, PLAINROOT_UI_BUTTON_STYLE_TEXT) != PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_scroll_area_set_keyboard_navigation_v1(scroll, 1) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_scroll_area_set_keyboard_navigation_v1(history_scroll_, 1) != PLAINROOT_UI_RESULT_OK ||
       !append(history_overview_, history_header_, error) ||
       !append(history_header_, history_inspect_, error) ||
       !append(history_header_, history_clear_, error) ||
@@ -229,6 +229,8 @@ void CalculatorUi::update_history_view() {
 void CalculatorUi::reset_history_presentation() {
   history_confirming_ = false;
   selected_history_id_ = 0;
+  history_selected_offset_ = 0.0F;
+  (void)plainroot_ui_scroll_area_set_offset_v1(history_scroll_, 0.0F, 0.0F);
   pending_history_transfer_.reset();
   visible(history_detail_, false);
   visible(history_confirm_, false);
@@ -242,6 +244,16 @@ void CalculatorUi::reset_history_presentation() {
 void CalculatorUi::select_history(std::size_t index) {
   if (!history_open_ || pending_history_transfer_ || index >= history_.size()) return;
   selected_history_id_ = history_[index].id;
+  // Preserve the selected row's position in the scroll content across the
+  // same-sheet detail transition, including a resize while inspecting it.
+  plainroot_ui_rect_v1 row{}, viewport{};
+  row.struct_size = sizeof(row);
+  viewport.struct_size = sizeof(viewport);
+  float x = 0.0F, y = 0.0F;
+  if (plainroot_ui_widget_visual_bounds_v1(history_selectors_[index], &row) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_visual_bounds_v1(history_scroll_, &viewport) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_scroll_area_get_offset_v1(history_scroll_, &x, &y) == PLAINROOT_UI_RESULT_OK)
+    history_selected_offset_ = std::max(0.0F, y + row.y - viewport.y);
   update_history_view();
 }
 
@@ -260,6 +272,7 @@ void CalculatorUi::inspect_history() {
   visible(history_overview_, false);
   visible(history_confirm_, false);
   visible(history_detail_, true);
+  (void)plainroot_ui_scroll_area_set_offset_v1(history_scroll_, 0.0F, 0.0F);
   focus(history_back_);
 }
 
@@ -271,6 +284,7 @@ void CalculatorUi::back_to_history() {
   visible(history_overview_, true);
   const auto* row = selected_history();
   focus(row ? history_selectors_[static_cast<std::size_t>(row - history_.data())] : history_close_);
+  (void)plainroot_ui_scroll_area_set_offset_v1(history_scroll_, 0.0F, row ? history_selected_offset_ : 0.0F);
 }
 
 void CalculatorUi::confirm_history_clear() {
@@ -279,6 +293,7 @@ void CalculatorUi::confirm_history_clear() {
   visible(history_detail_, false);
   history_confirming_ = true;
   visible(history_confirm_, true);
+  (void)plainroot_ui_scroll_area_set_offset_v1(history_scroll_, 0.0F, 0.0F);
   focus(history_cancel_clear_);
 }
 
@@ -366,7 +381,7 @@ void CalculatorUi::complete_history_transfer(
 bool CalculatorUi::build_memory_inspector(std::string* error) {
   memory_content_ = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  auto* toolbar = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
+  auto* toolbar = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
   auto* title = plainroot_ui_rich_text_create_v1(context_, 0.0F, 0.0F);
   auto* close = plainroot_ui_button_create_v1(
       context_, _("Close"), length(_("Close")), 0.0F,
@@ -380,6 +395,7 @@ bool CalculatorUi::build_memory_inspector(std::string* error) {
   return append(memory_content_, toolbar, error) &&
       append(toolbar, title, error) && set_rich_value(title, _("Memory")) &&
       append(toolbar, close, error) &&
+      plainroot_ui_button_set_style_v1(close, PLAINROOT_UI_BUTTON_STYLE_TEXT) == PLAINROOT_UI_RESULT_OK &&
       plainroot_ui_widget_set_accessible_name_v1(memory_content_, _("Memory details"), length(_("Memory details"))) == PLAINROOT_UI_RESULT_OK &&
       plainroot_ui_widget_set_accessible_name_v1(close, _("Close memory details"), length(_("Close memory details"))) == PLAINROOT_UI_RESULT_OK &&
       append(memory_content_, scroll, error) && append(scroll, body, error) &&

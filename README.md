@@ -90,3 +90,12 @@ You can also invoke the consumer scripts directly:
 
 Plainroot Calculator is licensed under GPL-3.0-or-later. libqalculate is
 licensed under GPL-2.0-or-later and is linked as a library.
+
+History retains the twelve latest successful ordinary evaluations for the
+current process. Select a calculation, then inspect its complete expression,
+result and evaluation angle. Use Ctrl+C after selecting text for native copy.
+The explicit transfer actions replace the active expression in Standard or
+Scientific; reevaluation also calculates once using the current settings.
+History can be inspected or cleared from Graph without changing the graph.
+Memory remains a separate session-local register. Its menu includes a
+read-only inspection action, and MC clears only Memory.

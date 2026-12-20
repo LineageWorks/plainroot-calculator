@@ -19,3 +19,11 @@
   when editing a function. Use the keyboard to reach readouts below the visible area.
 - Keep keypad labels visible in narrow windows when the system text size
   increases.
+
+### History and Memory refinement (candidate)
+
+- Select retained calculations independently and inspect or copy their complete
+  values and original evaluation angle. Explicit transfer and reevaluation
+  remain separate operations.
+- Inspect the single Memory value and distinguish an empty register from zero.
+  Clear History separately through an in-sheet confirmation.

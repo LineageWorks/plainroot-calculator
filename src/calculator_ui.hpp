@@ -171,6 +171,7 @@ class CalculatorUi final {
   plainroot_ui_widget* history_header_ = nullptr;
   plainroot_ui_widget* history_list_ = nullptr;
   plainroot_ui_widget* history_empty_label_ = nullptr;
+  plainroot_ui_widget* history_scroll_ = nullptr;
   plainroot_ui_widget* history_overview_ = nullptr;
   plainroot_ui_widget* history_detail_ = nullptr;
   plainroot_ui_widget* history_confirm_ = nullptr;
@@ -200,6 +201,7 @@ class CalculatorUi final {
   std::vector<HistoryEntry> history_;
   std::uint64_t next_history_id_ = 1;
   std::uint64_t selected_history_id_ = 0;
+  float history_selected_offset_ = 0.0F;
   std::optional<PendingHistoryTransfer> pending_history_transfer_;
   std::string expression_;
   std::string last_result_;
