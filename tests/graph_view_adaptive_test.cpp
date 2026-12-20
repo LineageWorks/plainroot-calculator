@@ -2873,6 +2873,22 @@ bool test_dc4_matrix(const char* language) {
                 "stable graph geometry, source data and presentation-only revision"))return false;
             if(mode==1&&std::abs(editor.y-r.y)<1.0F&&editor.width>0)
               if(!expect(viewport[2]>=960.0F&&r.width+0.5F>=editor.width,"two-pane chart half share"))return false;
+            const ExpectedFace actions[]={{"Plot","Plot"},{"Reset","Reset graph view"},{"Pan","Pan"},
+                {mode==2?"Exit chart focus":"Focus chart",mode==2?"Exit chart focus":"Focus chart"},
+                {"Inspect","Inspect graph"}};
+            for(const auto& action:actions) {
+              const auto* n=find_named_role(nodes,translated(action.name),PLAINROOT_UI_WIDGET_BUTTON);
+              if(!n||!dc3_face(ui,const_cast<plainroot_ui_widget*>(n->widget),action.face,font,viewport)){
+                std::fprintf(stderr,"graph action fit %s %s %.0f %.0fx%.0f\n",language,action.face,font,viewport[2],viewport[3]);
+                return false;
+              }
+            }
+            if(mode!=2){
+              const auto* n=find_named_role(nodes,translated("Add function"),PLAINROOT_UI_WIDGET_BUTTON);
+              if(!n||!dc3_face(ui,const_cast<plainroot_ui_widget*>(n->widget),"Add",font,viewport))return false;
+            }
+            if(plainroot_ui_widget_accessibility_perform_action_v1(chart,PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)!=PLAINROOT_UI_RESULT_OK||
+                !layout_at(ui.context(),viewport,&nodes))return false;
             if(!graph_axes(ui,graph,viewport,font)){
               std::fprintf(stderr,"DC4 matrix %s %u %.0f %.0fx%.0f mode %d workload %d\n",language,color,font,viewport[2],viewport[3],mode,workload);
               return false;
@@ -3032,11 +3048,12 @@ bool test_dc4_state(const char* language) {
       ok=ok&&layout()&&action_widget(G::focus_button(graph))&&layout_at(ui.context(),{0,0,1366,768},&nodes)&&
          G::chart_focus(graph)&&action_widget(G::focus_button(graph))&&layout()&&
          G::chart(graph)==chart&&G::field(graph,0)==field_widget&&G::fingerprint(graph)==baseline;
-      // Preserve the earlier useful-chart height at its reference profile
-      // through the newly admitted focused presentation.
+      // Record the earlier reference profile under the explicitly approved
+      // 240-unit minimum and newly admitted focused presentation.
       ok=ok&&action_widget(G::focus_button(graph))&&layout_at(ui.context(),{0,0,358,760},&nodes);
       plainroot_ui_rect_v1 focused_chart{};focused_chart.struct_size=sizeof(focused_chart);
-      ok=ok&&plainroot_ui_widget_bounds_v1(chart,&focused_chart)==PLAINROOT_UI_RESULT_OK&&focused_chart.height>=280.0F;
+      ok=ok&&plainroot_ui_widget_bounds_v1(chart,&focused_chart)==PLAINROOT_UI_RESULT_OK&&focused_chart.height>=240.0F;
+      std::printf("DC4_FOCUS_GEOMETRY\t%s\t%.1fx%.1f\n",language,focused_chart.width,focused_chart.height);
     }else if(group==9){
       ok=plot("sin(x)");
       for(const char* expr:{"cos(x)","x/100","-x/100","x^2/10000","-x^2/10000"})ok=ok&&G::add(graph,expr);

@@ -431,7 +431,7 @@ bool CalculatorGraphView::build(std::string* error) {
       PLAINROOT_UI_BUTTON_STYLE_OUTLINED, [](void* data, plainroot_ui_widget*) {
         static_cast<CalculatorGraphView*>(data)->toggle_chart_focus();
       }, this, 0.0F);
-  auto* inspect = make_button(context_, _("Inspect graph"), _("Inspect graph"),
+  auto* inspect = make_button(context_, _("Inspect"), _("Inspect graph"),
       PLAINROOT_UI_BUTTON_STYLE_TEXT, [](void* data, plainroot_ui_widget*) {
         static_cast<CalculatorGraphView*>(data)->open_inspector();
       }, this, 0.0F);
