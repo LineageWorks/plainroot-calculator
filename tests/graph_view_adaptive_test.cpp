@@ -316,6 +316,7 @@ struct CalculatorUiTestAccess {
   }
   static auto selector(CalculatorUi& ui) { return ui.workspace_selector_; }
   static auto switcher(CalculatorUi& ui) { return ui.view_switcher_; }
+  static auto page_padding(CalculatorUi& ui) { return ui.page_padding_; }
   static auto menu(CalculatorUi& ui) { return ui.memory_menu_; }
   static auto angle(CalculatorUi& ui) { return ui.angle_button_; }
   static auto binding_count(const CalculatorUi& ui) { return ui.key_binding_count_; }
@@ -3479,10 +3480,19 @@ bool test_dc4a_state(const char* language) {
       ok=ok&&full()==before&&find_named(nodes,translated("Sine"))==nullptr;
       send_shortcut(ui,"insert-40-0");send_shortcut(ui,"insert-94-0");ok=ok&&state()[0]=="(^";
     } else if(group==8) {
-      ok=toggle(true);
-      for(float width:{711.0F,712.0F,713.0F,768.0F,1366.0F}) {
+      ok=toggle(true);bool below=false,above=false;
+      for(float width:{711.0F,712.0F,713.0F,714.0F,716.0F,720.0F,768.0F,1366.0F}) {
         ui.on_window_resize(width);ok=ok&&layout_at(ui.context(),{0,0,width,1024},&nodes)&&keypad_geometry(nodes,width,true,16);
+        plainroot_ui_rect_v1 padding{};padding.struct_size=sizeof(padding);
+        const auto* sine=find_named(nodes,translated("Sine"));const auto* seven=find_named(nodes,"7");
+        ok=ok&&plainroot_ui_widget_bounds_v1(A::page_padding(ui),&padding)==PLAINROOT_UI_RESULT_OK&&sine&&seven;
+        if(!ok)break;
+        const float inner=padding.width-2.0F*std::max(16.0F,(width-976.0F)/2.0F);
+        const bool stacked=sine->bounds.y<seven->bounds.y-180.0F;
+        if(inner<680.0F){below=true;ok=ok&&stacked;}else{above=true;ok=ok&&!stacked;}
+        std::printf("CA_FIT\t%s\t%.0f\t%.2f\t%s\n",language,width,inner,stacked?"stack":"side-by-side");
       }
+      ok=ok&&below&&above;
       plainroot_ui_theme_v5 theme{};theme.struct_size=sizeof(theme);ok=ok&&plainroot_ui_theme_default_v5(PLAINROOT_UI_THEME_DARK,&theme)==PLAINROOT_UI_RESULT_OK;
       theme.base.base.base.base.font_size=32;ui.on_window_resize(768);ok=ok&&plainroot_ui_context_set_theme_v5(ui.context(),&theme)==PLAINROOT_UI_RESULT_OK&&layout_at(ui.context(),{0,0,768,1024},&nodes)&&keypad_geometry(nodes,768,true,32);
     } else if(group==9) {
@@ -3558,6 +3568,12 @@ bool test_dc4a_state(const char* language) {
       for(auto type:{PLAINROOT_UI_EVENT_KEY_DOWN,PLAINROOT_UI_EVENT_KEY_UP}){plainroot_ui_event_v1 event{};event.struct_size=sizeof(event);event.type=type;event.key=PLAINROOT_UI_KEY_SPACE;(void)plainroot_ui_context_handle_event_v1(ui.context(),&event);}
       ok=ok&&layout()&&extension_state(ui,true,false)&&focused(chip);plainroot_ui_accessibility_info_v1 info{};info.struct_size=sizeof(info);
       ok=ok&&plainroot_ui_widget_accessibility_v1(chip,&info)==PLAINROOT_UI_RESULT_OK&&(info.state&PLAINROOT_UI_WIDGET_STATE_CHECKED)&&std::string_view(info.name_utf8,info.name_length)==translated("Scientific controls");
+      const auto before=full();const auto g=fingerprint();plainroot_ui_theme_v5 enlarged{};enlarged.struct_size=sizeof(enlarged);
+      ok=ok&&plainroot_ui_theme_default_v5(PLAINROOT_UI_THEME_LIGHT,&enlarged)==PLAINROOT_UI_RESULT_OK;
+      enlarged.base.base.base.base.font_size=32;
+      ok=ok&&plainroot_ui_context_set_theme_v5(ui.context(),&enlarged)==PLAINROOT_UI_RESULT_OK&&layout()&&extension_state(ui,true,false)&&focused(chip)&&A::scientific_toggle(ui)==chip&&text_ink_fits(ui.context(),chip,translated("Scientific"),28)&&full()==before&&fingerprint()==g;
+      for(auto type:{PLAINROOT_UI_EVENT_KEY_DOWN,PLAINROOT_UI_EVENT_KEY_UP}){plainroot_ui_event_v1 event{};event.struct_size=sizeof(event);event.type=type;event.key=PLAINROOT_UI_KEY_SPACE;(void)plainroot_ui_context_handle_event_v1(ui.context(),&event);}
+      ok=ok&&layout()&&extension_state(ui,false,false)&&focused(chip)&&full()==before&&fingerprint()==g;
     }
     char id[8]{};std::snprintf(id,sizeof(id),"CA%02d",group);
     if(!expect(ok,id))return false;
