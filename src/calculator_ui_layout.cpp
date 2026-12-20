@@ -428,6 +428,8 @@ bool CalculatorUi::build(std::string* error) {
   // when a row is too narrow at the active language and text size.
   if (!append(toolbar_layout, scientific_toggle_, error) ||
       !append(toolbar_layout, toolbar, error) ||
+      plainroot_ui_widget_set_minimum_size_v1(scientific_toggle_, kKeyWidth, 0.0F) !=
+          PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_name_v1(scientific_toggle_, scientific_name,
           length(scientific_name)) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_description_v1(scientific_toggle_,
