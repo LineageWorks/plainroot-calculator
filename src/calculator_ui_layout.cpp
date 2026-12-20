@@ -216,6 +216,12 @@ bool CalculatorUi::append(plainroot_ui_widget* parent,
 bool CalculatorUi::build_display(plainroot_ui_widget* parent, std::string* error) {
   auto* display = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4.0F, 0.0F);
   if (!append(parent, display, error)) return false;
+  auto* frame = plainroot_ui_padding_create_v1(context_, 8.0F, 8.0F, 8.0F, 8.0F, 0.0F);
+  auto* readouts = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4.0F, 0.0F);
+  constexpr char frame_class[] = "calculator-output-frame";
+  if (!append(display, frame, error) || !append(frame, readouts, error) ||
+      plainroot_ui_widget_set_style_classes_v1(frame, frame_class, length(frame_class)) !=
+          PLAINROOT_UI_RESULT_OK) return false;
 
   const auto add_readout = [&](const char* name, uint32_t color, uint32_t typography,
                                plainroot_ui_widget*& label, plainroot_ui_widget*& scroll) {
@@ -223,7 +229,7 @@ bool CalculatorUi::build_display(plainroot_ui_widget* parent, std::string* error
     auto* align = plainroot_ui_alignment_create_v1(
         context_, PLAINROOT_UI_ALIGN_END, PLAINROOT_UI_ALIGN_CENTER, 0.0F);
     label = plainroot_ui_label_create_v1(context_, "—", length("—"), color, 0.0F);
-    return append(display, scroll, error) && append(scroll, align, error) &&
+    return append(readouts, scroll, error) && append(scroll, align, error) &&
         append(align, label, error) &&
         plainroot_ui_scroll_area_set_keyboard_navigation_v1(scroll, 1) == PLAINROOT_UI_RESULT_OK &&
         plainroot_ui_widget_set_text_direction_v1(scroll, PLAINROOT_UI_TEXT_LTR) == PLAINROOT_UI_RESULT_OK &&
@@ -243,7 +249,7 @@ bool CalculatorUi::build_display(plainroot_ui_widget* parent, std::string* error
                      PLAINROOT_UI_LABEL_HEADLINE_SMALL, expression_display_, expression_scroll_) &&
       add_readout(_("Result"), PLAINROOT_UI_COLOR_ON_SURFACE_V3,
                   PLAINROOT_UI_LABEL_DISPLAY_LARGE, result_display_, result_scroll_) &&
-      append(display, result_context_, error) &&
+      append(readouts, result_context_, error) &&
       plainroot_ui_widget_set_visible_v1(result_context_, 0) == PLAINROOT_UI_RESULT_OK &&
       append(display, actions, error) && append(actions, inspect_button, error) &&
       plainroot_ui_button_set_style_v1(inspect_button, PLAINROOT_UI_BUTTON_STYLE_TEXT) ==
@@ -362,7 +368,19 @@ bool CalculatorUi::build(std::string* error) {
   digit_style.declarations.base.text_color_role = PLAINROOT_UI_COLOR_ON_SURFACE_V3;
   digit_style.declarations.property_mask = PLAINROOT_UI_STYLE_SURFACE_COLOR_ROLE_V2;
   digit_style.declarations.surface_color_role = PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3;
-  const plainroot_ui_style_rule_v2 styles[]{key_style, digit_style};
+  constexpr char frame_class[] = "calculator-output-frame";
+  plainroot_ui_style_rule_v2 frame_style{};
+  frame_style.struct_size = sizeof(frame_style);
+  frame_style.widget_role = PLAINROOT_UI_WIDGET_PADDING;
+  frame_style.classes_utf8 = frame_class;
+  frame_style.classes_length = length(frame_class);
+  frame_style.declarations.struct_size = sizeof(frame_style.declarations);
+  frame_style.declarations.base.struct_size = sizeof(frame_style.declarations.base);
+  frame_style.declarations.property_mask = PLAINROOT_UI_STYLE_BORDER_COLOR_ROLE_V2 |
+                                             PLAINROOT_UI_STYLE_BORDER_WIDTH_V2;
+  frame_style.declarations.border_color_role = PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3;
+  frame_style.declarations.border_width = 1.0F;
+  const plainroot_ui_style_rule_v2 styles[]{key_style, digit_style, frame_style};
   if (plainroot_ui_context_set_style_rules_v2(context_, styles, std::size(styles)) != PLAINROOT_UI_RESULT_OK) {
     set_error(error, _("Unable to assemble the calculator interface."));
     return false;
@@ -372,8 +390,9 @@ bool CalculatorUi::build(std::string* error) {
   auto* page_scroll = plainroot_ui_vertical_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
   page_padding_ = plainroot_ui_padding_create_v1(context_, kPageInset, 12.0F, kPageInset, 20.0F, 1.0F);
   auto* content = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 1.0F);
-  auto* toolbar_layout = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  auto* toolbar_layout = plainroot_ui_adaptive_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      1.0F, 8.0F, 0.0F);
   auto* toolbar = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
   const char* workspace_label = _("Calculator workspace");
   workspace_selector_ = plainroot_ui_dropdown_create_v1(
@@ -383,8 +402,8 @@ bool CalculatorUi::build(std::string* error) {
   if (app_bar_ == nullptr || !append(root, plainroot_toolkit_app_bar_get_widget_v1(app_bar_), error) ||
       !append(root, page_scroll, error) || !append(page_scroll, page_padding_, error) ||
       !append(page_padding_, content, error) || !append(content, toolbar_layout, error) ||
-      !append(toolbar_layout, toolbar, error) ||
-      !append(toolbar, workspace_selector_, error) || !append(content, view_switcher_, error) ||
+      plainroot_ui_adaptive_box_set_fit_v1(toolbar_layout, 1) != PLAINROOT_UI_RESULT_OK ||
+      !append(toolbar_layout, workspace_selector_, error) || !append(content, view_switcher_, error) ||
       plainroot_ui_scroll_area_set_keyboard_navigation_v1(page_scroll, 1) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_name_v1(
           workspace_selector_, workspace_label, length(workspace_label)) != PLAINROOT_UI_RESULT_OK)
@@ -402,12 +421,13 @@ bool CalculatorUi::build(std::string* error) {
   const char* scientific = _("Scientific");
   scientific_toggle_ = plainroot_ui_chip_create_v2(
       context_, PLAINROOT_UI_CHIP_FILTER, scientific, length(scientific),
-      0, 1, 0.0F, scientific_activated, this);
+      0, 1, 1.0F, scientific_activated, this);
   const char* scientific_name = _("Scientific controls");
   const char* scientific_description = _("Show or hide scientific controls");
-  // The chip's focus ring occupies its face. Allocate the measured toolbar
-  // row across the available width so the label has room in either state.
+  // Let the chip use spare inline space; measured fit stacks the same controls
+  // when a row is too narrow at the active language and text size.
   if (!append(toolbar_layout, scientific_toggle_, error) ||
+      !append(toolbar_layout, toolbar, error) ||
       plainroot_ui_widget_set_accessible_name_v1(scientific_toggle_, scientific_name,
           length(scientific_name)) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_description_v1(scientific_toggle_,
