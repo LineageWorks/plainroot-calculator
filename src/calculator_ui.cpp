@@ -369,8 +369,8 @@ void CalculatorUi::update_angle_button() {
                           ? _("Degrees")
                           : _("Radians");
   const char* face = angle_unit_ == CalculatorEngine::AngleUnit::degrees
-                         ? "°"
-                         : "rad";
+                         ? "DEG"
+                         : "RAD";
   const char* description = angle_unit_ == CalculatorEngine::AngleUnit::degrees
                                 ? _("Switch to radians")
                                 : _("Switch to degrees");
@@ -379,6 +379,7 @@ void CalculatorUi::update_angle_button() {
       angle_button_, label, length(label));
   (void)plainroot_ui_widget_set_accessible_description_v1(
       angle_button_, description, length(description));
+  (void)plainroot_ui_widget_set_tooltip_v1(angle_button_, description, length(description));
 }
 
 const char* CalculatorUi::result_context_text() const {

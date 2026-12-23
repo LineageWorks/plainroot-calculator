@@ -163,6 +163,7 @@ class CalculatorUi final {
   plainroot_ui_widget* workspace_selector_ = nullptr;
   plainroot_ui_widget* scientific_toggle_ = nullptr;
   plainroot_ui_widget* scientific_panel_ = nullptr;
+  plainroot_ui_widget* inspect_action_ = nullptr;
   plainroot_ui_widget* memory_button_ = nullptr;
   plainroot_ui_widget* memory_menu_ = nullptr;
   plainroot_ui_widget* memory_presence_ = nullptr;

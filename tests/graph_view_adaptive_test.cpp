@@ -15,12 +15,14 @@
 #include <array>
 #include <bit>
 #include <charconv>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <memory>
 #include <limits>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -2107,7 +2109,9 @@ bool selected_value(CalculatorUi& ui,std::string_view expected) {
 }
 
 bool advance_modal(CalculatorUi& ui) {
-  for (int frame=0;frame<300;++frame) {
+  for (int frame=0;frame<600;++frame) {
+    // Tooltip delay uses a real monotonic clock, unlike simulated animation frames.
+    if (frame==300) std::this_thread::sleep_for(std::chrono::milliseconds(550));
     std::uint32_t redraw=0,active=0;
     if (plainroot_ui_context_advance_animations_v1(ui.context(),0.016F,&redraw,&active)!=PLAINROOT_UI_RESULT_OK)
       return false;
@@ -2368,7 +2372,7 @@ bool test_dc2(const char* language) {
         const auto* selector=find_named(nodes,translated("Scientific controls"));
         if (!focus_node(selector)||!layout_at(ui.context(),viewport,&nodes)||
             !text_ink_fits(ui.context(),find_named(nodes,translated("Scientific controls"))->widget,
-                          translated("Scientific"),font*14.0F/16.0F)) return false;
+                          std::string(" ")+translated("Scientific")+" ",font*14.0F/16.0F)) return false;
         std::vector<AccessibleNode> scientific;
         collect_accessible_nodes(CalculatorUiTestAccess::scientific(ui),&scientific);
         if (!verify_faces(ui,viewport,scientific,scientific_faces,std::size(scientific_faces),font) ||
@@ -3332,8 +3336,8 @@ bool toolbar_fit(CalculatorUi& ui,const std::array<float,4>& viewport,float font
   using A=CalculatorUiTestAccess;
   const std::array<std::pair<plainroot_ui_widget*,std::string>,4> faces{{
     {A::selector(ui),translated("Standard")},
-    {A::scientific_toggle(ui),translated("Scientific")},
-    {A::angle(ui),"°"},{A::memory_button(ui),translated("Memory")}}};
+    {A::scientific_toggle(ui),std::string(" ")+translated("Scientific")+" "},
+    {A::angle(ui),"DEG"},{A::memory_button(ui),"M"}}};
   for(const auto& [widget,face]:faces) {
     if(!expect(plainroot_ui_widget_accessibility_perform_action_v1(widget,PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)==PLAINROOT_UI_RESULT_OK,"focus ordinary toolbar item") ||
        !layout_at(ui.context(),viewport,&nodes)||!text_ink_fits(ui.context(),widget,face,widget==A::scientific_toggle(ui)?font*14.0F/16.0F:font))return false;
@@ -3571,7 +3575,7 @@ bool test_dc4a_state(const char* language) {
       const auto before=full();const auto g=fingerprint();plainroot_ui_theme_v5 enlarged{};enlarged.struct_size=sizeof(enlarged);
       ok=ok&&plainroot_ui_theme_default_v5(PLAINROOT_UI_THEME_LIGHT,&enlarged)==PLAINROOT_UI_RESULT_OK;
       enlarged.base.base.base.base.font_size=32;
-      ok=ok&&plainroot_ui_context_set_theme_v5(ui.context(),&enlarged)==PLAINROOT_UI_RESULT_OK&&layout()&&extension_state(ui,true,false)&&focused(chip)&&A::scientific_toggle(ui)==chip&&text_ink_fits(ui.context(),chip,translated("Scientific"),28)&&full()==before&&fingerprint()==g;
+      ok=ok&&plainroot_ui_context_set_theme_v5(ui.context(),&enlarged)==PLAINROOT_UI_RESULT_OK&&layout()&&extension_state(ui,true,false)&&focused(chip)&&A::scientific_toggle(ui)==chip&&text_ink_fits(ui.context(),chip,std::string(" ")+translated("Scientific")+" ",28)&&full()==before&&fingerprint()==g;
       for(auto type:{PLAINROOT_UI_EVENT_KEY_DOWN,PLAINROOT_UI_EVENT_KEY_UP}){plainroot_ui_event_v1 event{};event.struct_size=sizeof(event);event.type=type;event.key=PLAINROOT_UI_KEY_SPACE;(void)plainroot_ui_context_handle_event_v1(ui.context(),&event);}
       ok=ok&&layout()&&extension_state(ui,false,false)&&focused(chip)&&full()==before&&fingerprint()==g;
     }
@@ -3601,7 +3605,7 @@ bool trace_dc4b_ink(plainroot_ui_context* context, plainroot_ui_widget* widget,
     std::uint32_t n=0; const char* value=plainroot_render_text_layout_utf8(c.layout,&n);
     if(!value)continue;
     const std::string_view text(value,n);
-    const bool is_label=text==translated("Scientific");
+    const bool is_label=text==std::string(" ")+translated("Scientific")+" ";
     const bool is_indicator=text=="\xee\x99\xa8"; // Bundled U+E668 CHECK.
     if(!is_label && !is_indicator)continue;
     plainroot_render_text_metrics_v1 m{}; m.struct_size=sizeof(m);
@@ -3617,7 +3621,8 @@ bool trace_dc4b_ink(plainroot_ui_context* context, plainroot_ui_widget* widget,
     if(!within)return false;
     if(is_label)label=true; else indicator=true;
   }
-  return label && (indicator==selected);
+  // This toolbar uses the selected chip background instead of a check glyph.
+  return label && !indicator;
 }
 
 // CAL-DC4.B: independent visual bounds and state witness; native hit testing,

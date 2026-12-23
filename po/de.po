@@ -841,3 +841,6 @@ msgstr "Wissenschaftliche Funktionen"
 
 msgid "Show or hide scientific controls"
 msgstr "Wissenschaftliche Funktionen ein- oder ausblenden"
+
+msgid "Calculator toolbar"
+msgstr "Rechner-Werkzeugleiste"

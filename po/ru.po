@@ -842,3 +842,6 @@ msgstr "Инженерные функции"
 
 msgid "Show or hide scientific controls"
 msgstr "Показать или скрыть инженерные функции"
+
+msgid "Calculator toolbar"
+msgstr "Панель инструментов калькулятора"

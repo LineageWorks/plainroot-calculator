@@ -836,3 +836,6 @@ msgstr "عناصر التحكم العلمية"
 
 msgid "Show or hide scientific controls"
 msgstr "إظهار عناصر التحكم العلمية أو إخفاؤها"
+
+msgid "Calculator toolbar"
+msgstr "شريط أدوات الآلة الحاسبة"

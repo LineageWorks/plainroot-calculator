@@ -415,6 +415,8 @@ void CalculatorUi::update_memory_presence() {
   const char* presence = has_memory_ ? _("Memory set") : _("Memory empty");
   (void)plainroot_ui_widget_set_text_v1(memory_presence_, presence, length(presence));
   (void)plainroot_ui_widget_set_accessible_description_v1(memory_button_, presence, length(presence));
+  (void)plainroot_ui_widget_set_visible_v1(
+      memory_presence_, has_memory_ && workspace_ == Workspace::standard);
 }
 
 bool CalculatorUi::prepare_memory() {

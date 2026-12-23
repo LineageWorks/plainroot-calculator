@@ -834,3 +834,6 @@ msgstr "פקדים מדעיים"
 
 msgid "Show or hide scientific controls"
 msgstr "הצגה או הסתרה של הפקדים המדעיים"
+
+msgid "Calculator toolbar"
+msgstr "סרגל הכלים של המחשבון"

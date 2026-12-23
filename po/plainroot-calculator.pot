@@ -771,3 +771,6 @@ msgstr ""
 
 msgid "Show or hide scientific controls"
 msgstr ""
+
+msgid "Calculator toolbar"
+msgstr ""
